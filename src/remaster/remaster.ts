@@ -275,7 +275,7 @@ async function bootRemaster() {
     'agility-slider',
   ) as HTMLInputElement | null;
   const agilityValEl = document.getElementById('agility-val');
-  let agilityFactor = agilitySlider ? Number(agilitySlider.value) / 100 : 0.8;
+  let agilityFactor = agilitySlider ? Number(agilitySlider.value) / 100 : 1.15;
   let rafId = 0;
   let lastTime = performance.now();
   let accumulator = 0;
@@ -1285,7 +1285,10 @@ async function bootRemaster() {
 
   function syncMix() {
     unlockAudio();
-    audio.setMix(Number(mixMusic.value) / 100, Number(mixSfx.value) / 100);
+    audio.setMix(
+      (Number(mixMusic.value) / 100) * 0.85,
+      (Number(mixSfx.value) / 100) * 1.75,
+    );
   }
   mixMusic.addEventListener('input', syncMix, { signal });
   mixSfx.addEventListener('input', syncMix, { signal });

@@ -70,8 +70,8 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
   let node: AudioWorkletNode | undefined;
   let ready = false;
   let muted = false;
-  let musicGain = 0.75;
-  let sfxGain = 1.0;
+  let musicGain = 0.62;
+  let sfxGain = 1.75;
   let musicEnabled = true;
   let customVgm: ParsedVgm | null = null;
   let currentCourse = 1;
@@ -296,6 +296,8 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
         return;
       }
       ctx = new AudioContext();
+      // Resume synchronously inside the user gesture so iOS Safari never leaves AudioContext suspended.
+      void ctx.resume().catch(() => {});
       amigaTracker.attachContext(ctx);
       amigaTracker.setVolume(musicGain);
       amigaTracker.setMuted(muted);
@@ -315,6 +317,9 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
         outputChannelCount: [2],
       });
       node.connect(ctx.destination);
+      if (ctx.state === 'suspended') {
+        await ctx.resume().catch(() => {});
+      }
       await new Promise<void>((resolve, reject) => {
         if (!node) return reject(new Error('AudioWorkletNode indisponible'));
         node.port.onmessage = (event) => {
@@ -334,7 +339,19 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
         playTrack(null);
         amigaTracker.play(pendingAmigaTrack);
       } else {
-        playTrack(customVgm ?? levelThemeVgm);
+        const courseTrack =
+          currentCourse === 6 && level6ThemeVgm
+            ? level6ThemeVgm
+            : currentCourse === 5 && level5ThemeVgm
+              ? level5ThemeVgm
+              : currentCourse === 4 && level4ThemeVgm
+                ? level4ThemeVgm
+                : currentCourse === 3 && level3ThemeVgm
+                  ? level3ThemeVgm
+                  : currentCourse === 2 && level2ThemeVgm
+                    ? level2ThemeVgm
+                    : levelThemeVgm;
+        playTrack(customVgm ?? courseTrack);
       }
     },
 

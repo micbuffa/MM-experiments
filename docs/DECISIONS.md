@@ -1359,3 +1359,94 @@ maps and directions with normal bias 0.02; the Poisson fallback
 without shadow sampler is verified in BabylonJS 9.33.2 sources and the
 NullEngine check explicitly expects it. GPU tests measure visible
 colors: the NullEngine check alone is not enough.
+
+## ChaChaBall : remplacer les approximations par des règles natives — 30 novembre 2026
+
+La décompression locale ASPack permet désormais de vérifier les mécanismes contre
+le x86 original. Les compteurs sont convertis depuis l’intervalle entier de 11 ms
+identifié dans sa boucle ; les directions IA et poses de tapettes sont vérifiées
+par des oracles exécutant les routines isolées. Havok reste propriétaire de la
+physique du Remaster, sans prétendre émuler tout le moteur d’origine.
+
+La vraie musique provient de rendus PCM du MO3 local par libopenmpt, avec les
+ordres du catalogue Jukebox original ; elle remplace le séquenceur WebAudio
+approximatif. Aucun décodeur supplémentaire n’est livré au navigateur. Assets,
+rendus et dumps restent locaux. Sources outils : [Unipacker](https://github.com/unipacker/unipacker),
+[API libopenmpt](https://lib.openmpt.org/doc/group__libopenmpt__c.html).
+Les preuves détaillées et limites sont dans [l’analyse native](remaster/hamsterball-native-mechanisms.md).
+
+## 30 novembre 2026 — Caméra ChaChaBall et chutes locales
+
+- Une caméra dédiée, sélection unique sur les parcours Hamsterball. Introduction personnalisée de 10 s selon la demande de Michel : arrivée vers départ, pause rapprochée sur le garçon, retour au jeu. Les valeurs ne sont pas présentées comme un timing natif Hamsterball. Préparation et échantillonnage dans un module pur ; vecteurs et ressources possédés par la scène.
+- Les règles de casse ne réutilisent pas le seuil de trois cases de Marble Madness. Le code x86 traite E:LIMIT/E:BREAK et les données Level2 contiennent des limites à différentes altitudes. Le Remaster teste maintenant les triangles traversés, au lieu du seul minY global. Casse immédiate au franchissement et fragments adaptés : les sous-états et étourdissements natifs restent une limite explicite, documentée dans l'analyse dédiée.
+- Correction UV du tee-shirt au vu du contrôle Chrome : uScale −1 avec uOffset 1 pour garder la texture dans [0,1]. Sans offset, DynamicTexture clampait le texte hors de la surface.
+
+## 30 novembre 2026 — Hamsterball 3 et vraie absence de contact
+
+Le compteur body+0xc74 retrouvé dans le x86 original remplace l'heuristique de
+chute basée sur la vitesse verticale. Oracle Unicorn : float32 0,9999993443 à
+100 pas, 1,0099993944 à 101 ; pas source 0,01 s, cadence logique 11 ms. Havok
+fournit maintenant les contacts réels, distincts du support au sol. LIMIT arme
+la chute invalide, BREAK casse immédiatement, NODIZZY protège l'étourdissement.
+Ce choix évite de considérer une descente guidée contre une paroi comme une chute
+libre. Ce n'est pas une reproduction certifiée du solveur natif Windows.
+
+Les modèles et sons locaux du niveau 3 sont raccordés à des règles pures testables.
+Les animations des Tipper sont reproductibles avec une graine stable commune à la
+scène et aux colliders. Les distributions natives sont conservées, pas le PRNG
+original. L'audit `docs/remaster/hamsterball-level3-audit.md` décrit explicitement
+les différences : variantes de difficulté, goudron, secrets non persistants,
+panneau, proxy de bascule et interactions du solveur. Le catalogue de l'éditeur
+reste une conception, pas un éditeur implémenté ou un droit de publier les assets.
+
+## 30 novembre 2026 — Contact goudron et entraînement unique Swirl
+
+Le bug de piscine est reproduit avec les données réelles : l'écart de contact
+Havok empêchait le test exact sphère/triangle. Une marge de 0,03 unité monde
+raccorde les callbacks TARPIT/props au contact du solveur ; test négatif en survol.
+Swirl garde sa règle de transport native et son rendu tournant, avec une coque
+physique fixe sans friction ni rebond. Cette adaptation évite le second
+entraînement Havok et les impulsions de bord ; elle n'est pas présentée comme
+la reconstruction complète du solveur Windows. Les tests ciblent une vraie
+entrée, sans continuer vers une rambarde, à trois fréquences.
+
+Le panneau utilise le modèle et la texture locaux originaux ; la logique x86
+0x450140 définit activation, profondeur initiale et décroissance. Le modèle
+est décoratif dans ce lot. Les bulles d'enfoncement utilisent le déclenchement
+0x415550 et une géométrie procédurale à la surface Tarry, distincte du fond
+physique N:TARPIT ; ces deux hauteurs sont différentes dans le fichier original.
+
+## 30 novembre 2026 — Support du pont Hamsterball et arène
+
+L'essai humain invalide la simple coque triangulée animée du pont : elle peut
+transférer une impulsion à la bille en montée malgré restitution nulle. Appliquer
+la stratégie déjà utilisée pour MM niveau2 : support analytique dans la simulation,
+hauteur du tablier et vitesse verticale nulle, pente/steering conservés, sans corps
+animé concurrent. C'est une adaptation Havok autorisée, pas une prétendue identité
+du solveur Windows ; cycle et sons restent ceux analysés dans le natif.
+
+Les modèles partagés des arènes reçoivent les matériaux du parcours comme dans
+0x422440. SPINNY a une coque fixe et une rotation/transport explicites ; les supports
+de réapparition attachent temporairement le joueur, sans collider mobile qui
+l'éjecte. Le mode reste2P ; angle initial0, horloge en secondes, sélection près du
+départ et sol plan sont des adaptations documentées. Ne pas annoncer le mode4P
+ou une comparaison en partie Windows sans l'avoir effectuée.
+
+Le cadenas Secret-Unlock utilise les deux textures d'origine avant/après succès.
+Son plan source est sous le damier : lift Babylon0,06 et marge de contact associée,
+plus révélation du support au contact du cadenas, évitent une texture chargée mais
+invisible. Dimensions originales des plateformes préservées. Les ombres et la
+présentation ChaCha/Dédé sont des choix de remaster, séparés des règles du jeu.
+
+## 30 novembre — Course Cascade et roue
+
+RaceData.xml et Jukebox.xml confirment Cascade entre Beginner et Intermediate.
+Conserver les clés techniques déjà utilisées (1/4/2/3 dans l'ordre de campagne)
+et calculer les numéros affichés, au lieu de casser les références existantes.
+Bumpers : lecture0x41dd50..0x41de91 et décroissance0x41dec0 ; vélocité horizontale
+×4 puis5..10unités/update, son Bumper et flash−0,05/update. Le cap ordinaire du
+backend ne doit pas annuler ces commandes natives. Le décodeur musical doit suivre
+l'ordre NoIntro81 de Cascade, plutôt que son restart tracker7F.
+Pour la roue, conserver le collider détaillé mais déplacer sa pose sans synthèse
+de vitesse Havok : le contact natif applique déjà le transport. Le pont, lui,
+reste entièrement sur support analytique ; les deux solutions sont distinctes.

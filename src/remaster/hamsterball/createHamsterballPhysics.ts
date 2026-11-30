@@ -1,0 +1,551 @@
+import {
+  pipeCollisionOpenings,
+  subtractWallOpening,
+} from './hamsterballWallOpenings';
+import {
+  type HamsterballNativeProp,
+  level3PropAngle,
+} from './hamsterballLevel3';
+import '@babylonjs/core/Physics/joinedPhysicsEngineComponent';
+import '@babylonjs/core/Physics/v2/physicsEngineComponent';
+import HavokPhysics from '@babylonjs/havok';
+import havokWasmUrl from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import {
+  PhysicsMotionType,
+  PhysicsShapeType,
+} from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin';
+import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
+import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate';
+import { PhysicsMaterialCombineMode } from '@babylonjs/core/Physics/v2/physicsMaterial';
+import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape';
+import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
+import type { Scene } from '@babylonjs/core/scene';
+import { REMASTER_PHYSICS } from '../engine/physicsConstants';
+import type {
+  PhysicsMarbleSnapshot,
+  RemasterPhysicsBackend,
+} from '../engine/remasterSimulation';
+import type { Vec3 } from '../levels/remasterLevel';
+import {
+  computeDrawbridgeAngle,
+  type HamsterballPropMotion,
+} from './hamsterballCatalog';
+import {
+  HAMSTERBALL_TICK_SECONDS,
+  type HamsterballEnemyPhysics,
+} from './hamsterballMechanics';
+import type { ParsedMeshWorld } from './parseMeshWorld';
+
+export type HamsterballMovingProp = HamsterballNativeProp;
+
+export interface HavokHamsterballBackend
+  extends RemasterPhysicsBackend, HamsterballEnemyPhysics {
+  dispose(): void;
+}
+
+/**
+ * Builds Havok static collision meshes (separated into low-bounce floors and
+ * bouncy walls by triangle normal), animated moving props (e.g. drawbridges),
+ * and 1–2 dynamic marble bodies for a parsed Hamsterball `.MESHWORLD` course.
+ */
+export async function createHamsterballPhysics(
+  scene: Scene,
+  world: ParsedMeshWorld,
+  twoPlayers: boolean,
+  movingProps: readonly HamsterballMovingProp[] = [],
+): Promise<HavokHamsterballBackend> {
+  const havokInstance = await HavokPhysics({
+    locateFile: () => havokWasmUrl,
+  });
+  const plugin = new HavokPlugin(true, havokInstance);
+  scene.enablePhysics(new Vector3(0, REMASTER_PHYSICS.gravityY, 0), plugin);
+
+  const ownedMeshes: Mesh[] = [];
+  const ownedBodies: PhysicsBody[] = [];
+  const ownedShapes: PhysicsShapeMesh[] = [];
+  const ownedAggregates: PhysicsAggregate[] = [];
+
+  const floorIndices: number[] = [];
+  const wallIndices: number[] = [];
+  const pos = world.positions;
+  const collisionPositions = [...pos];
+  const openings = pipeCollisionOpenings(
+    world.popoutBounds,
+    REMASTER_PHYSICS.marbleRadius,
+  );
+
+  for (const batch of world.batches) {
+    if (batch.noCollide) continue;
+    const isBackdropWall = batch.name.toUpperCase().startsWith('S:WALLS');
+    const idx = batch.indices;
+    for (let t = 0; t + 2 < idx.length; t += 3) {
+      const i0 = idx[t]!;
+      const i1 = idx[t + 1]!;
+      const i2 = idx[t + 2]!;
+      const ax = pos[i0 * 3]!,
+        ay = pos[i0 * 3 + 1]!,
+        az = pos[i0 * 3 + 2]!;
+      const bx = pos[i1 * 3]!,
+        by = pos[i1 * 3 + 1]!,
+        bz = pos[i1 * 3 + 2]!;
+      const cx = pos[i2 * 3]!,
+        cy = pos[i2 * 3 + 1]!,
+        cz = pos[i2 * 3 + 2]!;
+      const ux = bx - ax,
+        uy = by - ay,
+        uz = bz - az;
+      const vx = cx - ax,
+        vy = cy - ay,
+        vz = cz - az;
+      // Left-handed CW front face: outward normal is (v x u) = -(u x v)
+      const nx = vy * uz - vz * uy;
+      const ny = vz * ux - vx * uz;
+      const nz = vx * uy - vy * ux;
+      const len = Math.hypot(nx, ny, nz);
+      if (len < 1e-6) continue;
+      const indices = ny / len >= 0.22 ? floorIndices : wallIndices;
+      if (isBackdropWall && openings.length) {
+        const triangle = [
+          { x: ax, y: ay, z: az },
+          { x: bx, y: by, z: bz },
+          { x: cx, y: cy, z: cz },
+        ];
+        let fragments: readonly (readonly Vec3[])[] = [triangle];
+        for (const opening of openings)
+          fragments = fragments.flatMap((t) => subtractWallOpening(t, opening));
+        if (fragments.length === 1 && fragments[0] === triangle)
+          indices.push(i0, i1, i2);
+        else
+          for (const fragment of fragments) {
+            const first = collisionPositions.length / 3;
+            for (const point of fragment)
+              collisionPositions.push(point.x, point.y, point.z);
+            indices.push(first, first + 1, first + 2);
+          }
+      } else indices.push(i0, i1, i2);
+    }
+  }
+
+  function addStaticCollider(
+    name: string,
+    indices: number[],
+    friction: number,
+    restitution: number,
+    combine: PhysicsMaterialCombineMode,
+  ) {
+    if (indices.length === 0) return;
+    const mesh = new Mesh(name, scene);
+    const vd = new VertexData();
+    vd.positions = collisionPositions;
+    vd.indices = indices;
+    vd.applyToMesh(mesh);
+    mesh.isVisible = false;
+    mesh.isPickable = false;
+    mesh.computeWorldMatrix(true);
+    const shape = new PhysicsShapeMesh(mesh, scene);
+    shape.material = {
+      friction,
+      staticFriction: friction,
+      restitution,
+      restitutionCombine: combine,
+    };
+    const body = new PhysicsBody(mesh, PhysicsMotionType.STATIC, false, scene);
+    body.shape = shape;
+    ownedMeshes.push(mesh);
+    ownedShapes.push(shape);
+    ownedBodies.push(body);
+  }
+
+  addStaticCollider(
+    'hb-floor-collider',
+    floorIndices,
+    0.38,
+    0.0,
+    PhysicsMaterialCombineMode.MULTIPLY,
+  );
+  addStaticCollider(
+    'hb-wall-collider',
+    wallIndices,
+    0.14,
+    0.25,
+    PhysicsMaterialCombineMode.MAXIMUM,
+  );
+
+  // Animated kinematic props (e.g. Level 2 drawbridge hinged at local origin).
+  // Moving props use their original triangle geometry; no enlarged box deck.
+  const animatedColliders: {
+    readonly mesh: Mesh;
+    readonly body: PhysicsBody;
+    readonly originVec: Vector3;
+    readonly index: number;
+    readonly motion: HamsterballPropMotion;
+    readonly yaw?: number;
+  }[] = [];
+  for (let pIdx = 0; pIdx < movingProps.length; pIdx++) {
+    const prop = movingProps[pIdx]!;
+    // As in Marble Madness level 2, the simulation owns analytic bridge support.
+    // A moving triangle shell would launch marbles as the deck rises.
+    if (prop.motion === 'drawbridge') continue;
+    const mesh = new Mesh(`hb-moving-prop-col-${pIdx}`, scene);
+    const originVec = new Vector3(prop.origin.x, prop.origin.y, prop.origin.z);
+    mesh.position.copyFrom(originVec);
+    mesh.rotationQuaternion = Quaternion.RotationYawPitchRoll(
+      prop.yaw ?? 0,
+      0,
+      0,
+    );
+    mesh.isVisible = false;
+    mesh.isPickable = false;
+    mesh.computeWorldMatrix(true);
+    const data = new VertexData();
+    data.positions = prop.world.positions;
+    data.indices = prop.world.batches
+      .filter((batch) => !batch.noCollide)
+      .flatMap((batch) => [...batch.indices]);
+    data.applyToMesh(mesh);
+    const shape = new PhysicsShapeMesh(mesh, scene);
+    // Swirl transport is explicit; secret steps keep ordinary ground traction.
+    // Neither support may amplify an edge contact into a launch. MULTIPLY
+    // overrides the sphere's MAXIMUM restitution mode.
+    const isSecret = prop.motion === 'secret' || prop.motion === 'secretUnlock';
+    shape.material =
+      prop.motion === 'swirl' ||
+      prop.motion === 'arenaSwirl' ||
+      prop.motion === 'waterwheel' ||
+      prop.motion === 'secret' ||
+      prop.motion === 'secretUnlock'
+        ? {
+            friction: isSecret ? 0.38 : 0,
+            staticFriction: isSecret ? 0.38 : 0,
+            restitution: 0,
+            frictionCombine: isSecret
+              ? PhysicsMaterialCombineMode.MINIMUM
+              : PhysicsMaterialCombineMode.MULTIPLY,
+            restitutionCombine: PhysicsMaterialCombineMode.MULTIPLY,
+          }
+        : {
+            friction: 0.35,
+            staticFriction: 0.35,
+            restitution: 0.55,
+            restitutionCombine: PhysicsMaterialCombineMode.MAXIMUM,
+          };
+    const body = new PhysicsBody(
+      mesh,
+      prop.motion === 'swirl' ||
+        prop.motion === 'arenaSwirl' ||
+        prop.motion === 'secret' ||
+        prop.motion === 'secretUnlock'
+        ? PhysicsMotionType.STATIC
+        : PhysicsMotionType.ANIMATED,
+      false,
+      scene,
+    );
+    body.shape = shape;
+    ownedMeshes.push(mesh);
+    ownedShapes.push(shape);
+    ownedBodies.push(body);
+    // The round plate has a stationary support shell. Its native rule carries
+    // the player explicitly; spinning a tessellated Havok shell ratchets its rim
+    // into the sphere and injects vertical impulses absent from that rule.
+    if (
+      prop.motion !== 'swirl' &&
+      prop.motion !== 'arenaSwirl' &&
+      prop.motion !== 'secret' &&
+      prop.motion !== 'secretUnlock'
+    )
+      animatedColliders.push({
+        mesh,
+        body,
+        originVec,
+        motion: prop.motion,
+        yaw: prop.yaw ?? 0,
+        index: pIdx,
+      });
+  }
+
+  const spawns: Vec3[] = twoPlayers
+    ? [
+        {
+          x: world.spawn2P[0].x,
+          y: world.spawn2P[0].y + 0.35,
+          z: world.spawn2P[0].z,
+        },
+        {
+          x: world.spawn2P[1].x,
+          y: world.spawn2P[1].y + 0.35,
+          z: world.spawn2P[1].z,
+        },
+      ]
+    : [{ x: world.spawn1P.x, y: world.spawn1P.y + 0.35, z: world.spawn1P.z }];
+
+  const marbleMeshes: Mesh[] = [];
+  const marbleBodies: PhysicsBody[] = [];
+  const contacts: Map<PhysicsBody, boolean>[] = [];
+  const removeContactObservers: (() => void)[] = [];
+  for (let i = 0; i < spawns.length; i++) {
+    const s = spawns[i]!;
+    const sphere = CreateSphere(
+      `hb-phys-marble-${i}`,
+      { diameter: REMASTER_PHYSICS.marbleRadius * 2, segments: 12 },
+      scene,
+    );
+    sphere.isVisible = false;
+    sphere.isPickable = false;
+    sphere.position.set(s.x, s.y, s.z);
+    const agg = new PhysicsAggregate(
+      sphere,
+      PhysicsShapeType.SPHERE,
+      { mass: 1.0, restitution: 0.25, friction: 0.42 },
+      scene,
+    );
+    agg.body.setLinearDamping(0.48);
+    agg.body.setAngularDamping(0.42);
+    agg.body.setMotionType(PhysicsMotionType.ANIMATED);
+    marbleMeshes.push(sphere);
+    marbleBodies.push(agg.body);
+    const contactMap = new Map<PhysicsBody, boolean>();
+    contacts.push(contactMap);
+    agg.body.setCollisionCallbackEnabled(true);
+    agg.body.setCollisionEndedCallbackEnabled(true);
+    const collision = agg.body.getCollisionObservable(),
+      ended = agg.body.getCollisionEndedObservable();
+    const onCollision = collision.add((event) => {
+      const other =
+        event.collider === agg.body ? event.collidedAgainst : event.collider;
+      const support =
+        Math.abs(event.normal?.y ?? 0) > 0.25 &&
+        (!event.point ||
+          event.point.y <
+            sphere.position.y - REMASTER_PHYSICS.marbleRadius * 0.2);
+      contactMap.set(other, support);
+    });
+    const onEnded = ended.add((event) => {
+      contactMap.delete(
+        event.collider === agg.body ? event.collidedAgainst : event.collider,
+      );
+    });
+    removeContactObservers.push(() => {
+      collision.remove(onCollision);
+      ended.remove(onEnded);
+      contactMap.clear();
+    });
+    ownedMeshes.push(sphere);
+    ownedAggregates.push(agg);
+  }
+
+  // Original BADBALL reset (0x407322): radius 35, mass 6, restitution 0.5.
+  const badBallRadius = 35 * 0.025;
+  const badBallMeshes: Mesh[] = [];
+  const badBallBodies: PhysicsBody[] = [];
+  for (const [index, spec] of world.badBalls.entries()) {
+    const mesh = CreateSphere(
+      `hb-phys-badball-${index}`,
+      { diameter: badBallRadius * 2, segments: 16 },
+      scene,
+    );
+    mesh.isVisible = false;
+    mesh.position.set(
+      spec.home.x + 0.125,
+      spec.home.y + badBallRadius,
+      spec.home.z + 0.125,
+    );
+    const aggregate = new PhysicsAggregate(
+      mesh,
+      PhysicsShapeType.SPHERE,
+      { mass: 6, restitution: 0.5, friction: 0.2 },
+      scene,
+    );
+    aggregate.body.setLinearDamping(0.48);
+    aggregate.body.setMotionType(PhysicsMotionType.ANIMATED);
+    badBallMeshes.push(mesh);
+    badBallBodies.push(aggregate.body);
+    ownedMeshes.push(mesh);
+    ownedAggregates.push(aggregate);
+  }
+
+  const tmpForce = Vector3.Zero();
+  const tmpVel = Vector3.Zero();
+  const tmpPropQuat = Quaternion.Identity();
+  const MAX_XZ_SPEED = 11.2;
+  const trapLaunched = spawns.map(() => false);
+  const nativeSpeedLimits = spawns.map(() => MAX_XZ_SPEED);
+  let propTime = 0;
+
+  return {
+    readBadBall(index) {
+      const pos = badBallMeshes[index]!.position;
+      return { x: pos.x, y: pos.y - badBallRadius, z: pos.z };
+    },
+    steerBadBall(index, x, z) {
+      const body = badBallBodies[index]!;
+      if (body.getMotionType() !== PhysicsMotionType.DYNAMIC) return;
+      // Native acceleration input = 0.2 source units/update. Havok uses seconds.
+      const force = ((0.2 * 0.025) / HAMSTERBALL_TICK_SECONDS ** 2) * 6;
+      tmpForce.set(x * force, 0, z * force);
+      body.applyForce(tmpForce, badBallMeshes[index]!.position);
+    },
+    resetBadBalls() {
+      badBallBodies.forEach((body, index) => {
+        const home = world.badBalls[index]!.home;
+        body.disablePreStep = false;
+        badBallMeshes[index]!.position.set(
+          home.x + 0.125,
+          home.y + badBallRadius,
+          home.z + 0.125,
+        );
+        body.setLinearVelocity(Vector3.ZeroReadOnly);
+        body.setAngularVelocity(Vector3.ZeroReadOnly);
+        body.setMotionType(PhysicsMotionType.ANIMATED);
+      });
+    },
+    setBadBallsActive(active) {
+      for (const body of badBallBodies)
+        body.setMotionType(
+          active ? PhysicsMotionType.DYNAMIC : PhysicsMotionType.ANIMATED,
+        );
+    },
+    resetHamsterballProps() {
+      propTime = 0;
+    },
+    step(dt: number): void {
+      if (animatedColliders.length > 0) {
+        propTime += dt;
+        for (const col of animatedColliders) {
+          const angle =
+            col.motion === 'drawbridge'
+              ? computeDrawbridgeAngle(propTime)
+              : level3PropAngle(col.motion, propTime, col.index);
+          Quaternion.RotationYawPitchRollToRef(
+            (col.yaw ?? 0) + (col.motion === 'swirl' ? angle : 0),
+            col.motion === 'waterwheel' ? angle : 0,
+            col.motion === 'drawbridge' || col.motion === 'tipper' ? angle : 0,
+            tmpPropQuat,
+          );
+          if (col.motion === 'waterwheel') {
+            // Transport is already applied once by the native contact callback.
+            // TELEPORT updates geometry without synthesizing angular velocity.
+            col.body.disablePreStep = false;
+            col.mesh.rotationQuaternion!.copyFrom(tmpPropQuat);
+            col.body.setAngularVelocity(Vector3.ZeroReadOnly);
+            col.body.setLinearVelocity(Vector3.ZeroReadOnly);
+          } else col.body.setTargetTransform(col.originVec, tmpPropQuat);
+        }
+      }
+      const engine = scene.getPhysicsEngine();
+      if (engine) engine._step(dt);
+      for (const [index, body] of marbleBodies.entries()) {
+        body.getLinearVelocityToRef(tmpVel);
+        let changed = false;
+        const xzSpeed = Math.hypot(tmpVel.x, tmpVel.z);
+        if (trapLaunched[index] && Math.abs(tmpVel.y) < 0.25)
+          trapLaunched[index] = false;
+
+        const limit = nativeSpeedLimits[index] ?? MAX_XZ_SPEED;
+        nativeSpeedLimits[index] = Math.max(
+          MAX_XZ_SPEED,
+          Math.min(limit, xzSpeed),
+        );
+        if (!trapLaunched[index] && xzSpeed > limit) {
+          const scale = limit / xzSpeed;
+          tmpVel.x *= scale;
+          tmpVel.z *= scale;
+          changed = true;
+        }
+        if (tmpVel.y < -28) {
+          tmpVel.y = -28;
+          changed = true;
+        }
+        if (changed) {
+          body.setLinearVelocity(tmpVel);
+        }
+      }
+    },
+
+    readMarble(index: 0 | 1): PhysicsMarbleSnapshot {
+      const body = marbleBodies[index] ?? marbleBodies[0]!;
+      const mesh = marbleMeshes[index] ?? marbleMeshes[0]!;
+      body.getLinearVelocityToRef(tmpVel);
+      const contactMap = contacts[index] ?? contacts[0]!;
+      let grounded = false;
+      for (const support of contactMap.values()) grounded ||= support;
+      return {
+        position: {
+          x: mesh.position.x,
+          y: mesh.position.y - REMASTER_PHYSICS.marbleRadius,
+          z: mesh.position.z,
+        },
+        velocity: { x: tmpVel.x, y: tmpVel.y, z: tmpVel.z },
+        grounded,
+        hasContact: contactMap.size > 0,
+        impactSpeed: 0,
+      };
+    },
+
+    applyPlayerForce(index: 0 | 1, fx: number, fz: number) {
+      const body = marbleBodies[index];
+      if (!body || body.getMotionType() !== PhysicsMotionType.DYNAMIC) return;
+      tmpForce.set(fx * 18.5, 0, fz * 18.5);
+      body.applyForce(tmpForce, marbleMeshes[index]!.position);
+    },
+
+    teleportMarble(index: 0 | 1, pos3: Vec3) {
+      nativeSpeedLimits[index] = MAX_XZ_SPEED;
+      const body = marbleBodies[index];
+      const mesh = marbleMeshes[index];
+      if (!body || !mesh) return;
+      trapLaunched[index] = false;
+      contacts[index]?.clear();
+      body.disablePreStep = false;
+      mesh.position.set(pos3.x, pos3.y + REMASTER_PHYSICS.marbleRadius, pos3.z);
+      body.setLinearVelocity(Vector3.ZeroReadOnly);
+      body.setAngularVelocity(Vector3.ZeroReadOnly);
+    },
+
+    setMarblePosition(index: 0 | 1, pos3: Vec3) {
+      const body = marbleBodies[index];
+      const mesh = marbleMeshes[index];
+      if (!body || !mesh) return;
+      body.disablePreStep = false;
+      mesh.position.set(pos3.x, pos3.y + REMASTER_PHYSICS.marbleRadius, pos3.z);
+    },
+
+    setMarbleKinematic(index: 0 | 1, kinematic: boolean) {
+      const body = marbleBodies[index];
+      if (!body) return;
+      body.setMotionType(
+        kinematic ? PhysicsMotionType.ANIMATED : PhysicsMotionType.DYNAMIC,
+      );
+    },
+
+    setMarbleVelocity(index: 0 | 1, vel: Vec3) {
+      const body = marbleBodies[index];
+      if (!body) return;
+      if (vel.y > 30) trapLaunched[index] = true;
+      // Explicit native bumper/prop velocities may exceed the ordinary input cap.
+      nativeSpeedLimits[index] = Math.max(
+        MAX_XZ_SPEED,
+        Math.hypot(vel.x, vel.z),
+      );
+      tmpVel.set(vel.x, vel.y, vel.z);
+      body.setLinearVelocity(tmpVel);
+    },
+
+    setMarbleSurface() {
+      // Surface friction variations can be added for ice/glue in Levels 2+.
+    },
+
+    dispose() {
+      for (const remove of removeContactObservers) remove();
+      removeContactObservers.length = 0;
+      for (const agg of ownedAggregates) agg.dispose();
+      for (const body of ownedBodies) body.dispose();
+      for (const shape of ownedShapes) shape.dispose();
+      for (const mesh of ownedMeshes) mesh.dispose();
+      scene.disablePhysicsEngine();
+    },
+  };
+}

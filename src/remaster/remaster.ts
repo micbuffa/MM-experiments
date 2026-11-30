@@ -1,3 +1,11 @@
+import { themeArenaModel } from './hamsterball/hamsterballArena';
+import {
+  loadHamsterballProgress,
+  saveHamsterballProgress,
+  withHamsterballDifficulty,
+  worldForHamsterballDifficulty,
+} from './hamsterball/hamsterballProgress';
+import { parseNativeMesh } from './hamsterball/parseNativeMesh';
 import './remaster.css';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -37,6 +45,31 @@ import {
   type PlayerInput,
 } from './engine/remasterSimulation';
 import {
+  HAMSTERBALL_COURSES,
+  getHamsterballCourseNumber,
+  getHamsterballCourse,
+  getNextHamsterballCourse,
+} from './hamsterball/hamsterballCatalog';
+import { createHamsterballAudio } from './hamsterball/createHamsterballAudio';
+import {
+  createHamsterballPhysics,
+  type HamsterballMovingProp,
+  type HavokHamsterballBackend,
+} from './hamsterball/createHamsterballPhysics';
+import {
+  createHamsterballScene,
+  type HamsterballSceneView,
+} from './hamsterball/createHamsterballScene';
+import {
+  createHamsterballSimulation,
+  type RemasterSimulationLike,
+} from './hamsterball/createHamsterballSimulation';
+import {
+  mergeSubMeshWorld,
+  parseMeshWorld,
+  type ParsedMeshWorld,
+} from './hamsterball/parseMeshWorld';
+import {
   createTouchTrackballState,
   resetTouchTrackball,
   sampleTouchTrackball,
@@ -60,7 +93,10 @@ import {
   practiceTerrainToRemasterLevel,
   sampleLayerHeight,
 } from './levels/remasterLevel';
-import { createHavokBackend } from './physics/createHavokBackend';
+import {
+  createHavokBackend,
+  type HavokRemasterBackend,
+} from './physics/createHavokBackend';
 import { createAmigaDemo3DScene } from './rendering/createAmigaDemo3DScene';
 import { createAttract3DScene } from './rendering/createAttract3DScene';
 import { createRemasterScene } from './rendering/createRemasterScene';
@@ -190,12 +226,64 @@ async function bootRemaster() {
   const btnMobileSaveScore = document.querySelector<HTMLButtonElement>(
     '#btn-mobile-save-score',
   );
+  const hbAttractMenu = document.querySelector<HTMLElement>(
+    '#hamsterball-attract-menu',
+  );
+  const btnHbMenu = document.querySelector<HTMLButtonElement>(
+    '#btn-hamsterball-menu',
+  );
+  const btnHbClose = document.querySelector<HTMLButtonElement>(
+    '#btn-hamsterball-close',
+  );
+  const hbModal = document.querySelector<HTMLElement>('#hamsterball-modal');
+  const hbCourseList = document.querySelector<HTMLElement>(
+    '#hamsterball-course-list',
+  );
 
+  let hbProgress = loadHamsterballProgress(window.localStorage);
+  const hbDifficulty =
+    document.querySelector<HTMLSelectElement>('#hb-difficulty');
+  const hbArenaButton = document.querySelector<HTMLButtonElement>(
+    '#btn-hb-dizzy-arena',
+  );
+  function updateHbProgressUi() {
+    if (hbDifficulty) hbDifficulty.value = hbProgress.difficulty;
+    const group = document.querySelector('#chachaball-course-options');
+    if (
+      group &&
+      hbProgress.dizzyArenaUnlocked &&
+      !group.querySelector('option[value="hb-101"]')
+    ) {
+      const option = document.createElement('option');
+      option.value = 'hb-101';
+      option.textContent = 'CB · Dizzy Arena (2P)';
+      group.append(option);
+    }
+
+    for (const row of document.querySelectorAll<HTMLElement>(
+      '.hb-course-row',
+    )) {
+      const base = getHamsterballCourse(Number(row.dataset.hbCourse));
+      const info = row.querySelector('.hb-course-meta');
+      if (base && info) {
+        const course = withHamsterballDifficulty(base, hbProgress.difficulty);
+        info.textContent = `${course.timerSeconds}s · Par ${course.parSeconds}s`;
+      }
+    }
+    if (hbArenaButton) {
+      hbArenaButton.disabled = !hbProgress.dizzyArenaUnlocked;
+      hbArenaButton.textContent = hbProgress.dizzyArenaUnlocked
+        ? 'DIZZY ARENA · 2P'
+        : 'DIZZY ARENA · LOCKED';
+    }
+  }
+  updateHbProgressUi();
   const controller = new AbortController();
   const { signal } = controller;
 
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: false });
   const audio = createRemasterAudio(import.meta.env.BASE_URL);
+  const hamsterballAudio = createHamsterballAudio();
   let audioMuted = false;
 
   const attract3D = createAttract3DScene(
@@ -206,6 +294,10 @@ async function bootRemaster() {
   const victory3D = createVictory3DScene(engine);
 
   let currentCourse: RemasterCourseIndex = 1;
+  let activeHamsterballCourse: number | null = null;
+  let activeHamsterballMeta: ReturnType<typeof getHamsterballCourse>;
+  let activeHamsterballWorld: ParsedMeshWorld | null = null;
+  let activeHamsterballProps: HamsterballMovingProp[] = [];
   let screenMode: RemasterScreenMode = 'attract';
   let attractCycle = createAttractCycle(1, 'flyover');
   let attractSwitching = false;
@@ -253,13 +345,19 @@ async function bootRemaster() {
   let terrain = initialTerrain;
   let level = prepareLevel(terrain);
 
-  let view = createRemasterScene(engine, terrain, rollingActors);
+  let view: ReturnType<typeof createRemasterScene> | HamsterballSceneView =
+    createRemasterScene(engine, terrain, rollingActors);
   view.camera.select(cameraPreset);
   view.camera.setFov(fov);
 
   statusEl.textContent = 'PREPARING ARENA…';
-  let physics = await createHavokBackend(view.scene, level, twoPlayers);
-  let sim = createRemasterSimulation(level, physics, twoPlayers);
+  let physics: HavokRemasterBackend | HavokHamsterballBackend =
+    await createHavokBackend(view.scene, level, twoPlayers);
+  let sim: RemasterSimulationLike = createRemasterSimulation(
+    level,
+    physics,
+    twoPlayers,
+  );
   sim.setTimerFrozen(timerFrozen);
 
   const heldKeys = new Set<string>();
@@ -284,6 +382,7 @@ async function bootRemaster() {
   const camForward = Vector3.Zero();
 
   function unlockAudio() {
+    hamsterballAudio.unlock();
     void audio.unlock().catch((err) => {
       console.warn('AudioWorklet init skipped:', err);
     });
@@ -302,6 +401,11 @@ async function bootRemaster() {
     }
   }
 
+  function setHbModalOpen(open: boolean) {
+    if (hbModal) hbModal.hidden = !open;
+    btnHbMenu?.setAttribute('aria-expanded', String(open));
+  }
+
   function enterAttractMode() {
     screenMode = 'attract';
     victoryShownForRun = false;
@@ -309,10 +413,18 @@ async function bootRemaster() {
     autoAdvanceTimer = -1;
     autoAdvancing = false;
     audio.stopAmigaTracker();
+    hamsterballAudio.stop();
     resetTouchTrackball(touchState);
     clearTouchBoostButtons();
     setDrawerOpen(false);
+    setHbModalOpen(false);
     attractCycle = createAttractCycle(currentCourse, 'flyover');
+    if (activeHamsterballCourse !== null) {
+      activeHamsterballCourse = null;
+      activeHamsterballWorld = null;
+      void loadLevel(currentCourse, [0, 0]);
+      return;
+    }
     bannerEl.hidden = true;
     if (document.pointerLockElement === canvas) {
       document.exitPointerLock?.();
@@ -339,6 +451,7 @@ async function bootRemaster() {
     if (document.pointerLockElement === canvas) {
       document.exitPointerLock?.();
     }
+    hamsterballAudio.stop();
     audio.playAmigaTracker('victory');
     victory3D.configure(p1Score, twoPlayers ? p2Score : undefined, {
       gameOver,
@@ -363,9 +476,14 @@ async function bootRemaster() {
     resetTouchTrackball(touchState);
     clearTouchBoostButtons();
     setDrawerOpen(false);
-    const needsReload = course !== currentCourse;
+    const needsReload =
+      course !== currentCourse || activeHamsterballCourse !== null;
     const needsModeChange = multiplayer !== twoPlayers;
     twoPlayers = multiplayer;
+    activeHamsterballCourse = null;
+    activeHamsterballWorld = null;
+    hamsterballAudio.stop();
+    setHbModalOpen(false);
     view.camera.select(cameraPreset);
     if (needsReload) {
       await loadLevel(course, [0, 0]);
@@ -380,10 +498,31 @@ async function bootRemaster() {
     updateHud();
   }
 
+  function cycleGameplayCamera() {
+    if (activeHamsterballCourse !== null) return;
+    cameraPreset = nextPracticeCamera(cameraPreset, twoPlayers);
+    view.camera.select(cameraPreset);
+    updateToolbarLabels();
+  }
+
   function updateToolbarLabels() {
-    levelSelect.value = String(currentCourse);
-    levelLabelEl.textContent = `LEVEL ${currentCourse} · ${level.name.toUpperCase()}`;
-    btnCamera.textContent = `Camera: ${CAMERA_LABELS[cameraPreset]} (C)`;
+    if (activeHamsterballCourse !== null) {
+      const hbMeta = getHamsterballCourse(activeHamsterballCourse);
+      levelSelect.value = `hb-${activeHamsterballCourse}`;
+      levelLabelEl.textContent = `CHACHABALL ${hbMeta?.kind === 'arena' ? 'ARENA' : getHamsterballCourseNumber(activeHamsterballCourse)} · ${(hbMeta?.name ?? 'RACE').toUpperCase()}`;
+    } else {
+      levelSelect.value = String(currentCourse);
+      levelLabelEl.textContent = `LEVEL ${currentCourse} · ${level.name.toUpperCase()}`;
+    }
+    const chaChaCamera = activeHamsterballCourse !== null;
+    btnCamera.textContent = chaChaCamera
+      ? 'Camera: ChaChaBall'
+      : `Camera: ${CAMERA_LABELS[cameraPreset]} (C)`;
+    btnCamera.disabled = chaChaCamera;
+    if (btnMobileCamera) {
+      btnMobileCamera.textContent = chaChaCamera ? 'ChaChaBall' : 'Cam';
+      btnMobileCamera.disabled = chaChaCamera;
+    }
     btnPlayers.textContent = `Mode: ${twoPlayers ? '2P' : '1P'}`;
     btnTimer.textContent = timerFrozen
       ? 'Timer: Infinite ∞ (T)'
@@ -404,6 +543,7 @@ async function bootRemaster() {
     carryScores: readonly [number, number] = [0, 0],
   ) {
     levelLoading = true;
+    hamsterballAudio.stop();
     try {
       statusEl.textContent = `LOADING LEVEL ${course}…`;
       const nextTerrain = await loadCourseTerrain(course);
@@ -438,9 +578,278 @@ async function bootRemaster() {
     }
   }
 
+  async function loadHamsterballLevel(
+    hbIndex: number,
+    multiplayer = twoPlayers,
+    carryScores: readonly [number, number] = [0, 0],
+  ) {
+    const base = getHamsterballCourse(hbIndex);
+    if (!base) return;
+    const meta = {
+      ...withHamsterballDifficulty(
+        base,
+        base.kind === 'arena' ? 'normal' : hbProgress.difficulty,
+      ),
+      secretAlreadyUnlocked: hbProgress.dizzyArenaUnlocked,
+    };
+    if (base.kind === 'arena') {
+      if (!hbProgress.dizzyArenaUnlocked) {
+        statusEl.textContent = 'ARENA LOCKED';
+        return;
+      }
+      multiplayer = true;
+    }
+    if (!import.meta.env.DEV) {
+      statusEl.textContent = 'CHACHABALL LOCAL ONLY';
+      return;
+    }
+    levelLoading = true;
+    hamsterballAudio.stop();
+    try {
+      unlockAudio();
+      screenMode = 'playing';
+      victoryShownForRun = false;
+      mobileScoreSaved = false;
+      autoAdvanceTimer = -1;
+      autoAdvancing = false;
+      twoPlayers = multiplayer;
+      resetTouchTrackball(touchState);
+      clearTouchBoostButtons();
+      setDrawerOpen(false);
+      setHbModalOpen(false);
+      statusEl.textContent = `LOADING CHACHABALL ${hbIndex}…`;
+
+      const res = await fetch(
+        `/__local-roms/hamsterball/Levels/${meta.meshWorldFile}`,
+      );
+      if (!res.ok) {
+        throw new Error(`Unable to load ${meta.meshWorldFile} (${res.status})`);
+      }
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      let world = worldForHamsterballDifficulty(
+        parseMeshWorld(bytes),
+        meta.difficulty ?? 'normal',
+      );
+      if (meta.kind === 'arena') {
+        world = { ...world, arena: true };
+        const marker = world.markers.find((m) => m.name === 'STANDS');
+        if (marker) {
+          const response = await fetch(
+            '/__local-roms/hamsterball/Levels/Arena-Stands.MESHWORLD',
+          );
+          if (!response.ok)
+            throw new Error('Unable to load Arena-Stands.MESHWORLD');
+          world = {
+            ...mergeSubMeshWorld(
+              world,
+              themeArenaModel(
+                parseMeshWorld(new Uint8Array(await response.arrayBuffer())),
+                world,
+              ),
+              marker.position,
+            ),
+            arena: true,
+          };
+        }
+      }
+      if (meta.kind === 'arena') {
+        const response = await fetch(
+          '/__local-roms/hamsterball/Levels/Arena-SpawnPlatform.MESHWORLD',
+        );
+        if (!response.ok)
+          throw new Error('Unable to load Arena-SpawnPlatform.MESHWORLD');
+        world = {
+          ...world,
+          arenaSpawnMesh: themeArenaModel(
+            parseMeshWorld(new Uint8Array(await response.arrayBuffer())),
+            world,
+          ),
+        };
+      }
+      if (world.badBalls.length > 0) {
+        const response = await fetch(
+          '/__local-roms/hamsterball/Meshes/8Ball.MESH',
+        );
+        if (!response.ok) throw new Error('Unable to load 8Ball.MESH');
+        world = {
+          ...world,
+          badBallMesh: parseNativeMesh(
+            new Uint8Array(await response.arrayBuffer()),
+          ),
+        };
+      }
+      if (world.mousetraps.length > 0) {
+        const trapRes = await fetch(
+          '/__local-roms/hamsterball/Levels/MouseTrap.MESHWORLD',
+        );
+        if (!trapRes.ok) throw new Error('Unable to load MouseTrap.MESHWORLD');
+        world = {
+          ...world,
+          mousetrapMesh: parseMeshWorld(
+            new Uint8Array(await trapRes.arrayBuffer()),
+          ),
+        };
+      }
+      if (
+        world.markers.some((m) => m.name.toUpperCase().startsWith('GLUEBIE'))
+      ) {
+        const response = await fetch(
+          '/__local-roms/hamsterball/Levels/Level3-Gluebie.MESHWORLD',
+        );
+        if (!response.ok)
+          throw new Error('Unable to load Level3-Gluebie.MESHWORLD');
+        world = {
+          ...world,
+          gluebieMesh: parseMeshWorld(
+            new Uint8Array(await response.arrayBuffer()),
+          ),
+        };
+      }
+      if (world.markers.some((m) => m.name.toUpperCase() === 'SIGN-TARPIT')) {
+        const response = await fetch(
+          '/__local-roms/hamsterball/Levels/PopupSign.MESHWORLD',
+        );
+        if (!response.ok) throw new Error('Unable to load PopupSign.MESHWORLD');
+        world = {
+          ...world,
+          popupSignMesh: parseMeshWorld(
+            new Uint8Array(await response.arrayBuffer()),
+          ),
+        };
+      }
+      if (world.markers.some((m) => /^(GLUEBIE|TARBUBBLE)/i.test(m.name))) {
+        const [bubble, coating] = await Promise.all(
+          ['TarBubble', 'Sphere+Tar'].map(async (name) => {
+            const response = await fetch(
+              `/__local-roms/hamsterball/Meshes/${name}.MESH`,
+            );
+            if (!response.ok) throw new Error(`Unable to load ${name}.MESH`);
+            return parseNativeMesh(
+              new Uint8Array(await response.arrayBuffer()),
+            );
+          }),
+        );
+        world = { ...world, tarBubbleMesh: bubble!, tarCoatingMesh: coating! };
+      }
+      const movingProps: HamsterballMovingProp[] = [];
+      for (const ref of meta.subMeshes ?? []) {
+        const markers = world.markers.filter(
+          (m) => m.name.trim().toUpperCase() === ref.markerName.toUpperCase(),
+        );
+        if (!markers.length) continue;
+        const response = await fetch(
+          `/__local-roms/hamsterball/Levels/${ref.meshWorldFile}`,
+        );
+        if (!response.ok)
+          throw new Error(`Unable to load ${ref.meshWorldFile}`);
+        const source = parseMeshWorld(
+          new Uint8Array(await response.arrayBuffer()),
+        );
+        for (const marker of markers) {
+          // The wheel axle is fixed; only WATERWHEEL/WHEELEMBED rotate.
+          if (ref.motion === 'waterwheel')
+            world = mergeSubMeshWorld(
+              world,
+              {
+                ...source,
+                batches: source.batches.filter((b) =>
+                  b.name.startsWith('S:AXLE'),
+                ),
+              },
+              marker.position,
+            );
+          const subWorld =
+            ref.motion === 'waterwheel'
+              ? {
+                  ...source,
+                  batches: source.batches.filter(
+                    (b) => !b.name.startsWith('S:AXLE'),
+                  ),
+                }
+              : source;
+          if (ref.motion && ref.motion !== 'static')
+            movingProps.push({
+              world: subWorld,
+              origin: marker.position,
+              motion: ref.motion,
+              yaw: (-marker.rotation.y * Math.PI) / 180,
+              swirlDegreesPerTick:
+                hbProgress.difficulty === 'pipsqueak' ? 0.25 : 0.5,
+            });
+          else world = mergeSubMeshWorld(world, subWorld, marker.position);
+        }
+      }
+
+      physics.dispose();
+      view.dispose();
+      activeHamsterballCourse = hbIndex;
+      activeHamsterballMeta = meta;
+      activeHamsterballWorld = world;
+      activeHamsterballProps = movingProps;
+      view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+        movingProps,
+      );
+      view.camera.select(cameraPreset);
+      view.camera.setFov(fov);
+      physics = await createHamsterballPhysics(
+        view.scene,
+        world,
+        twoPlayers,
+        movingProps,
+      );
+      sim = createHamsterballSimulation(
+        world,
+        meta,
+        physics,
+        twoPlayers,
+        carryScores,
+        Math.random,
+        movingProps,
+      );
+      sim.setTimerFrozen(timerFrozen);
+      accumulator = 0;
+      autoAdvanceTimer = -1;
+      audio.stopLevelTheme();
+      hamsterballAudio.playTheme(meta.musicIndex ?? hbIndex);
+      updateToolbarLabels();
+      updateHud();
+    } finally {
+      levelLoading = false;
+    }
+  }
+
   async function rebuildSession(
     carryScores: readonly [number, number] = [0, 0],
   ) {
+    if (activeHamsterballCourse !== null && activeHamsterballWorld) {
+      const meta = activeHamsterballMeta;
+      if (meta) {
+        physics.dispose();
+        physics = await createHamsterballPhysics(
+          view.scene,
+          activeHamsterballWorld,
+          twoPlayers,
+          activeHamsterballProps,
+        );
+        sim = createHamsterballSimulation(
+          activeHamsterballWorld,
+          meta,
+          physics,
+          twoPlayers,
+          carryScores,
+          Math.random,
+          activeHamsterballProps,
+        );
+        sim.setTimerFrozen(timerFrozen);
+        accumulator = 0;
+        autoAdvanceTimer = -1;
+        updateToolbarLabels();
+        return;
+      }
+    }
     physics.dispose();
     physics = await createHavokBackend(view.scene, level, twoPlayers);
     sim = createRemasterSimulation(
@@ -572,8 +981,20 @@ async function bootRemaster() {
         snap.phase === 'playing',
     );
 
+    scoreEl
+      .closest('header')
+      ?.classList.toggle('hb-arena-hud', Boolean(snap.hamsterballArena));
+    if (snap.hamsterballArena) {
+      scoreP2El.textContent = String(p2?.score ?? 0);
+      timerEl.textContent = Math.max(0, snap.remainingTime).toFixed(1);
+    }
+
     for (const btn of touchBoostButtons) {
       btn.hidden = !(isTouchDevice && screenMode === 'playing');
+    }
+    if (hbAttractMenu) {
+      hbAttractMenu.hidden = screenMode !== 'attract' || !import.meta.env.DEV;
+      if (screenMode !== 'attract') setHbModalOpen(false);
     }
     if (mobileInitialsBar) {
       mobileInitialsBar.hidden = !(
@@ -589,6 +1010,25 @@ async function bootRemaster() {
     } else if (screenMode === 'victory') {
       statusEl.textContent = 'VICTORY!';
       bannerEl.hidden = true;
+    } else if (
+      activeHamsterballCourse !== null &&
+      (snap.hamsterballSecretMessageSeconds ?? 0) > 0
+    ) {
+      bannerEl.hidden = false;
+      bannerTitle.textContent = 'ARENA UNLOCKED!';
+      bannerSub.textContent = 'Secret route discovered';
+    } else if (snap.phase === 'opening' && activeHamsterballCourse !== null) {
+      statusEl.textContent =
+        snap.openingProgress >= 0.6
+          ? twoPlayers
+            ? 'CHACHA & DÉDÉ'
+            : 'MEET CHACHA'
+          : 'FLYOVER';
+      bannerEl.hidden = snap.openingProgress >= 0.6;
+      bannerTitle.textContent =
+        getHamsterballCourse(activeHamsterballCourse)?.name.toUpperCase() ??
+        'CHACHABALL';
+      bannerSub.textContent = 'Finish to start · Space to skip';
     } else if (snap.phase === 'opening') {
       statusEl.textContent = 'FLYOVER';
       bannerEl.hidden = false;
@@ -598,15 +1038,30 @@ async function bootRemaster() {
         ? `${showcase.subtitle} · Drag to roll · Hold BOOST or 2nd finger`
         : `${showcase.subtitle} · Space to roll!`;
     } else if (snap.phase === 'finished') {
-      statusEl.textContent = 'GOAL!';
+      statusEl.textContent = snap.hamsterballArena ? 'MATCH OVER' : 'GOAL!';
       bannerEl.hidden = false;
-      bannerTitle.textContent = `GOAL! SCORE ${p1?.score ?? 0}`;
+      bannerTitle.textContent = snap.hamsterballArena
+        ? `PLAYER ${snap.hamsterballArena.winner ?? 1} WINS!`
+        : `GOAL! SCORE ${p1?.score ?? 0}`;
       bannerSub.textContent =
-        currentCourse < 6
-          ? isTouchDevice
-            ? `Advancing to Level ${currentCourse + 1}… (Tap to continue)`
-            : `Advancing to Level ${currentCourse + 1}… (Space to continue now)`
-          : 'All 6 courses completed!';
+        activeHamsterballMeta?.kind === 'arena'
+          ? 'Rumble complete!'
+          : activeHamsterballCourse !== null
+            ? getNextHamsterballCourse(activeHamsterballCourse)
+              ? `Next: ${getNextHamsterballCourse(activeHamsterballCourse)!.name}… (${isTouchDevice ? 'Tap' : 'Space'} to continue now)`
+              : 'All available ChaChaBall courses completed!'
+            : currentCourse < 6
+              ? isTouchDevice
+                ? `Advancing to Level ${currentCourse + 1}… (Tap to continue)`
+                : `Advancing to Level ${currentCourse + 1}… (Space to continue now)`
+              : 'All 6 courses completed!';
+    } else if (snap.hamsterballArena && snap.phase === 'playing') {
+      statusEl.textContent = snap.hamsterballArena.suddenDeath
+        ? 'TIE BREAKER!'
+        : 'RUMBLE';
+      bannerEl.hidden = !snap.hamsterballArena.suddenDeath;
+      bannerTitle.textContent = 'TIE BREAKER!';
+      bannerSub.textContent = 'Next point wins';
     } else if (snap.phase === 'gameOver') {
       statusEl.textContent = 'TIME UP';
       bannerEl.hidden = false;
@@ -617,7 +1072,9 @@ async function bootRemaster() {
         p1?.life === 'shattered'
           ? 'SHATTERED'
           : p1?.life === 'melting'
-            ? 'DISSOLVING'
+            ? activeHamsterballCourse !== null
+              ? 'SINKING'
+              : 'DISSOLVING'
             : p1?.life === 'suctioned'
               ? 'SUCTIONED'
               : p1?.life === 'falling'
@@ -780,7 +1237,22 @@ async function bootRemaster() {
     let latestSnap = sim.snapshot;
     while (accumulator >= fixed) {
       latestSnap = sim.step(fixed, sampleInputs());
-      if (latestSnap.events.length > 0) audio.handleEvents(latestSnap.events);
+      if (
+        activeHamsterballCourse === 3 &&
+        latestSnap.hamsterballSecretUnlocked &&
+        !hbProgress.dizzyArenaUnlocked
+      ) {
+        hbProgress = { ...hbProgress, dizzyArenaUnlocked: true };
+        saveHamsterballProgress(window.localStorage, hbProgress);
+        updateHbProgressUi();
+      }
+      if (latestSnap.events.length > 0) {
+        if (activeHamsterballCourse !== null) {
+          hamsterballAudio.handleEvents(latestSnap.events);
+        } else {
+          audio.handleEvents(latestSnap.events);
+        }
+      }
       accumulator -= fixed;
     }
 
@@ -794,7 +1266,37 @@ async function bootRemaster() {
         true,
       );
     } else if (latestSnap.phase === 'finished') {
-      if (currentCourse === 6 && !victoryShownForRun) {
+      if (activeHamsterballCourse !== null) {
+        if (!victoryShownForRun) {
+          if (autoAdvanceTimer < 0) {
+            autoAdvanceTimer = AUTO_ADVANCE_DELAY_SECONDS;
+          } else {
+            autoAdvanceTimer -= dt;
+            if (autoAdvanceTimer <= 0) {
+              const next = getNextHamsterballCourse(activeHamsterballCourse);
+              if (next) {
+                autoAdvancing = true;
+                const scores: [number, number] = [
+                  latestSnap.players[0]?.score ?? 0,
+                  latestSnap.players[1]?.score ?? 0,
+                ];
+                void loadHamsterballLevel(
+                  next.index,
+                  twoPlayers,
+                  scores,
+                ).finally(() => {
+                  autoAdvancing = false;
+                });
+              } else {
+                openVictory3D(
+                  latestSnap.players[0]?.score ?? 0,
+                  latestSnap.players[1]?.score,
+                );
+              }
+            }
+          }
+        }
+      } else if (currentCourse === 6 && !victoryShownForRun) {
         openVictory3D(
           latestSnap.players[0]?.score ?? 0,
           latestSnap.players[1]?.score,
@@ -823,14 +1325,25 @@ async function bootRemaster() {
 
     const p1 = latestSnap.players[0];
     if (p1 && latestSnap.phase === 'playing' && p1.life === 'active') {
-      audio.updateRolling(
-        Math.hypot(p1.velocity.x, p1.velocity.z),
-        p1.grounded && p1.surface !== 'ice',
-      );
+      const speed = Math.hypot(p1.velocity.x, p1.velocity.z);
+      if (activeHamsterballCourse !== null) {
+        audio.updateRolling(0, false);
+        hamsterballAudio.updateRolling(speed, p1.grounded);
+      } else {
+        hamsterballAudio.updateRolling(0, false);
+        audio.updateRolling(speed, p1.grounded && p1.surface !== 'ice');
+      }
     } else {
       audio.updateRolling(0, false);
+      hamsterballAudio.updateRolling(0, false);
     }
 
+    // Ambience follows the session, including P2 and sinking/death states.
+    const hbAmbient =
+      activeHamsterballCourse !== null && latestSnap.phase === 'playing'
+        ? latestSnap.hamsterballAmbient
+        : undefined;
+    hamsterballAudio.updateAmbient(hbAmbient?.wheel ?? 0, hbAmbient?.glue ?? 0);
     view.sync(latestSnap, dt);
     updateHud();
     // Wrap in beginFrame/endFrame so engine.getDeltaTime() updates for scene animations (e.g. GOAL flags).
@@ -941,7 +1454,7 @@ async function bootRemaster() {
         sim.skipOpening();
       } else if (
         sim.snapshot.phase === 'finished' &&
-        currentCourse < 6 &&
+        (activeHamsterballCourse !== null || currentCourse < 6) &&
         !autoAdvancing
       ) {
         autoAdvanceTimer = 0;
@@ -1110,14 +1623,12 @@ async function bootRemaster() {
       } else if (
         event.code === 'Space' &&
         sim.snapshot.phase === 'finished' &&
-        currentCourse < 6 &&
+        (activeHamsterballCourse !== null || currentCourse < 6) &&
         !autoAdvancing
       ) {
         autoAdvanceTimer = 0;
       } else if (event.code === 'KeyC') {
-        cameraPreset = nextPracticeCamera(cameraPreset, twoPlayers);
-        view.camera.select(cameraPreset);
-        updateToolbarLabels();
+        cycleGameplayCamera();
       } else if (event.code === 'Equal' || event.code === 'NumpadAdd') {
         fov = clampPracticeFov(fov - practiceLens.step);
         view.camera.setFov(fov);
@@ -1128,10 +1639,18 @@ async function bootRemaster() {
         victoryShownForRun = false;
         autoAdvanceTimer = -1;
         sim.reset();
-        audio.playLevelTheme(currentCourse);
+        if (activeHamsterballCourse !== null) {
+          hamsterballAudio.playTheme(
+            getHamsterballCourse(activeHamsterballCourse)?.musicIndex ??
+              activeHamsterballCourse,
+          );
+        } else {
+          audio.playLevelTheme(currentCourse);
+        }
       } else if (event.code === 'KeyM') {
         audioMuted = !audioMuted;
         audio.setMuted(audioMuted);
+        hamsterballAudio.setMuted(audioMuted);
         updateToolbarLabels();
       } else if (event.code === 'KeyS') {
         scanlinesEnabled = !scanlinesEnabled;
@@ -1184,8 +1703,16 @@ async function bootRemaster() {
     'change',
     () => {
       unlockAudio();
-      const target = parseCourseValue(levelSelect.value);
-      if (screenMode !== 'playing') {
+      const val = levelSelect.value;
+      if (val.startsWith('hb-')) {
+        const idx = Number.parseInt(val.slice(3), 10);
+        if (Number.isFinite(idx)) {
+          void loadHamsterballLevel(idx, twoPlayers);
+        }
+        return;
+      }
+      const target = parseCourseValue(val);
+      if (screenMode !== 'playing' || activeHamsterballCourse !== null) {
         void startGameFrom3DMenu(target, twoPlayers);
       } else if (target !== currentCourse) {
         void loadLevel(target);
@@ -1194,13 +1721,113 @@ async function bootRemaster() {
     { signal },
   );
 
+  // Both selectors use the same catalog so newly added courses stay reachable.
+  const hbOptions = document.querySelector<HTMLOptGroupElement>(
+    '#chachaball-course-options',
+  );
+  if (hbOptions) {
+    hbOptions.replaceChildren();
+    for (const course of HAMSTERBALL_COURSES) {
+      const option = document.createElement('option');
+      option.value = `hb-${course.index}`;
+      option.textContent = `CB ${getHamsterballCourseNumber(course.index)} · ${course.name}`;
+      hbOptions.append(option);
+    }
+  }
+
+  updateHbProgressUi();
+
+  // Populate separate Hamsterball Attract Mode menu
+  if (hbCourseList) {
+    hbCourseList.innerHTML = '';
+    for (const hbCourse of HAMSTERBALL_COURSES) {
+      const row = document.createElement('div');
+      row.className = 'hb-course-row';
+      row.dataset.hbCourse = String(hbCourse.index);
+      const info = document.createElement('div');
+      info.className = 'hb-course-info';
+      const title = document.createElement('span');
+      title.className = 'hb-course-name';
+      title.textContent = `Level ${getHamsterballCourseNumber(hbCourse.index)} · ${hbCourse.name}`;
+      const meta = document.createElement('span');
+      meta.className = 'hb-course-meta';
+      meta.textContent = `${hbCourse.timerSeconds}s · Par ${hbCourse.parSeconds}s`;
+      info.append(title, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'hb-course-actions';
+      const btn1 = document.createElement('button');
+      btn1.type = 'button';
+      btn1.className = 'hb-play-btn';
+      btn1.textContent = '1P';
+      btn1.addEventListener(
+        'click',
+        () => {
+          void loadHamsterballLevel(hbCourse.index, false);
+        },
+        { signal },
+      );
+      const btn2 = document.createElement('button');
+      btn2.type = 'button';
+      btn2.className = 'hb-play-btn p2';
+      btn2.textContent = '2P';
+      btn2.addEventListener(
+        'click',
+        () => {
+          void loadHamsterballLevel(hbCourse.index, true);
+        },
+        { signal },
+      );
+      actions.append(btn1, btn2);
+      row.append(info, actions);
+      hbCourseList.append(row);
+    }
+  }
+  updateHbProgressUi();
+  hbArenaButton?.addEventListener(
+    'click',
+    () => {
+      if (hbProgress.dizzyArenaUnlocked) void loadHamsterballLevel(101, true);
+    },
+    { signal },
+  );
+  hbDifficulty?.addEventListener(
+    'change',
+    () => {
+      const difficulty = hbDifficulty.value;
+      if (
+        difficulty !== 'pipsqueak' &&
+        difficulty !== 'normal' &&
+        difficulty !== 'frenzied'
+      )
+        return;
+      hbProgress = { ...hbProgress, difficulty };
+      saveHamsterballProgress(window.localStorage, hbProgress);
+      updateHbProgressUi();
+    },
+    { signal },
+  );
+  btnHbMenu?.addEventListener(
+    'click',
+    () => {
+      unlockAudio();
+      setHbModalOpen(Boolean(hbModal?.hidden));
+    },
+    { signal },
+  );
+  btnHbClose?.addEventListener(
+    'click',
+    () => {
+      setHbModalOpen(false);
+    },
+    { signal },
+  );
+
   btnCamera.addEventListener(
     'click',
     () => {
       unlockAudio();
-      cameraPreset = nextPracticeCamera(cameraPreset, twoPlayers);
-      view.camera.select(cameraPreset);
-      updateToolbarLabels();
+      cycleGameplayCamera();
     },
     { signal },
   );
@@ -1267,7 +1894,14 @@ async function bootRemaster() {
     () => {
       unlockAudio();
       sim.reset();
-      audio.playLevelTheme();
+      if (activeHamsterballCourse !== null) {
+        hamsterballAudio.playTheme(
+          getHamsterballCourse(activeHamsterballCourse)?.musicIndex ??
+            activeHamsterballCourse,
+        );
+      } else {
+        audio.playLevelTheme();
+      }
     },
     { signal },
   );
@@ -1278,6 +1912,7 @@ async function bootRemaster() {
       unlockAudio();
       audioMuted = !audioMuted;
       audio.setMuted(audioMuted);
+      hamsterballAudio.setMuted(audioMuted);
       updateToolbarLabels();
     },
     { signal },
@@ -1285,10 +1920,10 @@ async function bootRemaster() {
 
   function syncMix() {
     unlockAudio();
-    audio.setMix(
-      (Number(mixMusic.value) / 100) * 0.85,
-      (Number(mixSfx.value) / 100) * 1.75,
-    );
+    const musicMix = (Number(mixMusic.value) / 100) * 0.85;
+    const sfxMix = (Number(mixSfx.value) / 100) * 1.75;
+    audio.setMix(musicMix, sfxMix);
+    hamsterballAudio.setMix(musicMix, sfxMix);
   }
   mixMusic.addEventListener('input', syncMix, { signal });
   mixSfx.addEventListener('input', syncMix, { signal });
@@ -1373,9 +2008,7 @@ async function bootRemaster() {
     'click',
     () => {
       unlockAudio();
-      cameraPreset = nextPracticeCamera(cameraPreset, twoPlayers);
-      view.camera.select(cameraPreset);
-      updateToolbarLabels();
+      cycleGameplayCamera();
     },
     { signal },
   );
@@ -1425,6 +2058,7 @@ async function bootRemaster() {
     cancelAnimationFrame(rafId);
     controller.abort();
     audio.dispose();
+    hamsterballAudio.dispose();
     physics.dispose();
     view.dispose();
     attract3D.dispose();

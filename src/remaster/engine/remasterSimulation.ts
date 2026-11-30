@@ -1,3 +1,4 @@
+import type { HamsterballActorPose } from '../hamsterball/hamsterballLevel3';
 import {
   isInsideGoal,
   sampleLayerHeight,
@@ -140,6 +141,8 @@ export interface PhysicsMarbleSnapshot {
   readonly grounded: boolean;
   /** Peak downward impact speed recorded during the last physics step. */
   readonly impactSpeed: number;
+  /** Any solid contact, including walls/pipes; separate from upward support. */
+  readonly hasContact?: boolean;
   /** Peak horizontal velocity change from a wall or obstacle bounce. */
   readonly wallImpactSpeed?: number;
 }
@@ -229,6 +232,25 @@ export type RemasterEvent =
       readonly timeBonus: number;
     }
   | { readonly type: 'countdownTick'; readonly remainingSeconds: number }
+  | {
+      readonly type: 'hamsterballSfx';
+      readonly player: 1 | 2;
+      readonly sound:
+        | 'DropIn'
+        | 'Popout'
+        | 'PipeBump1'
+        | 'PipeBump2'
+        | 'PipeBump3'
+        | 'Popup'
+        | 'GearClank'
+        | 'BridgeSlam'
+        | 'PlatformTick'
+        | 'bubble1'
+        | 'bubble2'
+        | 'Unlock'
+        | 'Bumper';
+      readonly gain: number;
+    }
   | { readonly type: 'gameOver' };
 
 export interface RemasterPlayerState {
@@ -243,6 +265,7 @@ export interface RemasterPlayerState {
   readonly stateTimer: number;
   readonly catchUpTimer: number;
   readonly timeBonusTimer: number;
+  readonly hamsterballSticky?: boolean;
   readonly dizzyTimer: number;
   readonly scoreAward:
     { readonly points: number; readonly timer: number } | undefined;
@@ -277,6 +300,25 @@ export interface RemasterSnapshot {
   readonly openingProgress: number;
   readonly startLiftPhase: StartLiftPhase | undefined;
   readonly bridgePhase: number;
+  readonly hamsterballBumperFlashes?: Readonly<Record<string, number>>;
+  readonly hamsterballSecretOpacity?: readonly number[];
+  readonly hamsterballSecretUnlocked?: boolean;
+  readonly hamsterballSecretMessageSeconds?: number;
+  readonly hamsterballArenaLifts?: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly player: 1 | 2 | undefined;
+  }[];
+  readonly hamsterballArena?: {
+    readonly suddenDeath: boolean;
+    readonly winner: 1 | 2 | undefined;
+  };
+  readonly hamsterballActors?: readonly HamsterballActorPose[];
+  readonly hamsterballAmbient?: {
+    readonly wheel: number;
+    readonly glue: number;
+  };
   readonly remainingTime: number;
   readonly twoPlayers: boolean;
   readonly magicWand?: MagicWandSnapshot;
@@ -290,6 +332,7 @@ export interface RemasterSnapshot {
   readonly level6MazePhase?: 0 | 1 | 2 | 3;
   readonly bridgeStep: number;
   readonly goalOwner: 1 | 2 | undefined;
+  readonly mousetrapTimers?: readonly number[];
   readonly events: readonly RemasterEvent[];
 }
 

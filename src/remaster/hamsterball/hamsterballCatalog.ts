@@ -1,0 +1,171 @@
+import type { HamsterballDifficulty } from './hamsterballProgress';
+import { nativeBridgePose } from './hamsterballBridge';
+export type HamsterballPropMotion =
+  | 'static'
+  | 'drawbridge'
+  | 'tipper'
+  | 'waterwheel'
+  | 'arenaSwirl'
+  | 'swirl'
+  | 'secret'
+  | 'secretUnlock';
+
+export interface HamsterballSubMeshRef {
+  readonly markerName: string;
+  readonly meshWorldFile: string;
+  readonly motion?: HamsterballPropMotion;
+}
+
+/** Native drawbridge angle, shared by rendering and collision. */
+export function computeDrawbridgeAngle(timeSeconds: number): number {
+  return nativeBridgePose(timeSeconds).angle;
+}
+
+export interface HamsterballCourseMeta {
+  readonly secretAlreadyUnlocked?: boolean;
+  readonly musicIndex?: number;
+  readonly difficulty?: HamsterballDifficulty;
+  readonly kind?: 'race' | 'arena';
+  readonly id: string;
+  readonly index: number;
+  readonly name: string;
+  readonly meshWorldFile: string;
+  readonly subMeshes?: readonly HamsterballSubMeshRef[];
+  readonly timerSeconds: number;
+  readonly parSeconds: number;
+  readonly medals: {
+    readonly bronze: number;
+    readonly silver: number;
+    readonly gold: number;
+    readonly weasel: number;
+  };
+  readonly camAngle: number;
+}
+
+/**
+ * Playable Hamsterball courses decoded from `Hamsterball/RaceData.xml`.
+ */
+export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
+  {
+    id: 'hamsterball-level1',
+    index: 1,
+    name: 'Beginner Race',
+    meshWorldFile: 'Level1.MESHWORLD',
+    timerSeconds: 60,
+    parSeconds: 47.0,
+    medals: { bronze: 15.0, silver: 10.3, gold: 7.6, weasel: 6.6 },
+    camAngle: 2.57,
+  },
+  {
+    id: 'hamsterball-cascade',
+    // Stable internal ID; display order is independent of historical file IDs.
+    index: 4,
+    name: 'Cascade Race',
+    meshWorldFile: 'LevelCascade.MESHWORLD',
+    timerSeconds: 50,
+    parSeconds: 25,
+    medals: { bronze: 30.3, silver: 24.5, gold: 17.5, weasel: 15.9 },
+    camAngle: 0.64,
+  },
+  {
+    id: 'hamsterball-level2',
+    index: 2,
+    name: 'Intermediate Race',
+    meshWorldFile: 'Level2.MESHWORLD',
+    subMeshes: [
+      {
+        markerName: 'BRIDGE',
+        meshWorldFile: 'Level2-Bridge.MESHWORLD',
+        motion: 'drawbridge',
+      },
+    ],
+    timerSeconds: 45,
+    parSeconds: 35.0,
+    medals: { bronze: 46.7, silver: 35.2, gold: 26.5, weasel: 23.0 },
+    camAngle: 0.0,
+  },
+  {
+    id: 'hamsterball-level3',
+    index: 3,
+    name: 'Dizzy Race',
+    meshWorldFile: 'Level3.MESHWORLD',
+    subMeshes: [
+      {
+        markerName: 'Tipper',
+        meshWorldFile: 'Level3-Tipper.MESHWORLD',
+        motion: 'tipper',
+      },
+      {
+        markerName: 'WaterWheel',
+        meshWorldFile: 'Level3-WaterWheel.MESHWORLD',
+        motion: 'waterwheel',
+      },
+      {
+        markerName: 'SWIRL',
+        meshWorldFile: 'Level3-Swirl.MESHWORLD',
+        motion: 'swirl',
+      },
+      {
+        markerName: 'SECRET',
+        meshWorldFile: 'Secret.MESHWORLD',
+        motion: 'secret',
+      },
+      {
+        markerName: 'SECRETUNLOCK',
+        meshWorldFile: 'Secret-Unlock.MESHWORLD',
+        motion: 'secretUnlock',
+      },
+    ],
+    timerSeconds: 40,
+    parSeconds: 35,
+    medals: { bronze: 58.8, silver: 48, gold: 41.4, weasel: 37.2 },
+    camAngle: 0.88,
+  },
+];
+
+export const HAMSTERBALL_DIZZY_ARENA: HamsterballCourseMeta = {
+  id: 'hamsterball-arena-dizzy',
+  index: 101,
+  kind: 'arena',
+  name: 'Dizzy Arena',
+  meshWorldFile: 'Arena-Dizzy.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'SPINNY',
+      meshWorldFile: 'Level3-Swirl.MESHWORLD',
+      motion: 'arenaSwirl',
+    },
+  ],
+  musicIndex: 3,
+  timerSeconds: 60,
+  parSeconds: 60,
+  medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
+  camAngle: 0.88,
+};
+
+export function getHamsterballCourse(
+  index: number,
+): HamsterballCourseMeta | undefined {
+  return (
+    HAMSTERBALL_COURSES.find((c) => c.index === index) ??
+    (index === HAMSTERBALL_DIZZY_ARENA.index
+      ? HAMSTERBALL_DIZZY_ARENA
+      : undefined)
+  );
+}
+
+/** Advance only within the available ChaChaBall campaign; no wrap at its end. */
+export function getNextHamsterballCourse(
+  index: number,
+): HamsterballCourseMeta | undefined {
+  const current = HAMSTERBALL_COURSES.findIndex(
+    (course) => course.index === index,
+  );
+  return current < 0 ? undefined : HAMSTERBALL_COURSES[current + 1];
+}
+
+/** Human campaign number, without renaming the native file/music identifiers. */
+export function getHamsterballCourseNumber(index: number): number {
+  const position = HAMSTERBALL_COURSES.findIndex((c) => c.index === index);
+  return position < 0 ? index : position + 1;
+}

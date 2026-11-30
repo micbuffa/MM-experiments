@@ -225,3 +225,132 @@ it('raccorde HTTP : aucune mise en cache, HEAD sans corps et routes étrangères
   ).toBe(403);
   expect((await perform({ socket: {} })).passed).toBe(true);
 });
+
+it('sert les niveaux et textures locaux Hamsterball en loopback et refuse les chemins invalides', async () => {
+  await mkdir(join(root, 'Hamsterball/Levels'), { recursive: true });
+  await mkdir(join(root, 'Hamsterball/Textures'), { recursive: true });
+  await mkdir(join(root, 'Hamsterball/Meshes'), { recursive: true });
+  await writeFile(
+    join(root, 'Hamsterball/Meshes/TarBubble.MESH'),
+    new Uint8Array([1, 2, 3]),
+  );
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Meshes/TarBubble.MESH'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'application/octet-stream' });
+  expect(
+    (
+      await handleLocalRoms(
+        root,
+        request('/__local-roms/hamsterball/Meshes/TarBubble.exe'),
+      )
+    )?.status,
+  ).toBe(404);
+
+  await writeFile(
+    join(root, 'Hamsterball/Levels/Level1.MESHWORLD'),
+    new Uint8Array([1, 2, 3, 4]),
+  );
+  await writeFile(
+    join(root, 'Hamsterball/Textures/PinkChecker.bmp'),
+    new Uint8Array([5, 6]),
+  );
+  await writeFile(
+    join(root, 'Hamsterball/Textures/goal.png'),
+    new Uint8Array([7, 8]),
+  );
+  await writeFile(
+    join(root, 'Hamsterball/Textures/Hamster.jpg'),
+    new Uint8Array([9]),
+  );
+
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Levels/Level1.MESHWORLD'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'application/octet-stream' });
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Levels/Level1.MESHWORLD', 'HEAD'),
+    ),
+  ).toMatchObject({ status: 200, body: new Uint8Array() });
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Textures/PinkChecker.bmp'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'image/bmp' });
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Textures/goal.png'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'image/png' });
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Textures/Hamster.jpg'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'image/jpeg' });
+  await mkdir(join(root, 'Hamsterball/Sounds'), { recursive: true });
+  await writeFile(
+    join(root, 'Hamsterball/Sounds/DropIn.ogg'),
+    new Uint8Array([0x4f, 0x67, 0x67, 0x53]),
+  );
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Sounds/DropIn.ogg'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'audio/ogg' });
+  expect(
+    (
+      await handleLocalRoms(
+        root,
+        request('/__local-roms/hamsterball/Levels/Missing.MESHWORLD'),
+      )
+    )?.status,
+  ).toBe(404);
+  expect(
+    (
+      await handleLocalRoms(
+        root,
+        request('/__local-roms/hamsterball/../secret.txt'),
+      )
+    )?.status,
+  ).toBe(404);
+});
+
+it('sert les rendus musicaux originaux et leurs boucles uniquement en loopback', async () => {
+  await mkdir(join(root, 'Hamsterball/Music'), { recursive: true });
+  await writeFile(
+    join(root, 'Hamsterball/Music/level2.wav'),
+    new Uint8Array([0x4f, 0x67]),
+  );
+  await writeFile(
+    join(root, 'Hamsterball/Music/level2.json'),
+    '{"loopStart":13.32,"loopEnd":53.312}',
+  );
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Music/level2.wav'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'audio/wav' });
+  expect(
+    await handleLocalRoms(
+      root,
+      request('/__local-roms/hamsterball/Music/level2.json'),
+    ),
+  ).toMatchObject({ status: 200, contentType: 'application/json' });
+  expect(
+    await handleLocalRoms(root, {
+      ...request('/__local-roms/hamsterball/Music/level2.wav'),
+      address: '192.168.1.10',
+    }),
+  ).toMatchObject({ status: 403 });
+});

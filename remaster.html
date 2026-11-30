@@ -46,6 +46,48 @@
         <p id="banner-sub">Press Space or Click to play</p>
       </section>
 
+      <aside
+        id="hamsterball-attract-menu"
+        class="hb-attract-menu"
+        aria-label="ChaChaBall courses"
+      >
+        <button
+          id="btn-hamsterball-menu"
+          class="hb-menu-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="hamsterball-modal"
+        >
+          CHACHABALL LEVELS
+        </button>
+        <div id="hamsterball-modal" class="hb-modal" hidden>
+          <div class="hb-modal-header">
+            <span class="hb-modal-title">CHACHABALL COURSES</span>
+            <button
+              id="btn-hamsterball-close"
+              class="hb-modal-close"
+              type="button"
+              aria-label="Close ChaChaBall menu"
+            >
+              ×
+            </button>
+          </div>
+          <label class="hb-modal-note" for="hb-difficulty"
+            >Difficulty
+            <select id="hb-difficulty" aria-label="ChaChaBall difficulty">
+              <option value="pipsqueak">Pipsqueak</option>
+              <option value="normal" selected>Normal</option>
+              <option value="frenzied">Frenzied</option>
+            </select>
+          </label>
+          <div id="hamsterball-course-list" class="hb-course-list"></div>
+          <button id="btn-hb-dizzy-arena" type="button" disabled>
+            DIZZY ARENA · LOCKED
+          </button>
+          <p class="hb-modal-note">ChaChaBall 3D courses · Havok Physics</p>
+        </div>
+      </aside>
+
       <button
         id="btn-touch-boost-left"
         class="touch-boost-btn touch-boost-left"
@@ -108,12 +150,18 @@
             <label class="control-select">
               Course
               <select id="level-select" aria-label="Select course">
-                <option value="1" selected>1 · Practice</option>
-                <option value="2">2 · Beginner</option>
-                <option value="3">3 · Intermediate</option>
-                <option value="4">4 · Aerial</option>
-                <option value="5">5 · Silly</option>
-                <option value="6">6 · Ultimate</option>
+                <optgroup label="Marble Madness (1984)">
+                  <option value="1" selected>1 · Practice</option>
+                  <option value="2">2 · Beginner</option>
+                  <option value="3">3 · Intermediate</option>
+                  <option value="4">4 · Aerial</option>
+                  <option value="5">5 · Silly</option>
+                  <option value="6">6 · Ultimate</option>
+                </optgroup>
+                <optgroup
+                  id="chachaball-course-options"
+                  label="ChaChaBall"
+                ></optgroup>
               </select>
             </label>
             <button id="btn-camera" type="button">Camera: Arcade (C)</button>

@@ -1,0 +1,1279 @@
+import {
+  arenaSpinnyPose,
+  stepArenaLift,
+  type ArenaLiftState,
+  createHamsterballArenaState,
+  stepHamsterballArena,
+} from './hamsterballArena';
+import { hamsterballScoreMultiplier } from './hamsterballProgress';
+import {
+  resolveBridgeSupport,
+  nativeBridgePose,
+  nativeBridgeSounds,
+} from './hamsterballBridge';
+import {
+  SECRET_UNLOCK_TILE_LIFT,
+  createLevel3Actors,
+  hamsterballSoundGain,
+  tipperPoseAt,
+  touchesLevel3Prop,
+  swirlStep,
+  type HamsterballNativeProp,
+} from './hamsterballLevel3';
+import {
+  crossesHamsterballDeathSurface,
+  hamsterballAirTime,
+} from './hamsterballFall';
+import { HAMSTERBALL_OPENING_SECONDS } from './hamsterballCamera';
+import { REMASTER_PHYSICS } from '../engine/physicsConstants';
+import {
+  HAMSTERBALL_TICK_SECONDS,
+  cascadeBumperVelocity,
+  badBallSteering,
+  touchesMousetrap,
+  MOUSETRAP_FLIGHT_TICKS,
+  type HamsterballEnemyPhysics,
+} from './hamsterballMechanics';
+import type {
+  MarbleLifeState,
+  PlayerInput,
+  RemasterEvent,
+  RemasterPhase,
+  RemasterPhysicsBackend,
+  RemasterPlayerState,
+  RemasterSnapshot,
+  createRemasterSimulation,
+} from '../engine/remasterSimulation';
+import type { Vec3 } from '../levels/remasterLevel';
+import type { HamsterballCourseMeta } from './hamsterballCatalog';
+import {
+  findNearestSafeSpot,
+  type MeshWorldBounds,
+  type ParsedMeshWorld,
+} from './parseMeshWorld';
+
+export type RemasterSimulationLike = ReturnType<
+  typeof createRemasterSimulation
+>;
+
+interface MutableHamsterPlayer {
+  readonly id: 1 | 2;
+  life: MarbleLifeState;
+  stateTimer: number;
+  position: Vec3;
+  velocity: Vec3;
+  grounded: boolean;
+  lastSafe: Vec3;
+  score: number;
+  remainingTime: number;
+  maxDistFromStart: number;
+  airPeakY: number;
+  crossedFallLimit: boolean;
+  airPhysicsSeconds: number;
+  dizzySeconds: number;
+  sinkStartY: number;
+  noControl: number;
+  noDizzy: number;
+  swirlRelease: number;
+  swirlReleaseSpeed: number;
+  glueContact: boolean;
+  wasGrounded: boolean;
+  bounceCooldown: number;
+  scoreAward: { points: number; timer: number } | undefined;
+}
+
+const OPENING_DURATION = HAMSTERBALL_OPENING_SECONDS;
+const FALL_RESPAWN_DELAY = 0.85;
+const RESPAWN_DURATION = 0.55;
+
+function isInsideBounds(pos: Vec3, b: MeshWorldBounds, padY = 1.2): boolean {
+  return (
+    pos.x >= b.minX + (b.maxX - b.minX) * 0.2 &&
+    pos.x <= b.maxX - (b.maxX - b.minX) * 0.2 &&
+    pos.z >= b.minZ + (b.maxZ - b.minZ) * 0.2 &&
+    pos.z <= b.maxZ - (b.maxZ - b.minZ) * 0.2 &&
+    pos.y >= b.minY - padY &&
+    pos.y <= b.maxY + padY
+  );
+}
+
+/**
+ * Pure fixed-step simulation for Hamsterball `.MESHWORLD` courses implementing
+ * the exact `RemasterSimulation` contract so HUD, audio, cameras, controls,
+ * and mobile touch work seamlessly alongside Marble Madness courses.
+ */
+export function createHamsterballSimulation(
+  world: ParsedMeshWorld,
+  course: HamsterballCourseMeta,
+  physics: RemasterPhysicsBackend & Partial<HamsterballEnemyPhysics>,
+  twoPlayers: boolean,
+  initialScores: readonly [number, number] = [0, 0],
+  random: () => number = Math.random,
+  movingProps: readonly HamsterballNativeProp[] = [],
+): RemasterSimulationLike {
+  const bridgeDecks = movingProps.flatMap((prop, index) => {
+    if (prop.motion !== 'drawbridge') return [];
+    const indices = prop.world.batches
+      .filter((b) => b.name.startsWith('N:BRIDGE'))
+      .flatMap((b) => [...b.indices]);
+    const coordinate = (axis: number) =>
+      indices.map((i) => prop.world.positions[i * 3 + axis]!);
+    return [
+      {
+        prop,
+        index,
+        bounds: {
+          minX: Math.min(...coordinate(0)),
+          maxX: Math.max(...coordinate(0)),
+          minZ: Math.min(...coordinate(2)),
+          maxZ: Math.max(...coordinate(2)),
+          top: Math.max(...coordinate(1)),
+        },
+      },
+    ];
+  });
+  const bridgeSupported = [-1, -1];
+  const isArena = course.kind === 'arena';
+  let arena = createHamsterballArenaState(course.timerSeconds);
+  const arenaLiftHomes = world.markers
+    .filter((m) => m.name === 'PLATFORM')
+    .map((m) => m.position);
+  const arenaFloor =
+    world.markers.find((m) => m.name === 'CAMERALOOKAT')?.position.y ?? 0;
+  const arenaLifts: { home: Vec3; state: ArenaLiftState; player: 1 | 2 }[] = [];
+  const openingDuration = isArena ? 3 : OPENING_DURATION;
+  let phase: RemasterPhase = 'opening';
+  let openingElapsed = 0;
+  let playElapsed = 0;
+  let remainingTime = course.timerSeconds;
+  let timerFrozen = false;
+  let lastCountdownSec = -1;
+  let goalOwner: 1 | 2 | undefined;
+
+  const spawnOf = (idx: 0 | 1): Vec3 => {
+    const raw = twoPlayers ? world.spawn2P[idx] : world.spawn1P;
+    return { x: raw.x, y: raw.y + 0.35, z: raw.z };
+  };
+
+  const makePlayer = (idx: 0 | 1): MutableHamsterPlayer => {
+    const s = spawnOf(idx);
+    return {
+      id: (idx + 1) as 1 | 2,
+      life: 'active',
+      stateTimer: 0,
+      position: { ...s },
+      velocity: { x: 0, y: 0, z: 0 },
+      grounded: true,
+      lastSafe: { ...s },
+      score: initialScores[idx] ?? 0,
+      remainingTime: course.timerSeconds,
+      maxDistFromStart: 0,
+      airPeakY: s.y,
+      crossedFallLimit: false,
+      airPhysicsSeconds: 0,
+      dizzySeconds: 0,
+      sinkStartY: 0,
+      noControl: 0,
+      noDizzy: 0,
+      swirlRelease: 0,
+      swirlReleaseSpeed: 0,
+      glueContact: false,
+      wasGrounded: true,
+      bounceCooldown: 0,
+      scoreAward: undefined,
+    };
+  };
+
+  const players: MutableHamsterPlayer[] = twoPlayers
+    ? [makePlayer(0), makePlayer(1)]
+    : [makePlayer(0)];
+
+  const actors = createLevel3Actors(world, random);
+  let actorPoses = actors.snapshot();
+  const tipperStarts = movingProps.map(() => -1);
+  const secretFade = movingProps.map(() => 0);
+  let secretAnnounced = false;
+  let secretUnlocked = course.secretAlreadyUnlocked ?? false,
+    secretMessage = 0;
+
+  const badBalls = world.badBalls.map((spec, idx) => ({
+    id: `hb-badball-${idx}`,
+    home: { ...spec.home },
+    pos: { ...spec.home },
+    chaseRadius: spec.chaseRadius,
+    homeRadius: spec.homeRadius,
+    hitCooldown: 0,
+    angle: 0,
+  }));
+  const bumpers = [
+    ...new Set(
+      world.batches
+        .filter((b) => b.name.startsWith('N:BUMPER'))
+        .map((b) => b.name),
+    ),
+  ].map((name) => ({
+    name,
+    mesh: {
+      positions: world.positions,
+      batches: world.batches.filter((b) => b.name === name),
+    },
+  }));
+  const bumperContacts = players.map(() => new Set<string>());
+  const bumperFlashes: Record<string, number> = Object.fromEntries(
+    bumpers.map((b) => [b.name, 0]),
+  );
+  const mousetrapCooldowns = world.mousetraps.map(() => 0);
+  const contactTriggers = world.batches
+    .filter((b) => b.kind === 'nodizzy' || b.name.toUpperCase() === 'N:TARPIT')
+    .map((batch) => ({
+      kind: batch.kind,
+      time:
+        Number(/<TIME>([0-9]+)<\/TIME>/i.exec(batch.name)?.[1] ?? 0) *
+        HAMSTERBALL_TICK_SECONDS,
+      mesh: { ...world, batches: [{ ...batch, noCollide: false }] },
+    }));
+  const tarSurface = world.batches.find((b) =>
+    b.name.toUpperCase().startsWith('TARRY'),
+  );
+  const tarSurfaceY = tarSurface?.indices.length
+    ? world.positions[tarSurface.indices[0]! * 3 + 1]
+    : undefined;
+  const pipeAudioTimers = players.map(() => [0, 0, 0]);
+  const pipeTriggers = world.batches.flatMap((batch) => {
+    const name = batch.name
+      .trim()
+      .toUpperCase()
+      .replace(/^[EN]:/, '');
+    const index = ['DROPIN', 'PIPEBONK', 'POPOUT'].indexOf(name);
+    return index < 0
+      ? []
+      : [
+          {
+            index,
+            mesh: { ...world, batches: [{ ...batch, noCollide: false }] },
+          },
+        ];
+  });
+
+  function syncSpawns() {
+    for (let i = 0; i < players.length; i++) {
+      const idx = i as 0 | 1;
+      const p = players[idx]!;
+      const s = spawnOf(idx);
+      p.life = 'active';
+      p.stateTimer = 0;
+      p.position = { ...s };
+      p.velocity = { x: 0, y: 0, z: 0 };
+      p.grounded = true;
+      p.lastSafe = { ...s };
+      p.remainingTime = course.timerSeconds;
+      if (isArena) p.score = 0;
+      p.maxDistFromStart = 0;
+      p.airPeakY = s.y;
+      p.crossedFallLimit = false;
+      p.airPhysicsSeconds = 0;
+      p.dizzySeconds = 0;
+      p.wasGrounded = true;
+      p.bounceCooldown = 0;
+      p.scoreAward = undefined;
+      physics.teleportMarble(idx, s);
+      physics.setMarbleKinematic(idx, true);
+    }
+    for (const bb of badBalls) {
+      bb.pos = { ...bb.home };
+      bb.hitCooldown = 0;
+      bb.angle = 0;
+    }
+    mousetrapCooldowns.fill(0);
+    physics.resetBadBalls?.();
+    physics.resetHamsterballProps?.();
+    actors.reset();
+    actorPoses = actors.snapshot();
+    tipperStarts.fill(-1);
+    secretFade.fill(0);
+    secretMessage = 0;
+    for (const p of players) {
+      p.noControl = 0;
+      p.noDizzy = 0;
+      p.swirlRelease = 0;
+      p.glueContact = false;
+    }
+    for (const timers of pipeAudioTimers) timers.fill(0);
+  }
+  syncSpawns();
+
+  function buildSnapshot(events: RemasterEvent[]): RemasterSnapshot {
+    const playerSnaps: RemasterPlayerState[] = players.map((p) => ({
+      id: p.id,
+      life: p.life,
+      position: { ...p.position },
+      velocity: { ...p.velocity },
+      grounded: p.grounded,
+      surface: 'stone',
+      score: p.score,
+      remainingTime: Math.max(0, p.remainingTime),
+      stateTimer: p.stateTimer,
+      catchUpTimer: 0,
+      timeBonusTimer: 0,
+      dizzyTimer: p.dizzySeconds,
+      hamsterballSticky: p.glueContact || p.life === 'melting',
+      scoreAward: p.scoreAward ? { ...p.scoreAward } : undefined,
+      lastSafe: { ...p.lastSafe },
+      maxProgress: p.maxDistFromStart,
+      pipeHidden: false,
+      wormSwallowed: false,
+      suctionVacuumIndex: undefined,
+    }));
+    return {
+      phase,
+      openingProgress:
+        phase === 'opening' ? Math.min(1, openingElapsed / openingDuration) : 1,
+      startLiftPhase: undefined,
+      bridgePhase: playElapsed,
+      hamsterballActors: actorPoses,
+      ...(bumpers.length
+        ? { hamsterballBumperFlashes: { ...bumperFlashes } }
+        : {}),
+      ...(isArena
+        ? {
+            hamsterballArenaLifts: arenaLifts.map((lift) => ({
+              x: lift.home.x,
+              y: lift.state.height,
+              z: lift.home.z,
+              player: lift.state.released ? undefined : lift.player,
+            })),
+          }
+        : {}),
+      hamsterballSecretOpacity: [...secretFade],
+      hamsterballSecretUnlocked: secretUnlocked,
+      hamsterballSecretMessageSeconds: secretMessage,
+      hamsterballAmbient: {
+        wheel: Math.max(
+          0,
+          ...movingProps
+            .filter((prop) => prop.motion === 'waterwheel')
+            .map((prop) =>
+              hamsterballSoundGain(
+                prop.origin,
+                players.map((p) => p.position),
+              ),
+            ),
+        ),
+        glue: players.some((p) => p.glueContact || p.life === 'melting')
+          ? 1
+          : 0,
+      },
+      remainingTime: Math.max(0, remainingTime),
+      twoPlayers,
+      players: playerSnaps,
+      enemies: badBalls.map((bb) => ({
+        id: bb.id,
+        kind: 'blackMarble' as const,
+        position: { ...bb.pos },
+      })),
+      worms: [],
+      amoebas: [],
+      waveProfile: undefined,
+      level4: undefined,
+      level5Actors: [],
+      bridgeStep: 0,
+      goalOwner,
+      ...(mousetrapCooldowns.length > 0
+        ? { mousetrapTimers: [...mousetrapCooldowns] }
+        : {}),
+      ...(isArena
+        ? {
+            hamsterballArena: {
+              suddenDeath: arena.suddenDeath,
+              winner: arena.winner,
+            },
+          }
+        : {}),
+      events,
+    };
+  }
+
+  return {
+    reset() {
+      phase = 'opening';
+      arena = createHamsterballArenaState(course.timerSeconds);
+      openingElapsed = 0;
+      playElapsed = 0;
+      bridgeSupported.fill(-1);
+      secretAnnounced = false;
+      for (const contacts of bumperContacts) contacts.clear();
+      for (const name of Object.keys(bumperFlashes)) bumperFlashes[name] = 0;
+      arenaLifts.length = 0;
+      remainingTime = course.timerSeconds;
+      lastCountdownSec = -1;
+      goalOwner = undefined;
+      syncSpawns();
+      return buildSnapshot([]);
+    },
+
+    skipOpening() {
+      if (phase !== 'opening') return;
+      phase = 'playing';
+      physics.setBadBallsActive?.(true);
+      openingElapsed = openingDuration;
+      for (let i = 0; i < players.length; i++) {
+        physics.setMarbleKinematic(i as 0 | 1, false);
+      }
+    },
+
+    setTimerFrozen(frozen: boolean) {
+      timerFrozen = frozen;
+    },
+
+    step(dt: number, inputs: readonly PlayerInput[]): RemasterSnapshot {
+      const events: RemasterEvent[] = [];
+      if (phase === 'finished' || phase === 'gameOver') {
+        for (const p of players) {
+          if (p.scoreAward) {
+            p.scoreAward.timer = Math.max(0, p.scoreAward.timer - dt);
+            if (p.scoreAward.timer <= 0) p.scoreAward = undefined;
+          }
+        }
+        return buildSnapshot(events);
+      }
+
+      if (phase === 'opening') {
+        openingElapsed += dt;
+        if (openingElapsed >= openingDuration) {
+          phase = 'playing';
+          physics.setBadBallsActive?.(true);
+          for (let i = 0; i < players.length; i++) {
+            physics.setMarbleKinematic(i as 0 | 1, false);
+          }
+        }
+        return buildSnapshot(events);
+      }
+
+      const previousPlayElapsed = playElapsed;
+      playElapsed += dt;
+      const nativeUpdates =
+        Math.floor(playElapsed / HAMSTERBALL_TICK_SECONDS + 1e-7) -
+        Math.floor(previousPlayElapsed / HAMSTERBALL_TICK_SECONDS + 1e-7);
+      for (const name of Object.keys(bumperFlashes))
+        bumperFlashes[name] = Math.max(
+          0,
+          bumperFlashes[name]! - nativeUpdates * 0.05,
+        );
+      for (const lift of arenaLifts) {
+        const wasReleased = lift.state.released;
+        for (let n = 0; n < nativeUpdates; n++)
+          lift.state = stepArenaLift(lift.state, lift.home.y, arenaFloor);
+        const player = players[lift.player - 1]!;
+        const idx = (lift.player - 1) as 0 | 1;
+        if (!wasReleased) {
+          player.position = {
+            x: lift.home.x,
+            y: lift.state.height + 1 / 3,
+            z: lift.home.z,
+          };
+          player.velocity = { x: 0, y: 0, z: 0 };
+          physics.setMarblePosition(idx, player.position);
+          if (lift.state.released) {
+            player.life = 'active';
+            player.airPeakY = player.position.y;
+            player.airPhysicsSeconds = 0;
+            player.crossedFallLimit = false;
+            player.dizzySeconds = 80 * HAMSTERBALL_TICK_SECONDS;
+            player.wasGrounded = false;
+            physics.setMarbleKinematic(idx, false);
+            physics.setMarbleVelocity?.(idx, player.velocity);
+          }
+        }
+      }
+      for (const prop of movingProps)
+        if (prop.motion === 'drawbridge')
+          for (const sound of nativeBridgeSounds(
+            previousPlayElapsed,
+            playElapsed,
+          ))
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound,
+              gain:
+                0.5 *
+                hamsterballSoundGain(
+                  prop.origin,
+                  players.map((p) => p.position),
+                ),
+            });
+      secretMessage = Math.max(0, secretMessage - dt);
+      for (let i = 0; i < secretFade.length; i++)
+        if (secretFade[i]! > 0)
+          secretFade[i] = Math.min(
+            1,
+            secretFade[i]! + (0.05 * dt) / HAMSTERBALL_TICK_SECONDS,
+          );
+      for (const pop of actors.step(
+        dt,
+        players.filter((p) => p.life === 'active').map((p) => p.position),
+        players
+          .filter((p) => p.life === 'melting')
+          .map((p) => ({
+            ...p.position,
+            y: tarSurfaceY ?? p.sinkStartY,
+            radius: REMASTER_PHYSICS.marbleRadius,
+          })),
+      ))
+        events.push({
+          type: 'hamsterballSfx',
+          player: 1,
+          sound: pop.sound,
+          gain:
+            (pop.sound === 'Popup' ? 1 : 0.25) *
+            hamsterballSoundGain(
+              pop.position,
+              players.map((p) => p.position),
+            ),
+        });
+      actorPoses = actors.snapshot();
+      for (const [index, prop] of movingProps.entries())
+        if (prop.motion === 'tipper') {
+          const pose = tipperPoseAt(playElapsed, index);
+          if (pose.lastStart > tipperStarts[index]!) {
+            tipperStarts[index] = pose.lastStart;
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound: 'PlatformTick',
+              gain:
+                0.5 *
+                hamsterballSoundGain(
+                  prop.origin,
+                  players.map((p) => p.position),
+                ),
+            });
+          }
+        }
+      for (let i = 0; i < players.length; i++) {
+        const idx = i as 0 | 1;
+        const p = players[idx]!;
+        if (!timerFrozen && p.life !== 'goal')
+          p.remainingTime = Math.max(0, p.remainingTime - dt);
+        p.dizzySeconds = Math.max(0, p.dizzySeconds - dt);
+        p.noControl = Math.max(0, p.noControl - dt);
+        p.noDizzy = Math.max(0, p.noDizzy - dt);
+        if (p.bounceCooldown > 0)
+          p.bounceCooldown = Math.max(0, p.bounceCooldown - dt);
+        if (p.scoreAward) {
+          p.scoreAward.timer = Math.max(0, p.scoreAward.timer - dt);
+          if (p.scoreAward.timer <= 0) p.scoreAward = undefined;
+        }
+        if (p.life === 'active') {
+          const inp = inputs[idx];
+          if (
+            inp &&
+            p.noControl <= 0 &&
+            !p.crossedFallLimit &&
+            p.dizzySeconds <= 80 * HAMSTERBALL_TICK_SECONDS
+          ) {
+            const scale =
+              (inp.agility ?? 1) *
+              (inp.boost ? 1.48 : 1.0) *
+              (p.dizzySeconds > 0 ? 0.25 : 1);
+            physics.applyPlayerForce(
+              idx,
+              inp.x * scale,
+              inp.z * scale,
+              inp.boost,
+              inp.agility,
+            );
+          }
+        } else if (p.life === 'melting') {
+          p.position = {
+            ...p.position,
+            y: p.position.y - ((0.25 * 0.025) / HAMSTERBALL_TICK_SECONDS) * dt,
+          };
+          physics.setMarblePosition(idx, p.position);
+          if (
+            p.position.y <
+            p.sinkStartY - 2.5 * REMASTER_PHYSICS.marbleRadius
+          ) {
+            p.life = 'falling';
+            p.stateTimer = 0;
+          }
+        } else if (p.life === 'falling' || p.life === 'shattered') {
+          p.stateTimer -= dt;
+          if (p.stateTimer <= 0) {
+            p.life = 'respawning';
+            p.stateTimer = RESPAWN_DURATION;
+            if (isArena && arenaLiftHomes.length) {
+              const spawn = world.spawn2P[idx];
+              const home = arenaLiftHomes.reduce((best, candidate) =>
+                Math.hypot(candidate.x - spawn.x, candidate.z - spawn.z) <
+                Math.hypot(best.x - spawn.x, best.z - spawn.z)
+                  ? candidate
+                  : best,
+              );
+              const existing = arenaLifts.findIndex(
+                (lift) => lift.player === p.id,
+              );
+              const lift = {
+                home,
+                state: {
+                  height: home.y,
+                  wait: 50,
+                  released: false,
+                  returning: false,
+                },
+                player: p.id,
+              };
+              if (existing < 0) arenaLifts.push(lift);
+              else arenaLifts[existing] = lift;
+              p.position = { x: home.x, y: home.y + 1 / 3, z: home.z };
+              p.velocity = { x: 0, y: 0, z: 0 };
+              p.stateTimer = 60;
+              physics.teleportMarble(idx, p.position);
+              physics.setMarbleKinematic(idx, true);
+            } else {
+              const respawnPos = {
+                x: p.lastSafe.x,
+                y: p.lastSafe.y + 0.45,
+                z: p.lastSafe.z,
+              };
+              physics.teleportMarble(idx, respawnPos);
+              physics.setMarbleKinematic(idx, true);
+              p.position = { ...respawnPos };
+              p.velocity = { x: 0, y: 0, z: 0 };
+            }
+            events.push({ type: 'respawn', player: p.id });
+          }
+        } else if (p.life === 'respawning') {
+          p.stateTimer -= dt;
+          if (p.stateTimer <= 0) {
+            p.life = 'active';
+            p.airPeakY = p.position.y;
+            p.crossedFallLimit = false;
+            p.airPhysicsSeconds = 0;
+            p.dizzySeconds = 0;
+            p.wasGrounded = true;
+            physics.setMarbleKinematic(idx, false);
+          }
+        }
+      }
+
+      const prevVels = players.map((p) => ({ ...p.velocity }));
+      physics.step(dt);
+
+      let allAtGoal = true;
+      let anyTimeLeft = false;
+
+      for (let i = 0; i < players.length; i++) {
+        const idx = i as 0 | 1;
+        const p = players[idx]!;
+        const snap = physics.readMarble(idx);
+        if (p.life === 'active') {
+          const previousPosition = p.position;
+          p.position = { ...snap.position };
+          p.velocity = { ...snap.velocity };
+          p.grounded = snap.grounded;
+
+          let bridgeContact = false;
+          const previousBridge = bridgeSupported[idx];
+          bridgeSupported[idx] = -1;
+          for (const { prop, index, bounds } of bridgeDecks) {
+            const yaw = prop.yaw ?? 0,
+              c = Math.cos(yaw),
+              s = Math.sin(yaw);
+            const dx = p.position.x - prop.origin.x,
+              dz = p.position.z - prop.origin.z;
+            const local = {
+              x: c * dx - s * dz,
+              y: p.position.y - prop.origin.y,
+              z: s * dx + c * dz,
+            };
+            const vx = c * p.velocity.x - s * p.velocity.z;
+            const vz = s * p.velocity.x + c * p.velocity.z;
+            const result = resolveBridgeSupport(
+              local,
+              { x: vx, y: p.velocity.y, z: vz },
+              bounds,
+              nativeBridgePose(playElapsed).angle,
+              previousBridge === index,
+              dt,
+            );
+            if (!result) continue;
+            if (result.blocked)
+              local.x =
+                bounds.minX * Math.cos(nativeBridgePose(playElapsed).angle) -
+                REMASTER_PHYSICS.marbleRadius -
+                0.02;
+            p.position = {
+              x: prop.origin.x + c * local.x + s * local.z,
+              y: prop.origin.y + result.height,
+              z: prop.origin.z - s * local.x + c * local.z,
+            };
+            p.velocity = {
+              x: c * result.vx + s * vz,
+              y: 0,
+              z: -s * result.vx + c * vz,
+            };
+            p.grounded = true;
+            bridgeContact = true;
+            if (result.supported) bridgeSupported[idx] = index;
+            physics.setMarblePosition(idx, p.position);
+            physics.setMarbleVelocity?.(idx, p.velocity);
+          }
+          const previousAir = p.airPhysicsSeconds;
+          p.airPhysicsSeconds = hamsterballAirTime(
+            previousAir,
+            bridgeContact || (snap.hasContact ?? p.grounded),
+            nativeUpdates,
+          );
+          const radius = REMASTER_PHYSICS.marbleRadius;
+          const center = {
+            x: p.position.x,
+            y: p.position.y + radius,
+            z: p.position.z,
+          };
+          for (const trigger of contactTriggers)
+            if (
+              trigger.kind === 'nodizzy' &&
+              touchesMousetrap(
+                center,
+                radius,
+                { x: 0, y: 0, z: 0 },
+                0,
+                trigger.mesh,
+              )
+            )
+              p.noDizzy = Math.max(p.noDizzy, trigger.time);
+          p.crossedFallLimit ||= crossesHamsterballDeathSurface(
+            world,
+            previousPosition,
+            p.position,
+            radius,
+          );
+          // LIMIT marks an invalid fall; it does not shatter the sphere at the
+          // instant of a short airborne crossing. Native contact path 0x404dd5.
+          if (
+            p.airPhysicsSeconds >= 1 ||
+            (p.crossedFallLimit && p.grounded && !p.wasGrounded) ||
+            crossesHamsterballDeathSurface(
+              world,
+              previousPosition,
+              p.position,
+              radius,
+              'break',
+            )
+          ) {
+            p.life = 'shattered';
+            p.stateTimer = FALL_RESPAWN_DELAY;
+            p.crossedFallLimit = false;
+            p.airPhysicsSeconds = 0;
+            p.dizzySeconds = 0;
+            physics.setMarbleKinematic(idx, true);
+            events.push({ type: 'shatter', player: p.id });
+            allAtGoal = false;
+            if (p.remainingTime > 0) anyTimeLeft = true;
+            continue;
+          }
+
+          // Detect sharp horizontal wall bounce for audio feedback
+          const prevV = prevVels[idx]!;
+          const dvXZ = Math.hypot(
+            p.velocity.x - prevV.x,
+            p.velocity.z - prevV.z,
+          );
+          if (dvXZ > 3.2 && p.bounceCooldown <= 0) {
+            p.bounceCooldown = 0.14;
+            events.push({
+              type: 'wallBounce',
+              player: p.id,
+              intensity: Math.min(1, dvXZ / 14),
+            });
+          }
+
+          // Detect landing impact
+          if (p.grounded && !p.wasGrounded) {
+            const drop = p.airPeakY - p.position.y;
+            if (drop > 0.65) {
+              events.push({
+                type: 'impact',
+                player: p.id,
+                intensity: Math.min(1, drop / 5),
+              });
+            }
+            p.airPeakY = p.position.y;
+          } else if (!p.grounded) {
+            if (p.position.y > p.airPeakY) p.airPeakY = p.position.y;
+          } else {
+            p.airPeakY = p.position.y;
+          }
+          if (
+            p.grounded &&
+            !p.wasGrounded &&
+            previousAir >= 0.1 &&
+            p.noDizzy <= 0
+          ) {
+            p.dizzySeconds = 100 * HAMSTERBALL_TICK_SECONDS;
+            p.velocity = {
+              x: p.velocity.x * 0.5,
+              y: p.velocity.y * 1.25,
+              z: p.velocity.z * 0.5,
+            };
+            physics.setMarbleVelocity?.(idx, p.velocity);
+            events.push({ type: 'dizzy', player: p.id });
+          }
+          p.wasGrounded = p.grounded;
+
+          const audioTimers = pipeAudioTimers[i]!;
+          for (let category = 0; category < 3; category++)
+            audioTimers[category] = Math.max(0, audioTimers[category]! - dt);
+          for (const trigger of pipeTriggers) {
+            if (audioTimers[trigger.index]! > 0) continue;
+            if (
+              trigger.index === 0 &&
+              Math.hypot(p.velocity.x, p.velocity.y, p.velocity.z) <=
+                (2 * 0.025) / HAMSTERBALL_TICK_SECONDS
+            )
+              continue;
+            if (
+              !touchesMousetrap(
+                center,
+                REMASTER_PHYSICS.marbleRadius,
+                { x: 0, y: 0, z: 0 },
+                0,
+                trigger.mesh,
+              )
+            )
+              continue;
+            audioTimers[trigger.index] =
+              (trigger.index === 1 ? 10 : 50) * HAMSTERBALL_TICK_SECONDS;
+            const gain =
+              trigger.index === 1 ? 0.25 + Math.floor(random() * 5) / 5 : 1;
+            const sound =
+              trigger.index === 0
+                ? 'DropIn'
+                : trigger.index === 2
+                  ? 'Popout'
+                  : (['PipeBump1', 'PipeBump2', 'PipeBump3'] as const)[
+                      Math.floor(random() * 3)
+                    ]!;
+            events.push({ type: 'hamsterballSfx', player: p.id, sound, gain });
+          }
+
+          for (const bumper of bumpers) {
+            const touching = touchesMousetrap(
+              center,
+              radius + 0.03,
+              { x: 0, y: 0, z: 0 },
+              0,
+              bumper.mesh,
+            );
+            if (touching && !bumperContacts[idx]!.has(bumper.name)) {
+              p.velocity = cascadeBumperVelocity(p.velocity);
+              physics.setMarbleVelocity?.(idx, p.velocity);
+              bumperFlashes[bumper.name] = 1;
+              events.push({
+                type: 'hamsterballSfx',
+                player: p.id,
+                sound: 'Bumper',
+                gain: 1,
+              });
+            }
+            if (touching) bumperContacts[idx]!.add(bumper.name);
+            else bumperContacts[idx]!.delete(bumper.name);
+          }
+          p.glueContact = false;
+          for (const actor of actorPoses)
+            if (
+              actor.kind === 'gluebie' &&
+              Math.hypot(
+                center.x - actor.position.x,
+                center.y - actor.position.y,
+                center.z - actor.position.z,
+              ) < actor.radius
+            ) {
+              actors.touch(actor.id);
+              p.glueContact = true;
+              const slow = Math.pow(0.95, dt / HAMSTERBALL_TICK_SECONDS);
+              p.velocity = {
+                x: p.velocity.x * slow,
+                y: p.velocity.y * slow,
+                z: p.velocity.z * slow,
+              };
+              physics.setMarbleVelocity?.(idx, p.velocity);
+            }
+          for (const trigger of contactTriggers)
+            if (
+              trigger.kind !== 'nodizzy' &&
+              touchesMousetrap(
+                center,
+                // Havok rests a sphere slightly above a triangle (contact margin).
+                // Include that gap when matching the native solid TARPIT callback.
+                radius + 0.03,
+                { x: 0, y: 0, z: 0 },
+                0,
+                trigger.mesh,
+              )
+            ) {
+              p.life = 'melting';
+              p.sinkStartY = p.position.y;
+              physics.setMarbleKinematic(idx, true);
+              p.velocity = { x: 0, y: 0, z: 0 };
+            }
+          let onSwirl = false;
+          for (const [index, prop] of movingProps.entries()) {
+            if (
+              (prop.motion === 'secret' || prop.motion === 'secretUnlock') &&
+              touchesLevel3Prop(
+                center,
+                radius,
+                prop,
+                playElapsed,
+                index,
+                'N:SECRET',
+              )
+            )
+              secretFade[index] = Math.max(secretFade[index]!, 0.05);
+            const unlockContact =
+              prop.motion === 'secretUnlock' &&
+              touchesLevel3Prop(
+                center,
+                radius + SECRET_UNLOCK_TILE_LIFT + 0.03,
+                prop,
+                playElapsed,
+                index,
+                'N:UNLOCKSECRET',
+              );
+            if (unlockContact)
+              secretFade[index] = Math.max(secretFade[index]!, 0.05);
+            if (unlockContact && !secretAnnounced) {
+              secretMessage = 4;
+              secretAnnounced = true;
+            }
+            if (unlockContact && !secretUnlocked) {
+              secretUnlocked = true;
+              events.push({
+                type: 'hamsterballSfx',
+                player: p.id,
+                sound: 'Unlock',
+                gain: 1,
+              });
+            }
+            if (
+              prop.motion === 'tipper' &&
+              touchesLevel3Prop(
+                center,
+                radius,
+                prop,
+                playElapsed,
+                index,
+                'N:NOCONTROL',
+              )
+            )
+              p.noControl = 10 * HAMSTERBALL_TICK_SECONDS;
+            if (
+              prop.motion === 'waterwheel' &&
+              touchesLevel3Prop(
+                center,
+                radius,
+                prop,
+                playElapsed,
+                index,
+                'N:WHEELEMBED',
+              )
+            ) {
+              const a =
+                  (((-5 * Math.PI) / 180) * dt) / HAMSTERBALL_TICK_SECONDS,
+                dy = p.position.y - prop.origin.y,
+                dz = p.position.z - prop.origin.z;
+              p.position = {
+                x: p.position.x,
+                y: prop.origin.y + Math.cos(a) * dy - Math.sin(a) * dz,
+                z: prop.origin.z + Math.sin(a) * dy + Math.cos(a) * dz,
+              };
+              physics.setMarblePosition(idx, p.position);
+              p.noControl = 50 * HAMSTERBALL_TICK_SECONDS;
+            } else if (
+              prop.motion === 'waterwheel' &&
+              touchesLevel3Prop(
+                center,
+                radius,
+                prop,
+                playElapsed,
+                index,
+                'N:WATERWHEEL',
+              )
+            ) {
+              const a =
+                  (((-0.5 * Math.PI) / 180) * dt) / HAMSTERBALL_TICK_SECONDS,
+                dy = p.position.y - prop.origin.y,
+                dz = p.position.z - prop.origin.z;
+              p.position = {
+                x: p.position.x,
+                y: prop.origin.y + Math.cos(a) * dy - Math.sin(a) * dz,
+                z: prop.origin.z + Math.sin(a) * dy + Math.cos(a) * dz,
+              };
+              physics.setMarblePosition(idx, p.position);
+            }
+            if (
+              (prop.motion === 'swirl' || prop.motion === 'arenaSwirl') &&
+              touchesLevel3Prop(
+                center,
+                radius,
+                prop,
+                playElapsed,
+                index,
+                'N:SWIRL',
+              )
+            ) {
+              const spun = swirlStep(
+                p.position,
+                p.velocity,
+                prop.origin,
+                dt,
+                prop.motion === 'arenaSwirl'
+                  ? ((((arenaSpinnyPose(playElapsed).angle -
+                      arenaSpinnyPose(previousPlayElapsed).angle) *
+                      180) /
+                      Math.PI) *
+                      HAMSTERBALL_TICK_SECONDS) /
+                      dt
+                  : prop.swirlDegreesPerTick,
+              );
+              p.position = spun.position;
+              p.velocity = spun.velocity;
+              p.swirlRelease = 5 * HAMSTERBALL_TICK_SECONDS;
+              p.swirlReleaseSpeed = spun.releaseSpeed;
+              onSwirl = true;
+              physics.setMarblePosition(idx, p.position);
+              physics.setMarbleVelocity?.(idx, p.velocity);
+            }
+          }
+          if (!onSwirl && p.swirlRelease > 0) {
+            p.swirlRelease -= dt;
+            if (p.swirlRelease <= 0) {
+              const speed = Math.hypot(
+                  p.velocity.x,
+                  p.velocity.y,
+                  p.velocity.z,
+                ),
+                gain =
+                  speed > p.swirlReleaseSpeed ? p.swirlReleaseSpeed / speed : 1;
+              physics.setMarbleVelocity?.(idx, {
+                x: p.velocity.x * gain,
+                y: p.velocity.y * gain,
+                z: p.velocity.z * gain,
+              });
+            }
+          }
+          if (p.life !== 'active') {
+            allAtGoal = false;
+            if (p.remainingTime > 0) anyTimeLeft = true;
+            continue;
+          }
+
+          // Update progress score & nearest safe respawn spot
+          const spawn0 = spawnOf(idx);
+          const dist = Math.hypot(
+            p.position.x - spawn0.x,
+            p.position.z - spawn0.z,
+          );
+          if (!isArena && dist > p.maxDistFromStart + 1.2) {
+            p.score += Math.round(
+              (dist - p.maxDistFromStart) *
+                20 *
+                hamsterballScoreMultiplier(course.difficulty),
+            );
+            p.maxDistFromStart = dist;
+          }
+          if (!isArena && p.grounded && world.safeSpots.length > 0) {
+            const nearest = findNearestSafeSpot(
+              p.position,
+              world.safeSpots,
+              p.lastSafe,
+            );
+            if (
+              Math.hypot(nearest.x - p.position.x, nearest.z - p.position.z) <
+                4.5 &&
+              Math.abs(nearest.y - p.position.y) < 1.8
+            ) {
+              p.lastSafe = { ...nearest };
+            }
+          }
+
+          // Check GOAL trigger first, then true off-course fall-out (never kill while sliding down a steep ramp!)
+          if (
+            !isArena &&
+            world.goalBounds &&
+            isInsideBounds(p.position, world.goalBounds)
+          ) {
+            p.life = 'goal';
+            goalOwner ??= p.id;
+            physics.setMarbleKinematic(idx, true);
+            const timeBonus = Math.round(
+              Math.round(p.remainingTime) *
+                100 *
+                hamsterballScoreMultiplier(course.difficulty),
+            );
+            p.score += timeBonus;
+            p.scoreAward = { points: timeBonus, timer: 2.5 };
+            events.push({ type: 'goal', player: p.id, timeBonus });
+          } else {
+            // Only the actual course bottom is a fallback. A fixed free-fall
+            // duration incorrectly killed long legal pipe descents and jumps.
+            if (p.position.y < world.limitMinY - 1.5) {
+              p.life = 'falling';
+              p.stateTimer = FALL_RESPAWN_DELAY;
+              p.crossedFallLimit = false;
+              p.airPhysicsSeconds = 0;
+              p.dizzySeconds = 0;
+              physics.setMarbleKinematic(idx, true);
+              events.push({ type: 'fall', player: p.id });
+            }
+          }
+        }
+
+        if (p.life !== 'goal') allAtGoal = false;
+        if (p.remainingTime > 0 || p.life === 'goal') anyTimeLeft = true;
+      }
+
+      // Native steering decision graph 0x407887..0x407ccd; Havok owns motion/collisions.
+      const targets = players
+        .filter((p) => p.life === 'active')
+        .map((p) => ({
+          ...p.position,
+          y: p.position.y + REMASTER_PHYSICS.marbleRadius,
+        }));
+      for (const [index, bb] of badBalls.entries()) {
+        if (bb.hitCooldown > 0)
+          bb.hitCooldown = Math.max(0, bb.hitCooldown - dt);
+        if (physics.readBadBall) bb.pos = { ...physics.readBadBall(index) };
+        const direction = badBallSteering(
+          { ...bb.pos, y: bb.pos.y + 0.875 },
+          bb.home,
+          bb.chaseRadius,
+          bb.homeRadius,
+          bb.angle,
+          targets,
+        );
+        bb.angle += (2 * dt) / HAMSTERBALL_TICK_SECONDS;
+        if (physics.steerBadBall) {
+          physics.steerBadBall(index, direction.x, direction.z);
+        }
+        for (let i = 0; i < players.length; i++) {
+          const p = players[i]!;
+          if (p.life !== 'active' || bb.hitCooldown > 0) continue;
+          const cdx = p.position.x - bb.pos.x;
+          const cdy = p.position.y - bb.pos.y;
+          const cdz = p.position.z - bb.pos.z;
+          const cdist = Math.hypot(cdx, cdz);
+          if (
+            cdist < REMASTER_PHYSICS.marbleRadius + 0.875 + 0.05 &&
+            Math.abs(cdy) < 1.1
+          ) {
+            bb.hitCooldown = 0.65;
+            const inv = cdist > 0.01 ? 1 / cdist : 1;
+            if (!physics.steerBadBall)
+              physics.setMarbleVelocity?.(i as 0 | 1, {
+                x: p.velocity.x + cdx * inv * 6.5,
+                y: Math.max(p.velocity.y, 2.2),
+                z: p.velocity.z + cdz * inv * 6.5,
+              });
+            events.push({ type: 'marbleClack', player: p.id, intensity: 0.9 });
+          }
+        }
+      }
+
+      // Mousetrap spring-bump hazards
+      for (let m = 0; m < world.mousetraps.length; m++) {
+        if (mousetrapCooldowns[m]! > 0) {
+          mousetrapCooldowns[m] = Math.max(0, mousetrapCooldowns[m]! - dt);
+        }
+        const trap = world.mousetraps[m]!;
+        for (let i = 0; i < players.length; i++) {
+          const p = players[i]!;
+          if (p.life !== 'active' || mousetrapCooldowns[m]! > 0) continue;
+          const tdx = p.position.x - trap.x;
+          const tdy = p.position.y - trap.y;
+          const tdz = p.position.z - trap.z;
+          const tdist = Math.hypot(tdx, tdz);
+          const yaw =
+            (-(world.mousetrapRotations?.[m]?.y ?? 0) * Math.PI) / 180;
+          const touching = world.mousetrapMesh
+            ? touchesMousetrap(
+                {
+                  x: p.position.x,
+                  y: p.position.y + REMASTER_PHYSICS.marbleRadius,
+                  z: p.position.z,
+                },
+                REMASTER_PHYSICS.marbleRadius,
+                trap,
+                yaw,
+                world.mousetrapMesh,
+              )
+            : tdist < 1.15 && Math.abs(tdy) < 1.2;
+          if (touching) {
+            mousetrapCooldowns[m] =
+              MOUSETRAP_FLIGHT_TICKS * HAMSTERBALL_TICK_SECONDS;
+            const speed = Math.hypot(p.velocity.x, p.velocity.z);
+            const inv = speed > 0 ? 1 / speed : 0;
+            const perSecond = 0.025 / HAMSTERBALL_TICK_SECONDS;
+            physics.setMarbleVelocity?.(i as 0 | 1, {
+              x: p.velocity.x * inv * 20 * perSecond,
+              y: 15 * perSecond,
+              z: p.velocity.z * inv * 20 * perSecond,
+            });
+            events.push({ type: 'catapult', player: p.id });
+          }
+        }
+      }
+
+      remainingTime = Math.max(...players.map((pl) => pl.remainingTime));
+
+      // Low-time countdown ticks
+      if (!timerFrozen && remainingTime > 0 && remainingTime <= 10) {
+        const sec = Math.ceil(remainingTime);
+        if (sec !== lastCountdownSec) {
+          lastCountdownSec = sec;
+          events.push({ type: 'countdownTick', remainingSeconds: sec });
+        }
+      }
+
+      // Note: The arcade Magic Wand (+10 SEC) is specific to Marble Madness courses
+      // and is intentionally disabled on Hamsterball courses.
+
+      if (isArena) {
+        const eliminated = events
+          .filter((e) => e.type === 'fall' || e.type === 'shatter')
+          .map((e) => (e.player - 1) as 0 | 1);
+        arena = stepHamsterballArena(
+          arena,
+          dt,
+          eliminated,
+          players.map((p) => p.life === 'active'),
+          timerFrozen,
+        );
+        for (let i = 0; i < players.length; i++) {
+          players[i]!.score = arena.scores[i as 0 | 1];
+          players[i]!.remainingTime = arena.clock / 100;
+        }
+        remainingTime = arena.clock / 100;
+        goalOwner = arena.winner;
+        if (arena.winner) {
+          phase = 'finished';
+          for (let i = 0; i < players.length; i++)
+            physics.setMarbleKinematic(i as 0 | 1, true);
+        }
+      } else if (allAtGoal) {
+        phase = 'finished';
+      } else if (!anyTimeLeft && !timerFrozen) {
+        phase = 'gameOver';
+        events.push({ type: 'gameOver' });
+      }
+
+      return buildSnapshot(events);
+    },
+
+    get snapshot(): RemasterSnapshot {
+      return buildSnapshot([]);
+    },
+  };
+}

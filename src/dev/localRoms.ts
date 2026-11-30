@@ -178,6 +178,45 @@ export async function handleLocalRoms(
           : new Uint8Array(await readFile(resolved)),
     };
   }
+  if (name.startsWith('hamsterball/')) {
+    const rel = name.slice('hamsterball/'.length);
+    const match =
+      /^(Levels|Meshes|Textures|Sounds|Music)\/([A-Za-z0-9_.\-+]+)\.(MESHWORLD|MESH|png|jpg|bmp|ogg|wav|json)$/i.exec(
+        rel,
+      );
+    if (!match) return text(404, 'Ressource Hamsterball inconnue.');
+    const [, folder, stem, ext] = match;
+    const file = join(root, 'Hamsterball', folder!, `${stem}.${ext}`);
+    if (!(await isAvailable(file)))
+      return text(404, 'Ressource Hamsterball indisponible.');
+    const lowerExt = ext!.toLowerCase();
+    const contentType =
+      lowerExt === 'png'
+        ? 'image/png'
+        : lowerExt === 'jpg'
+          ? 'image/jpeg'
+          : lowerExt === 'bmp'
+            ? 'image/bmp'
+            : lowerExt === 'json'
+              ? 'application/json'
+              : lowerExt === 'wav'
+                ? 'audio/wav'
+                : lowerExt === 'ogg'
+                  ? 'audio/ogg'
+                  : 'application/octet-stream';
+    try {
+      return {
+        status: 200,
+        contentType,
+        body:
+          request.method === 'HEAD'
+            ? new Uint8Array()
+            : new Uint8Array(await readFile(file)),
+      };
+    } catch {
+      return text(404, 'Ressource Hamsterball indisponible.');
+    }
+  }
   const levelPng = LEVEL_PNG_FILES.get(name);
   if (levelPng) {
     const file = join(root, 'MM_original_levels_full_views', levelPng);

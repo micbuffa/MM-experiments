@@ -2782,3 +2782,173 @@ start framing, with a still-approximate terrain silhouette.
   reproduce every interaction on every pass.
 - Delivery passes `npm run check` with 490 Vitest tests and 51 Chrome tests.
   Vite keeps its warning on BabylonJS chunk sizes.
+
+## ChaChaBall : vérification native des mécanismes et de l’audio — 30 novembre 2026
+
+- Implémentation : modèle et envol original des tapettes du niveau 2, décisions IA BADBALL portées du x86, corps Havok, musiques MO3 décodées localement avec intro/boucle, effets OGG et contacts DROPIN/PIPEBONK/POPOUT. Détails et limites : [analyse native](remaster/hamsterball-native-mechanisms.md).
+- Oracles natifs locaux : routine de tapette exécutée isolément aux updates 1/9/25/26/50/51/52 ; directions BADBALL comparées à la routine x86 sur cinq scénarios synthétiques. Les résultats correspondent aux régressions TypeScript.
+- `npm run check` : **réussi, 864 tests / 132 fichiers**, couverture globale statements 95,06 %, branches 90,24 %, fonctions 97,45 %, lignes 95,65 %. Lint, types et build réussis ; seuils inchangés. Avertissement de taille des chunks préexistant.
+- `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts tests/browser/remaster.spec.ts` : **9/9 réussis**. Le test du menu observe le vrai lecteur (durée, intro, bornes de boucle), les réponses du modèle et de Snap. Le banc GPU/Havok vérifie contact, envol/rotation, retour, poursuite et présence du corps ennemi ; capture inspectée `/tmp/hamsterball-original-traps.png`. Il vérifie aussi que l’EXE reste interdit en accès HTTP direct.
+- `PLAYWRIGHT_CHANNEL=chrome npm run test:preview` : **3/3 réussis**, pas de routes locales ni assets de test distribués.
+- `git diff --check` : propre.
+- Limites : pas d’exécution visuelle du jeu Windows sous Whisky ; preuves obtenues par décompression, analyse et exécution de routines isolées. Le solveur Havok et son amortissement restent une adaptation ; états communs de mort/respawn, mix spatial et séquence RNG natifs non certifiés identiques. Écoute humaine et ressenti par Michel encore à valider. Aucun déploiement effectué.
+
+## 30 novembre 2026 — ChaChaBall : introduction et limites de chute
+
+- Implémentation : caméra ChaChaBall seule, CameraLocus normalisé arrivée → départ sans dépassement, gros plan frontal du garçon/ChaCha ; chronomètre et commandes suspendus pendant 10 s, saut par Space. Tests purs de sens, progression, continuité, zoom, portrait, loci absents/dégénérés, reset/skip.
+- Correction de chute : segments contre les triangles locaux E:LIMIT/E:BREAK ; test de régression d'une surface haute malgré un minY global bas, casse unique, respawn, chute permise hors emprise. Pas de hauteur maximale universelle inventée. Les sous-états natifs retardant la casse et les étourdissements restent incomplets.
+- `npm run check` : 872 tests / 134 fichiers, couverture 95,49 / 90,56 / 97,49 / 96,03 % (statements / branches / fonctions / lignes), types/lint/format/build réussis. Avertissement historique des chunks volumineux conservé.
+- Chrome : 7 tests Remaster réussis, 3 Hamsterball réussis (dont niveau 1 en portrait et niveau 2 en paysage) ; musique/tapettes/BADBALL existants préservés, caméra desktop/mobile et C contrôlés, retour au menu réactive les caméras MM. Scénario GPU de casse : garçon masqué, huit fragments actifs, capture inspectée. Les données Level2 possèdent des LIMIT à plusieurs altitudes, pas seulement une limite globale.
+- Captures temporaires inspectées : `/tmp/chachaball-introduction.png`, `/tmp/chachaball-break.png`. Texte initialement en miroir corrigé puis vérifié. Essai humain du niveau 2 et comparaison animée au programme Windows encore à faire ; pas de certification bit à bit du solveur ou des fragments.
+
+## ChaChaBall 3 et chutes — 30 novembre 2026
+
+- Implémentation : Dizzy Race, modèles Tipper/WaterWheel/Swirl/Gluebie/Secret,
+  musique originale locale, sons et interactions ; compteur de chute fondé sur
+  les contacts Havok ; NODIZZY et étourdissement ; documentation future de l'éditeur.
+- Preuves exécutées : oracles x86 isolés Tipper et compteur body+c74 (100 pas
+  0,9999993443 / 101 pas 1,0099993944). Ce sont des routines originales exécutées,
+  pas une partie Windows ni une preuve d'équivalence du solveur.
+- `npm run check` : réussi, 890 tests / 135 fichiers, statements 95,61 %, branches
+  90,71 %, fonctions 97,46 %, lignes 96,12 % ; seuils inchangés. Premier essai
+  échoué à 89,58 % de branches, corrigé par tests des interactions observables.
+- Chrome réel : 12/12 tests Hamsterball + Remaster. Musique Dizzy chargée avec
+  boucle 0..56,015625 s, six sous-modèles chargés, huit props, quatorze Gluebie,
+  contacts Havok, rotations et disposal sans erreur JS. Niveau 3 accessible au menu.
+- `PLAYWRIGHT_CHANNEL=chrome npm run test:preview` : 3/3 ; assets commerciaux
+  toujours absents du build publié. Avertissement connu chunks >500 kB conservé.
+- Vérification visuelle : captures `/tmp/chachaball-level3-start.png` et
+  `/tmp/chachaball-level3-tippers.png` inspectées ; scène et textures visibles.
+  Cela ne certifie pas chaque mécanisme en partie complète ni la fidélité des
+  éclairages natifs. Tests humains Windows, ressenti et interactions complexes
+  encore nécessaires. Voir l'audit pour panneau/FX goudron/secrets persistants
+  et autres limites explicites.
+
+## Accès UI au niveau ChaChaBall 3 — 30 novembre 2026
+
+La liste Course et le menu titre partagent maintenant HAMSTERBALL_COURSES ;
+les deux options ChaChaBall codées en dur dans remaster.html sont supprimées.
+Régression Chrome : trois parcours dans le menu titre, lancement de hb-3 depuis
+la liste Course, musique/modèles chargés, sélection conservée et HUD Dizzy Race.
+`PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts
+--grep 'Dizzy Race loads'` : 1/1 réussi. Check complet : 890 tests, couverture
+inchangée (95,61 % statements / 90,71 % branches / 97,46 % fonctions / 96,12 % lignes).
+
+## ChaChaBall 3 — piscine réelle, Swirl et panneau — 30 novembre 2026
+
+- Reproduction Chrome avant correction : Level3.MESHWORLD + Havok réel, bille
+  active après quatre secondes dans le goudron. Après marge de contact : états
+  melting → respawning → active sur le sol sûr ; point de retour hors piscine.
+- Régression unitaire de marge : 0,015 au-dessus du fond déclenche, survol 0,08
+  ne déclenche pas. Bubbles d'enfoncement et panneau : tests déterministes des
+  seuils de proximité, son unique, reset, profondeur ×0,85 et cycle des bulles.
+- Chrome : entrée physique dans Swirl à 30/60/120 Hz, distance au centre <3
+  (rayon 5,14), vitesse verticale <1, aucun dizzy. Premier test échouait car
+  pilotait ensuite vers une rambarde ; corrigé pour viser le centre du disque.
+  La coque de support est fixe, le rendu et le transport natif continuent de tourner.
+- `npm run check` : réussi, **893 tests / 135 fichiers** ; statements 95,68 %,
+  branches 90,78 %, fonctions 97,69 %, lignes 96,18 %. Seuils inchangés.
+- `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts
+tests/browser/remaster.spec.ts` : **16/16** réussis. `PLAYWRIGHT_CHANNEL=chrome
+npm run test:preview` : **3/3** réussis ; assets originaux non distribués.
+- Capture réelle `/tmp/chachaball-tar-sinking.png` inspectée : panneau AVOID TAR
+  avec texture originale lisible, bille enfoncée et bulles. Pas de comparaison
+  Windows complète ; restitution/friction de Swirl et marge sont des adaptations
+  du solveur, pas des constantes natives prétendument retrouvées.
+
+## Campagne ChaChaBall — 30 novembre 2026
+
+`npm run check` réussi : **895 tests / 136 fichiers**, statements 95,68 %,
+branches 90,78 %, fonctions 97,69 %, lignes 96,19 %. Catalogue ajouté à la
+couverture ; seuils inchangés. `PLAYWRIGHT_CHANNEL=chrome npx playwright test
+tests/browser/hamsterball.spec.ts tests/browser/remaster.spec.ts` : **18/18**.
+Campagnes 1P/2P : ordre 1→2→3, transfert des deux scores et du mode, délai
+automatique, raccourci Space, victoire finale, chaque niveau chargé une fois.
+Les GOAL sont relocalisés au départ par une interception du module réservée au
+test pour ne pas dépendre d'une traversée intégrale ; loader/UI/simulation réels.
+Un premier clic trop tôt attendait un menu non initialisé ; le test attend
+maintenant les trois lignes. Lecture P2 adaptée au HUD « score · temps ».
+`PLAYWRIGHT_CHANNEL=chrome npm run test:preview` : **3/3**. Avertissement de
+chunks >500 kB historique conservé. Tap mobile implémenté, essai humain non certifié.
+
+## Hamsterball — finalisation et bord du pont, 30 novembre 2026
+
+`npm run check` : 904 tests / 140 fichiers, couverture statements95,30%,
+branches90,71%, fonctions97,07%, lignes95,83% ; build réussi. Trois tests Chrome
+supplémentaires franchissent bord libre et côtés du pont original abaissé à
+30/60/120Hz sans éjection ; pose initiale physique −45° vérifiée. Les tests
+utilisent les fichiers locaux commerciaux et Havok réel, pas un mock physique.
+Le cycle angulaire a été confronté à l'exécution Unicorn de 0x414630. Ce contrôle
+ne certifie pas une identité du solveur Windows. Difficulté persistée, secret
+persisté/reload, score arène et vrai mixage GlueStuck pendant melting ont aussi
+des tests navigateur. Arène encore partielle : SPINNY/ascenseurs à porter.
+
+Suite Chrome complète : **24/24** ; preview production : **3/3**. Aucun asset
+commercial local distribué. Capture goudron `/tmp/chachaball-tar-sinking.png`.
+
+## Pont, secret, arène et présentation — 30 novembre, essai suivant
+
+Après retour humain, le test de pont est passé au niveau simulation+Havok et
+couvre la levée sous la bille : support conservé, aucune vitesse ascendante ni
+dizzy, à30/60/120Hz. Le collider animé est supprimé au profit du support analytique
+MM niveau2. Secret : traversée complète aux dimensions natives, adhérence du sol,
+rebond nul, et cadenas coloré effectivement visible (opacity>0,95). La vérification
+initiale d'une simple texture chargée ne suffisait pas ; capture finale inspectée.
+
+Arène2P : sol central solide et tournant, déplacement de bille entraînée, gradins
+sans PinkChecker, point au survivant, support apparaissant à18,55 puis descendant
+sous3 avant libération, HUD décimal et caméra recentrée testés avec originaux et
+Havok. Dédé : texte canvas, cheveux bruns, saut et bras levés pendant le gros plan,
+présence de casters de décor et capture réelle inspectés. Loci des3 vrais parcours
+échantillonnés600fois : aucun déplacement horizontal à l'opposé du regard, gros
+plan maintenu. Tous ces tests sont locaux ; pas d'équivalence solveur Windows.
+
+npm run check :909tests/140fichiers, couverture94,29%/90,33%/95,85%/94,83% ; build
+réussi. Chrome complet28/28, puis secrets revalidés après réglage de l'adhérence.
+Les vues gardent le scanline choisi dans l'UI ; pas de validation humaine des
+commandes ni de prise en charge4P déclarée. Lecture YouTube indisponible par outil ;
+références effectivement examinées : capture fournie et code/assets locaux.
+
+Dernière passe après correction du cadenas et de la friction : `npm run check`
+réussi909/140, même couverture94,29/90,33/95,85/94,83 ; secrets Chrome2/2,
+preview production3/3. Logs `/tmp/hb-final3-check.log`,
+`/tmp/hb-secret-traction.log`, `/tmp/hb-final2-preview.log`.
+
+## Roue, fin de Dizzy et Cascade — 30 novembre
+
+Chrome/Havok sur roue native : repos/transport sans éjection ni dizzy à30/60/120Hz,
+vitesses bornées pendant le repos et descente effective vérifiées. Cascade est
+chargé avec sa géométrie orange, son BADBALL natif et ses bumpers ; accélération,
+flash, OGG et maintien d'une vitesse native prescrite dans Havok testés. Les
+campagnes1P/2P suivent Beginner→Cascade→Intermediate→Dizzy avec scores conservés.
+Le chargement8Ball original et les casters de drapeaux sont vérifiés en scène.
+Capture `/tmp/chachaball-cascade-start.png` inspectée ; commandes humaines non
+certifiées. SourceNoIntro81 donne une reprise vers11,10s, pas0 (restart7F du tracker).
+Unitaires911/140 ; couverture94,32/90,36/95,91/94,86 ; build réussi ; Chrome32/32,
+puis tests ciblés de la reprise musicale et des4loci. Pas de partie Windows
+observable ni d'arène4P annoncée. Logs détaillés dans HANDOFF.md.
+
+Validation finale du lot roue/Cascade : check911tests/140fichiers et build réussi,
+Chrome complet32/32, puis caméra4loci/Cascade2/2 et musiquesGerbil/Cascade2/2 après
+vérification de l'ordre81. Preview production3/3, aucun asset commercial livré.
+Logs `/tmp/hb-cascade-delivery-check.log`, `/tmp/hb-cascade-verified-browser.log`,
+`/tmp/hb-cascade-final-targeted.log`, `/tmp/hb-cascade-music-verified.log` et
+`/tmp/hb-cascade-delivery-preview.log`.
+
+## 30 novembre 2026 — Murs, ombres, drapeaux, GOAL et brouillard Hamsterball
+
+Régressions unitaires : soustraction locale des ouvertures de tuyau sans perte
+des grands triangles de mur ; arrivée rejetée aux bords de GOAL, acceptée au
+centre ; annonce du secret à la revisite ; conservation de la couleur du fond.
+Chrome/Havok : poussée vers les murs Cascade/Dizzy dans les deux sens. Chrome/GPU :
+différences de pixels avec/sans ombres, changement de phase des tissus, couleur
+GOAL/reset et rapprochement vers la couleur du fond avec brouillard. Le scénario
+secret vérifie aussi le banner visible après sauvegarde puis rechargement.
+`npm run check` :915tests/141fichiers, couverture94,45/90,46/95,94/95%, build réussi.
+Référence de capture inspectée : `/tmp/hb-shadow-visible.png`. Proportions des
+drapeaux, direction de lumière et distances du brouillard réglées visuellement ;
+à comparer par Michel en partie, sans prétendre à une identité pixel à pixel Windows.
+
+Validation finale sur code stabilisé : **Chrome92/92**, production3/3,
+`git diff --check` et format propres. Logs `/tmp/hb-wall-final-browser.log`,
+`/tmp/hb-wall-preview.log`, `/tmp/hb-wall-check.log`.

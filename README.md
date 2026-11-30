@@ -58,6 +58,63 @@ Open **`http://127.0.0.1:5173/remaster.html`** to play the standalone Remaster (
 
 ---
 
+## ChaChaBall : musique et mécanismes Hamsterball locaux
+
+Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy** après
+l'arrivée, en conservant les scores et le mode 1P/2P. Le délai est de 3,2 secondes ;
+**Space** (ou un tap sur le terrain) permet de continuer immédiatement. Le dernier
+parcours disponible mène à l'écran de victoire. Choisir directement un parcours
+dans le menu commence une nouvelle session avec des scores à zéro.
+
+Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
+Dizzy Race, le passage caché près du goudron mène à SECRETUNLOCK : après
+« ARENA UNLOCKED! », **DIZZY ARENA · 2P** devient accessible depuis ce menu.
+Le mode actuel est à deux joueurs, avec disque central tournant, gradins verts,
+HUD d’arène et plateformes descendantes de réapparition. Le jeu à quatre
+participants de l’original reste à ajouter.
+
+Les parcours Hamsterball sont disponibles **uniquement en développement local** :
+leurs modèles, textures, sons et musiques ne sont pas inclus dans le déploiement
+[GitHub Pages du Remaster](https://micbuffa.github.io/MM-experiments/remaster/).
+Le code et les outils d'analyse sont versionnés, les données commerciales restent
+sur la machine de développement.
+
+ChaCha et **Dédé** (joueur 2 brun, tee-shirt « Dédé ») font un petit saut bras
+levés pendant le gros plan. Les drapeaux Hamsterball ont leurs propres proportions,
+plus grandes que ceux de Marble Madness. Le pont et les drapeaux projettent des
+ombres, et le brouillard de distance reprend la couleur de fond du parcours.
+L'arrivée se valide dans la partie centrale de GOAL, qui devient verte ; le
+message du secret reste visible quatre secondes, y compris lors d'une revisite.
+
+Cascade occupe la deuxième place du menu ; les anciens identifiants locaux sont
+conservés. Ses bumpers utilisent les décisions, le flash et le son analysés dans
+le programme natif. La roue de Dizzy transporte la bille sans lui ajouter une
+vitesse artificielle de collider ; BADBALL utilise le modèle original8Ball.MESH.
+
+**À finaliser :** les taches de goudron sur la coque doivent persister brièvement,
+tourner avec la bille et s'effacer après quelques secondes. Leur durée et leur
+rotation restent à vérifier dans le jeu Windows original.
+
+Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
+l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.
+**Space** permet de le sauter. Les surfaces de chute interdites locales provoquent
+maintenant la casse et le retour au point sûr, au lieu d'attendre uniquement le
+plancher global du niveau. Le délai/les fragments restent une adaptation visuelle.
+
+Les quatre parcours locaux (Beginner, Cascade, Intermediate et Dizzy Race) utilisent les modèles et textures de l’installation
+`Hamsterball/`, ainsi que ses effets `.ogg`. Pour préparer leurs vraies musiques
+à partir du `Music.mo3` local : installer libopenmpt (`brew install libopenmpt`),
+puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent
+locaux et ne sont pas intégrés aux builds publiables.
+
+Les tapettes du niveau 2 utilisent le modèle original et son envol tournoyant ;
+les décisions de poursuite de la boule ennemie sont extraites du code x86 et
+adaptées aux corps Havok. Méthode, adresses, preuves et limites :
+[analyse des mécanismes Hamsterball](docs/remaster/hamsterball-native-mechanisms.md)
+et [audit du niveau 3](docs/remaster/hamsterball-level3-audit.md), avec leurs limites explicites.
+
+---
+
 ## Controls (`remaster.html`)
 
 - **Attract Mode**: click/tap 3D `1 PLAYER` / `2 PLAYERS` buttons (or press **`Space` / `Enter`** for 1P, **`2`** for 2P) · **`←` / `→`** (or **swipe left/right** on mobile) switch between the 4 3D attract modes and cycle Courses `1 → 6 → 1`

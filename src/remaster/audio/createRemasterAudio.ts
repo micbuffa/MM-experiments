@@ -50,6 +50,7 @@ export interface RemasterAudioController {
   setMix(music: number, sfx: number): void;
   setMusicEnabled(enabled: boolean): void;
   playLevelTheme(courseIndex?: number): void;
+  stopLevelTheme(): void;
   playAmigaTracker(track: AmigaTrackerTrack): void;
   stopAmigaTracker(): void;
   loadVgm(bytes: Uint8Array): ParsedVgm;
@@ -377,6 +378,7 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
     playLevelTheme(courseIndex = currentCourse) {
       pendingAmigaTrack = null;
       amigaTracker.stop();
+      post({ type: 'mute', muted });
       currentCourse = courseIndex;
       const track =
         courseIndex === 6 && level6ThemeVgm
@@ -397,6 +399,7 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
       pendingAmigaTrack = track;
       if (customVgm) return;
       playTrack(null);
+      post({ type: 'mute', muted });
       if (musicEnabled) {
         amigaTracker.play(track);
       }
@@ -405,6 +408,19 @@ export function createRemasterAudio(baseUrl = '/'): RemasterAudioController {
     stopAmigaTracker() {
       pendingAmigaTrack = null;
       amigaTracker.stop();
+    },
+
+    stopLevelTheme() {
+      pendingAmigaTrack = null;
+      amigaTracker.stop();
+      playTrack(null);
+      silenceMusicChannels();
+      lastRollReg = -1;
+      post({
+        type: 'batch',
+        ops: [[1, 0x05, 0x80]],
+      });
+      post({ type: 'mute', muted: true });
     },
 
     loadVgm(bytes: Uint8Array): ParsedVgm {

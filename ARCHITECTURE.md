@@ -1,5 +1,46 @@
 # Marble Madness Web — Architecture
 
+## ChaChaBall : caméra et chutes locales — 30 novembre 2026
+
+`hamsterballCamera` calcule un chemin pur et une pose réutilisable. Il oriente le
+CameraLocus de l'arrivée vers le départ, coupe le dépassement du départ, puis
+utilise les safespots pour les altitudes de visée. Introduction de dix secondes :
+survol six secondes, rapprochement, pause sur le garçon, retour au cadrage de jeu.
+La simulation garde commandes et chronomètre suspendus ; Space saute l'introduction.
+La scène possède les vecteurs et applique la pose ; aucune nouvelle boucle ou animation.
+Le menu/les raccourcis conservent uniquement ChaChaBall pour ces parcours et
+restaurent les choix Marble Madness au retour. Le tee-shirt corrige son UV miroir.
+
+`hamsterballFall` teste le segment parcouru par le centre physique contre les
+triangles d'événement LIMIT/BREAK. La simulation possède l'état shattered et
+son retour au dernier point sûr, la scène possède le matériau de verre et les
+fragments réutilisés (nettoyés avec la scène), le contrôleur audio possède BallBreak.
+Le solveur reste Havok ; le détail des sous-états natifs et des écarts est dans
+`docs/remaster/hamsterball-native-mechanisms.md`.
+
+## ChaChaBall : mécanismes et audio natifs — 30 novembre 2026
+
+`hamsterballMechanics` contient les poses de tapettes en comptes natifs de 11 ms,
+la distance entière approchée, la sélection de cible et le retour/patrouille
+BADBALL. La simulation conserve un pas de 1/60 s, injecte son aléatoire et publie
+les événements de contact des groupes DROPIN/PIPEBONK/POPOUT. Les contacts des
+tapettes utilisent les triangles collidables du modèle local et la rotation Y
+des marqueurs, conservée par `parseMeshWorld`.
+
+`createHamsterballPhysics` possède les corps Havok des boules ennemies et les
+nettoie avec la scène. Le rendu possède les modèles de tapettes, matériaux
+partagés et transformations ; aucune boucle ou observer supplémentaire.
+Les corps ennemis utilisent désormais collisions et gravité ; la dynamique
+Havok reste une adaptation, pas une émulation complète du solveur original.
+
+`createHamsterballMusic` possède une unique source WebAudio et invalide les
+chargements obsolètes par génération. Les WAV locaux viennent du MO3 original
+via `scripts/prepare-hamsterball-music.py` (libopenmpt), avec intro et points de
+boucle conservés. Le contrôleur audio possède le bus et détruit le lecteur.
+Vite sert ces données uniquement sur le loopback en développement ; les assets
+racine restent interdits en accès direct et exclus du build. Les preuves de
+rétro-ingénierie sont détaillées dans `docs/remaster/hamsterball-native-mechanisms.md`.
+
 ## Shared Native Palette for the First Four Races
 
 `emulation/terrainPalette` (formerly `level4Palette`) checks the memory map
@@ -999,3 +1040,105 @@ both banks, the lower floor, their shared materials, and their shadows.
 Both diagonal limits X−Z=±21 are clipped along the entire race after
 floor repairs. Missing SW corners of interior walls are filled from
 the three consistent corners; they are not treated as outer corners.
+
+### ChaChaBall 3 / contacts Hamsterball — 30 novembre 2026
+
+`hamsterballLevel3.ts` possède les règles pures Tipper, Swirl, Gluebie, bulles,
+contacts de props transformés et atténuation audio ; temps/aléatoire sont injectés.
+La simulation possède les états, acteurs, secrets et commandes audio dans le
+snapshot, sans dépendance BabylonJS. `hamsterballFall.ts` calcule les franchissements
+et le compteur de temps sans contact. Les horloges natives sont distinctes :
+update logique 11 ms, pas physique source 0,01 s.
+
+`createHamsterballPhysics` possède les corps/colliders Havok et leurs observateurs
+started/continued/ended. Le snapshot distingue `grounded` (support inférieur) de
+`hasContact` (tout contact, dont paroi de tuyau). Téléportation réinitialise les
+contacts ; dispose retire les observateurs avant de libérer les agrégats. Le
+collider mobile et la scène partagent la même fonction d'angle ; l'axe de roue
+est fusionné au monde statique. Aucun moteur physique supplémentaire n'est créé.
+
+`createHamsterballActors` instancie les géométries Gluebie originales et un pool
+fixe de bulles issues de TarBubble.MESH (repli procédural sans données locales) ; la scène possède géométries, matériaux et textures.
+L'import latéral `Meshes/instancedMesh` enregistre `createInstance` dans BabylonJS.
+Les animations sont pilotées par sync, sans boucle ni observateur supplémentaire.
+`createHamsterballAudio` possède et arrête les sources ambiantes WheelCreak/GlueStuck ;
+les fichiers originaux restent dans le fournisseur local exclusivement dev.
+Les limites natives/adaptées sont recensées dans l'audit de niveau 3.
+
+### Goudron, panneau et support Swirl — 30 novembre 2026
+
+Les contacts logiques TARPIT et props incluent une marge de 0,03 pour rejoindre
+le contact réel Havok. Swirl utilise une coque physique fixe sans friction ni
+restitution ; son rendu tourne et la simulation applique seule le transport
+natif. Les autres props conservent leurs colliders animés. Cette séparation
+évite l'entraînement physique en double et les impulsions du bord triangulé.
+
+Le snapshot d'acteurs contient aussi tarSign ; createLevel3Actors possède son
+état d'activation et sa profondeur, ainsi que les bulles autour des joueurs en
+cours d'enfoncement. La simulation fournit leurs positions, rayons et hauteur
+de la surface Tarry. createHamsterballActors instancie le modèle PopupSign
+original et sa texture, tous possédés par la scène ; aucun observer ni timer
+ajouté. Le contrôleur audio précharge et joue popup.ogg sur l'événement Popup.
+
+### Campagne ChaChaBall — 30 novembre 2026
+
+`hamsterballCatalog.getNextHamsterballCourse` définit l'ordre des parcours
+actuellement disponibles, sans bouclage et sans supposer des indices contigus.
+La règle pure est couverte par tests et incluse dans la couverture V8.
+`remaster.ts` conserve l'orchestration : après finished et 3,2 secondes, charger
+le suivant avec les scores P1/P2 et le mode courant ; au dernier, ouvrir la victoire.
+Space/tap peuvent supprimer l'attente. Le chargeur accepte les scores transférés,
+arrête les sources audio du parcours sortant et réinitialise l'accumulateur.
+Une sélection manuelle conserve le comportement de nouvelle session (scores zéro).
+La physique et les règles d'arrivée restent dans la simulation existante.
+
+### Progression et meshes Hamsterball — 30 novembre
+
+`parseNativeMesh` décode MESH via le lecteur binaire partagé ; `createNativeMesh`
+crée les ressources BabylonJS possédées par la scène. `hamsterballProgress` gère
+validation/version du stockage, difficulté et déblocage sans dépendance DOM.
+`hamsterballArena` possède score/temps/départage purs ; l'arène est distincte de
+la campagne et exige 2P dans l'UI. Le disque SPINNY et les supports de respawn sont portés avec les adaptations
+recensées dans HANDOFF.md ; le mode reste à deux joueurs.
+`hamsterballBridge` partage angles/sons du cycle natif entre simulation et rendu.
+Le collider du pont utilise les triangles d'origine et une restitution nulle,
+avec la pose initiale levée ; aucune boîte agrandie aux bords du tablier.
+
+### Support du pont et arène — 30 novembre, correction après essai humain
+
+Le pont Hamsterball ne possède plus de corps animé Havok. La simulation résout
+son support avant les règles d'absence de contact, sur le modèle MM niveau2 :
+hauteur analytique du tablier, vitesse Y nulle, pente et commandes XZ. Le rendu
+reste indépendant et suit le cycle natif partagé. Les secrets sont des colliders
+fixes avec adhérence du sol et restitution nulle, séparés du fondu de visibilité.
+
+`hamsterballArena` possède SPINNY, score/horloge, réapparition par plateforme et
+thématisation des modèles communs. La simulation publie positions/occupants des
+supports dans le snapshot ; les rigs sont cinématiques pendant la descente,
+puis libérés. La scène possède leurs meshes/materials et réutilise deux racines.
+`hamsterballCamera` possède le trajet forward et la courbe de célébration pures.
+Les cheveux/jerseys/bras sont uniquement de présentation ; aucune physique de
+l'émulateur Marble Madness n'est modifiée. La scène existante possède aussi
+ShadowGenerator2048 et sa liste de casters, libérés avec dispose.
+
+### Cascade et transport de roue — 30 novembre, retour suivant
+
+Le catalogue sépare désormais l'ordre humain des clés techniques :1/4/2/3 pour
+Beginner/Cascade/Intermediate/Dizzy. `getHamsterballCourseNumber` sert aux menus et
+au HUD ; `getNextHamsterballCourse` suit toujours le tableau. La musique locale
+suit les clés techniques et les ordres Intro/NoIntro de Jukebox.xml.
+`cascadeBumperVelocity` est pur ; la simulation possède contacts et flashes, la
+scène possède les matériaux de bumper séparés. Les impulsions prescrites peuvent
+provisoirement dépasser le cap d'entrée habituel du backend, puis décroissent.
+Pour WaterWheel, le collider animé est repositionné par TELEPORT sans vitesse de
+corps, avec restitution nulle ; un seul transport explicite de la bille reste.
+Les meshes8Ball et ombres des drapeaux restent possédés/libérés par la scène.
+
+### Collisions et atmosphère Hamsterball — 30 novembre, soirée
+
+`hamsterballWallOpenings` soustrait des ouvertures locales aux triangles de
+collision des murs ; la présentation conserve la géométrie native intégrale.
+Le parseur expose la couleur de fond du MESHWORLD pour le fond et le brouillard
+Babylon. La scène possède le ShadowGenerator local suivant le joueur, les
+matériaux GOAL distincts et les grands drapeaux. La simulation possède l'arrivée
+centrale et l'annonce du secret par partie, distincte de l'achievement persistant.

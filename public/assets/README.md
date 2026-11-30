@@ -194,3 +194,50 @@ The library contains poses for `stick_idle`, `stick_bend`,
 `player_broken`, and `player_melt`. The broom and shards are two
 groups of the same `player_broken` model. Complementary stars and tongue
 are geometries created in the project.
+
+## Hamsterball local — 30 novembre 2026
+
+Les parcours ChaChaBall en développement lisent les fichiers de l’installation
+locale `Hamsterball/` de Michel (modèle `MouseTrap.MESHWORLD`, textures Trap*,
+effets OGG et module `Music.mo3`). Ces ressources commerciales ne sont pas des
+assets du présent dossier et ne sont ni copiées dans `public/` ni distribuées.
+Le script `prepare-hamsterball-music.py` utilise libopenmpt pour préparer des WAV
+locaux avec les ordres du `Jukebox.xml` original ; les sorties restent ignorées
+par Git et absentes des builds de production.
+
+### Dizzy Race / Hamsterball 3 — 30 novembre 2026
+
+Les Level3.MESHWORLD, Level3-Tipper, Level3-WaterWheel, Level3-Swirl,
+Level3-Gluebie, Secret et Secret-Unlock proviennent de l'installation locale
+Hamsterball de Michel (Raptisoft). Idem PlatformTick, GlueStuck, WheelCreak,
+bubble1/2, Unlock OGG et textures associées. Ce sont des données commerciales
+locales, sans licence de redistribution accordée au projet ; elles ne sont ni
+copiées dans public/assets ni incluses dans le build.
+Le script de préparation MO3 produit localement level3.wav/json (ordre 0x47,
+boucle 0..56,015625 s). Les bulles et l'enduit ChaChaBall sont procéduraux,
+créés dans le code du projet, et ne remplacent pas une prétendue extraction de
+TarBubble.MESH/Sphere+Tar.MESH. Voir l'audit pour les effets restant à porter.
+
+Complément 30 novembre : PopupSign.MESHWORLD, Sign-BewareTheTar.png et
+Sounds/popup.ogg sont aussi issus de l'installation locale Hamsterball de Michel,
+chargés exclusivement via le fournisseur de développement et non distribués.
+L'animation suit l'analyse de la routine x86 0x450140 ; les bulles restent des
+sphères procédurales et ne sont pas le mesh TarBubble commercial décodé.
+
+Mise à jour 30 novembre : TarBubble.MESH, Sphere+Tar.MESH, TarSplotch.png,
+Arena-Dizzy.MESHWORLD et Arena-Stands.MESHWORLD sont désormais lus depuis
+l'installation commerciale locale. Même restriction : aucun de ces assets
+n'est redistribué. Le décodeur MESH et le constructeur BabylonJS sont du code
+original du projet. Cela remplace les descriptions historiques « bulles/enduit
+procéduraux » ci-dessus pour le niveau 3 avec données locales complètes.
+
+Complément arène et secret : Arena-SpawnPlatform.MESHWORLD, ScoreBall.png,
+LockTile.png et LockTile2.png sont eux aussi commerciaux, fournis uniquement par
+l'installation locale de Michel. Pas d'inclusion au build public. Le code de
+personnage ChaCha/Dédé et ses textures de tee-shirt générées au canvas sont des
+créations procédurales du projet, sans sprite de hamster importé.
+
+Cascade/fin de Dizzy : LevelCascade.MESHWORLD, textures OrangeChecker/orangebrick,
+Bumper.ogg,8Ball.MESH/8Ball.png et la piste Cascade de Music.mo3 proviennent de
+l'installation locale Hamsterball. Données commerciales réservées au fournisseur
+local de développement, jamais ajoutées à public ni au build distribué.

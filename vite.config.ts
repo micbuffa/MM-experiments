@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { localRomsPlugin } from './src/dev/localRoms.ts';
 
@@ -18,6 +19,7 @@ export default defineConfig({
         '**/.git/**',
         '**/roms/**',
         '**/local-roms/**',
+        `${fileURLToPath(new URL('./Hamsterball', import.meta.url))}/**`,
       ],
     },
   },
@@ -46,6 +48,23 @@ export default defineConfig({
         'src/remaster/level4/**/*.ts',
         'src/remaster/level5/**/*.ts',
         'src/remaster/level6/**/*.ts',
+        'src/remaster/hamsterball/parseMeshWorld.ts',
+        'src/remaster/hamsterball/parseNativeMesh.ts',
+        'src/remaster/hamsterball/hamsterballCatalog.ts',
+        'src/remaster/hamsterball/hamsterballProgress.ts',
+        'src/remaster/hamsterball/hamsterballBridge.ts',
+        'src/remaster/hamsterball/hamsterballWallOpenings.ts',
+        'src/remaster/hamsterball/hamsterballArena.ts',
+        'src/remaster/hamsterball/hamsterballMechanics.ts',
+        'src/remaster/hamsterball/hamsterballCamera.ts',
+        'src/remaster/hamsterball/hamsterballFall.ts',
+        'src/remaster/hamsterball/hamsterballLevel3.ts',
+        'src/remaster/hamsterball/hamsterballCatalog.ts',
+        'src/remaster/hamsterball/hamsterballProgress.ts',
+        'src/remaster/hamsterball/hamsterballBridge.ts',
+        'src/remaster/hamsterball/hamsterballArena.ts',
+        'src/remaster/hamsterball/createHamsterballMusic.ts',
+        'src/remaster/hamsterball/createHamsterballSimulation.ts',
         'src/diagnostics/**/*.ts',
         'src/rendering/videoLayout.ts',
         'src/emulation/romArchive.ts',

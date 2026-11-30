@@ -1,5 +1,395 @@
 # Handoff
 
+## Publication demandée — 30 novembre 2026
+
+Michel autorise explicitement README, commit, push de Remaster et déploiement
+GitHub Pages. Publier uniquement `dist-remaster/` sous `/remaster/` de gh-pages,
+préserver la racine historique. Les assets Hamsterball commerciaux restent locaux,
+ainsi que les quatre nouveaux VGM non suivis. README documente les corrections
+visuelles et l'arrivée GOAL, ainsi que cette limite de publication.
+Prochaine tâche : vérifier dans le programme Windows la durée des taches de
+coating et leur rotation avec la coque, puis corriger et tester ce comportement.
+Résultat de publication à consigner après observation du build GitHub Pages.
+
+## Retours murs, secret, ombres, drapeaux, GOAL et brouillard — 30 novembre 2026, fin de soirée
+
+- Branche **Remaster**, changements préexistants conservés, aucun commit/push.
+- **Collisions** : l'ancienne ouverture de tuyau supprimait entièrement tout
+  triangle S:WALLS dont l'AABB recoupait E:POPOUT élargi de2,6 sur les3axes.
+  De grands triangles de paroi disparaissaient ainsi physiquement loin du tube.
+  `hamsterballWallOpenings.ts` soustrait maintenant seulement le volume local du
+  passage, conserve les fragments et leur orientation ; marge2,6 uniquement sur
+  l'axe du tuyau, marge verticale/latérale rayon bille+0,03. Géométrie visuelle
+  inchangée. Tests d'aire, plans sans épaisseur, non-intersection et inclusion ;
+  Chrome/Havok pousse la bille des deux côtés des murs Cascade et Dizzy : arrêt.
+  Cela ne certifie pas une traversée humaine de tous les tuyaux du parcours.
+- **Secret** : annonce4s une fois par partie, même si l'arène était déjà
+  sauvegardée. L'achievement et Unlock.ogg restent déclenchés uniquement lors du
+  premier déblocage. Test Chrome recharge, revient au cadenas et vérifie le
+  message réellement visible, puis joue le match2P ; test unitaire revisite.
+- **Ombres** : volume orthographique60 suivant le joueur, profondeur1..160,
+  biais0,0005/normal0,06 ; transparence des tissus autorisée à projeter des ombres.
+  Le terrain, dont le pont, projette désormais sa silhouette sur les parois.
+  Le tag natif NOSHADOW reste dans le parseur mais ne supprime plus ces casters
+  du moteur Babylon. Lumière directionnelle(-0,35;-0,5;+0,32), normalisée.
+  Capture inspectée `/tmp/hb-shadow-visible.png`. Tests GPU comparent pixels avec
+  et sans casters puis deux phases d'animation : ombre visible et mobile, et pas
+  seulement présence dans renderList. Position/direction comparées visuellement ;
+  une identité pixel à pixel avec le renderer Windows n'est pas revendiquée.
+- **Drapeaux Hamsterball** : mât4,5, tissu2,5×2,3, proportions estimées sur les
+  captures originales et leurs carreaux/bille, indépendantes de Marble Madness.
+  Positions/textures FLAG natives conservées. Pas de preuve x86 de ces dimensions.
+- **GOAL** : seule la zone centrale60% en X/Z valide l'arrivée (inset20% par bord),
+  tolérance verticale conservée. Support N:GOAL **et décal T:GOALAREA/goal.png**
+  passent au vert ; reset restaure le blanc. Coloration isolée des autres dalles.
+  Tests bords/hauteur/centre/non-répétition et pixels rendus avant/après/reset.
+  Scénario de campagne synthétique adapté aux départs des joueurs actifs.
+- **Brouillard** : le parseur conserve désormais `backgroundColor` natif, jusque-là
+  ignoré. ClearColor et fogColor la réutilisent ; brouillard linéaire de35 à180
+  unités caméra, sans étoiles pour les parcours natifs. Les distances sont un
+  réglage visuel, pas des constantes extraites du programme Windows. Test GPU
+  compare rendu avec/sans brouillard et vérifie le rapprochement des couleurs
+  lointaines vers le fond. Le HUD DOM n'est pas affecté.
+- **Vérifications** : `npm run check` réussi,915tests/141fichiers,
+  couverture94,45% statements /90,46% branches /95,94% fonctions /95% lignes,
+  build réussi (`/tmp/hb-wall-check.log`). **Chrome complet92/92** sur code
+  stabilisé (`/tmp/hb-wall-final-browser.log`), **production3/3**
+  (`/tmp/hb-wall-preview.log`), format et `git diff --check` propres. Un premier
+  passage Chrome interrompu par les modifications/HMR a été rejoué entièrement ;
+  le scénario synthétique1P a été ajusté à la zone centrale GOAL.
+- **Suite concrète** : Michel peut comparer les drapeaux, l'éclairage et la densité
+  du brouillard avec les nouvelles captures en jeu ; garder séparés ces réglages
+  visuels des mécanismes natifs vérifiés. Ne pas redistribuer les assets originaux.
+
+## Dernier retour : roue à aubes, fin de Dizzy et Cascade Race — 30 novembre 2026
+
+- **Remaster**, changements préexistants conservés, aucun commit/push/déploiement.
+- Michel signale bille rebondissant dans la roue, boule noire sur plateforme
+  basse et ombre animée de drapeau dans les captures originales, niveau orange
+  manquant entre Beginner et Intermediate. Travaux précédents pont/secret/arène/
+  Dédé/survol conservés et revalidés dans la suite complète.
+- **Roue** : collider conserve les triangles natifs mais passe de la cible animée
+  Havok (vitesse angulaire artificielle) à une mise à jour TELEPORT, vitesses
+  linéaire/angulaire du collider nulles et restitution zéro MULTIPLY. Transport
+  natif explicite0,5°/update conservé ; correction WHEELEMBED5° distincte.
+  Sources0x416f7a/0x416fa5/0x416200. Chrome réel pale supérieure : pas de dizzy,
+  vitesse ascendante<1, vitesse pendant le repos<1,5, support conservé, descente
+  > 3unités à30/60/120Hz. Ce scénario n'est pas une partie Windows complète.
+- **Boule noire** : chargement original `Meshes/8Ball.MESH` et8Ball.png pour les
+  BADBALL, au lieu de la sphère avec reflet rouge. Référence chargement0x42faf8.
+  Mesh rayon25source, scale35/25 pour le collider natif rayon35 ; positions/IA
+  inchangées. Dizzy BADBALL home=(101,5342;−137,0180;−101,0984), sur le chemin bas ;
+  ne pas la déplacer arbitrairement à GOAL. Scene owns les ressources natives.
+- **Ombres de fin** : les pôles et tissus de drapeaux sont désormais enregistrés
+  dans ShadowGenerator ; animation existante du tissu entraîne l'ombre sur les
+  murs/rampes qui reçoivent les ombres. Géométrie du parcours original conservée.
+- **Niveau orange confirmé et ajouté** : Cascade Race, fichier natif
+  LevelCascade.MESHWORLD, TIME50/PAR25/CAM0,64, médailles natives et BADBALL.
+  **Ordre UI/campagne :1Beginner →2Cascade →3Intermediate →4Dizzy**.
+  Clés techniques historiques conservées : `[1,4,2,3]` ; hb-4=Cascade,
+  hb-2=Intermediate, hb-3=Dizzy. `getHamsterballCourseNumber` sépare affichage
+  et identifiant ; ne pas utiliser index+1 pour avancer. Arène reste hb-101/2P.
+- **Bumpers Cascade** : source0x41dd50/0x41dde5, vélocité horizontale×4 bornée
+  à5..10unités natives/update, Yzéro ; Bumper.ogg réel, flash1 puis−0,05/update
+  (0x41dec0). Contact d'entrée dédupliqué, matériaux séparés pour flasher chaque
+  N:BUMPER. Le cap habituel11,2 ne tronque plus les vitesses natives prescrites ;
+  plafond transitoire suit leur décélération, reset à la téléportation.
+- **Musique Cascade** : Jukebox.xml intro ordre0x7F, reprise « No Intro »0x81.
+  Le restart du tracker vaut7F et répétait l'intro ; le script utilise maintenant
+  les ordres No Intro explicites pour chaque morceau. LocalMusic/level4.wav/json,
+  boucle≈11,10..55,5506875s (11,10204 avec le décodeur installé). Trois anciennes
+  musiques inchangées audiblement ; pointsGerbil13,32245 etDizzy0 conservés.
+  Aucun audio commercial redistribué ; préparation locale par libopenmpt.
+- **Validation** : unitaires911/140, couverture94,32% statements /90,36% branches /
+  95,91% fonctions /94,86% lignes, build réussi. Chrome complet32/32
+  `/tmp/hb-cascade-verified-browser.log` ; caméra ensuite étendue aux4loci et
+  point musical NoIntro corrigé : caméra/Cascade2/2 dans
+  `/tmp/hb-cascade-final-targeted.log`, musiquesGerbil/Cascade2/2 dans
+  `/tmp/hb-cascade-music-verified.log`. Dernier check911/140 et build réussis
+  `/tmp/hb-cascade-delivery-check.log`. Preview production **3/3** dans
+  `/tmp/hb-cascade-delivery-preview.log`. Diff sans erreur d'espacement.
+- **Prochaine action** : essai Michel dans la roue à différentes phases d'entrée,
+  passage de Cascade et lecture des ombres de fin. Ne pas annoncer une identité
+  du solveur Windows ni le mode arène4P ; adaptations détaillées au lot précédent.
+  Serveur5173 existant. Mettre à jour cet état avant tout prochain arrêt.
+
+## Pont, secret, Dizzy Arena et présentation ChaCha/Dédé — 30 novembre 2026
+
+- **Branche Remaster**, changements préexistants conservés ; aucun commit/push.
+- Demandes cumulées : pont trop dur et éjection en montée ; secret étroit/cadenas
+  coloré ; arène différente de la capture/vidéo ; respawn venant du haut ; ombres,
+  Dédé brun et tee-shirt nommé, petit saut « yeah », survol sans recul.
+- **Pont : stratégie remplacée**, la correction précédente par mesh animé était
+  insuffisante. Comme MM niveau2 (`updateBridgeCrossing`), support analytique du
+  tablier avant calcul de chute/dizzy ; Y fixé au tablier, vitesse verticale zéro,
+  gravité le long de la pente vers la charnière, commandes XZ conservées, recul
+  modéré devant le bord levé et chute normale par les côtés. Aucun collider
+  animé Havok du pont et plus de double transport rotation+impulsion. Cycle/sons
+  x86 conservés. `resolveBridgeSupport` pur et testé ; régressions Chrome réelles
+  traversée des trois bords à plat ET montée sous la bille, 30/60/120Hz.
+- **Secret** : dimensions originales vérifiées, petites 2,375×2,375, finale
+  4,75×4,75. Colliders fixes à rebond nul, adhérence du sol, pas élargissement
+  arbitraire ; traversée complète automatique sans chute testée. LockTile.png
+  blanc avant déblocage et LockTile2.png rouge/jaune après. Source 0x428c70 et
+  0x428d70 échange les handles de textures. Le plan natif du cadenas est à
+  Y0,5394667, sous le damier Y0,59375 : adaptation Babylon décalage visuel+0,06
+  et marge correspondante du contact. Toucher N:UNLOCKSECRET révèle désormais
+  aussi le support, y compris si déjà débloqué ; l'ancien test ne vérifiait que
+  la texture chargée, laissant ce mesh à visibility0. Régression vérifie opacity
+  > 0,95 ; capture réelle `/tmp/chachaball-secret-unlocked.png` avec cadenas visible.
+- **Dizzy Arena** : SPINNY charge Level3-Swirl au marqueur original (0x4249e6).
+  Rotation native multiplayer 0x4458d0 : vitesse initiale0, accélération0,004°,
+  inversion au-delà±2°, angle intègre la vitesse précédente (float32). Angle
+  initial fixé0 au lieu du PRNG0..249 du Windows ; ce déphasage est une adaptation.
+  Support circulaire Havok fixe + entraînement explicite, comme Swirl du niveau3.
+  Les gradins communs sont maintenant thématisés avec matériau/couleur/textures
+  du parcours (routine native 0x422440), et non leurs matériaux roses par défaut.
+  Caméra frontale rapprochée, HUD points d'élimination/horloge partagée décimale
+  avec ScoreBall original. **Mode 2P seulement**, pas les4 participants de la vidéo.
+- **Respawn arène** : modèle original Arena-SpawnPlatform ; pilote pur
+  `stepArenaLift` d'après 0x44b5e0/0x44b910 : descente8 unités source/update
+  (=0,2 monde), arrêt à2,25 du sol puis50updates, libération et retour×1,05.
+  Bille attachée cinématique pendant la descente ; visible et contrôles libérés
+  ensuite. Supports choisis près des départs2P, sol plan de cette arène ; ce
+  choix remplace la sélection/raycast général du Windows. Les plateformes n'ont
+  pas de collider séparé pour les autres joueurs. Pas d'équivalence Havok/Windows
+  revendiquée ; compteur60s adapté en secondes, phases exactes Windows à comparer.
+- **Présentation** : P2 cheveux bruns et texte « Dédé » sur les deux faces du
+  tee-shirt ; P1 ChaCha inchangé. Saut bras levés pendant le gros plan, animation
+  pure seekable, sans force physique ni timer/observer ajouté. Gros plan2P centré
+  sur les deux ; capture `/tmp/chachaball-dede-cheer.png` inspectée.
+- **Caméra** : trim du début du locus près de GOAL (l'ancien prepending créait un
+  segment initial inverse), orientation dans le sens du trajet, balayage puis
+  rapprochement unique, gros plan tenu jusqu'au départ. Coupe vers caméra de jeu
+  au démarrage, sans travelling arrière de l'introduction. Test des3 vrais loci,
+  600 échantillons chacun : produit déplacementXZ·regardXZ jamais négatif.
+- **Ombres** : décor et props hors NOSHADOW projettent sur les courses, carte2048 ;
+  pas de nouvelle boucle. Arène garde surtout les ombres des personnages pour
+  préserver sa lecture claire. L'overlay scanlines reste une préférence existante.
+- **Validation actuelle** : npm run check réussi909tests/140fichiers, statements
+  94,29%, branches90,33%, fonctions95,85%, lignes94,83%. Suite Chrome **28/28**
+  passée ; réglage final d'adhérence des secrets ensuite revalidé ciblé (lire
+  /tmp/hb-secret-traction.log, 2/2). Dernier check après correction :909tests
+  et build réussis (/tmp/hb-final3-check.log). Preview production **3/3**
+  (/tmp/hb-final2-preview.log). Suite complète /tmp/hb-final2-browser.log.
+- **Références** : capture Michel 15.34.11 et code/assets locaux. Lecture web du
+  lien YouTube D6Rqpem-iNw indisponible (cache miss), ne pas prétendre l'avoir visionné.
+  Aucun asset commercial ajouté à public ni redistribué. Audit/README/architecture/
+  LEVEL_EDITOR/provenance mis à jour. Prochaine validation Michel : sensation du
+  pont en montée, confort secret, survol et personnages ; 4P et comparaison
+  observable Windows restent des travaux distincts. Serveur5173 existant.
+
+## Pont-levis, progression et finalisation Hamsterball — 30 novembre 2026
+
+- **Branche Remaster**, travaux préexistants conservés, aucun commit/push.
+- **Dernière demande Michel** : bord gauche du pont niveau 2 éjecte même à plat ;
+  comment accéder au secret. Collision désormais avec triangles originaux,
+  restitution/friction zéro MULTIPLY et pose initiale physique −45° comme le rendu.
+  Tests réels Havok/Chrome à 30/60/120 Hz : bord libre et deux côtés traversés,
+  vitesse <5 pour entrée à 4, montée <1,5, support final et progression vérifiés.
+  Ne pas prétendre avoir comparé ce contact au solveur Windows en partie.
+- Cycle pont natif 0x414630 exécuté avec Unicorn : attente initiale50,
+  descente15×3°, plat125, montée90×0,5°, attente haute75 updates de 11ms.
+  Sons BridgeSlam/GearClank originaux ; transport natif explicite en montée.
+- MESH natifs décodés : TarBubble109 sommets/71triangles, Sphere+Tar104/66,
+  matériaux/textures originaux via fournisseur dev local seulement. Nouveau
+  parseNativeMesh + createNativeMesh. Bulles échelle fixe0,35 qui montent depuis
+  le goudron (profondeur25×0,95), pas réduction de taille. Repli procédural sans
+  assets dans fixtures. Gluebie fige orientation/écrasement au contact ; champ
+  0x1108 ne prouve pas de déformation locale à ajouter. Audit corrigé.
+- GlueStuck actualisé durant melting/P2, stoppé hors partie. Chrome instrumente
+  les vrais AudioBufferSource et confirme boucle pendant SINKING puis arrêt.
+- Difficultés UI et progression `chachaball.progress.v1` persistées : Pipsqueak
+  +5s/demi-points/ennemis retirés/Swirl0,25°, Frenzied−5s/doublepoints. Temps
+  natif Level2 corrigé45s. Assets d'origine jamais exportés ni redistribués.
+- Secret niveau3 : en Normal (SECRET retiré en Pipsqueak), chemin invisible près
+  du goudron. SECRET centres X102,825 Z−56,104 puis−53,729 ; SECRETUNLOCK Z−50,166.
+  Piscine Z−67,975..−60,850. Au contact dalles révélées ; ARENA UNLOCKED puis
+  menu CHACHABALL LEVELS → DIZZY ARENA · 2P. Persistance/reload testés.
+- **Arène PARTIELLE, ne pas annoncer finalisée** : Arena-Dizzy + Arena-Stands,
+  musique Dizzy!, 2P, score des chutes et temps/départage présents, tests UI.
+  SPINNY central et ascenseurs de respawn natifs absents. Références :
+  SPINNY constructeur4456d0/update4458d0 (vitesse angulaire ±2°, dérivée0,004),
+  ascenseurs44b4c0/44b5e0/44b910. Dumps /tmp/hb-spinny-native.txt et
+  /tmp/hb-sink-platform.txt. Ne pas étendre les courses avant finalisation.
+  L'arène utilise actuellement respawn aux départs au sol et horloge60s adaptée.
+- **Validation actuelle** : npm run check réussi904tests/140fichiers,
+  statements95,30%, branches90,71%, fonctions97,07%, lignes95,83% ; build réussi
+  (avertissement historique chunks>500kB). Trois régressions Chrome pont réussies.
+  Suite complète Chrome **24/24** et preview production **3/3** réussies ;
+  logs /tmp/hb-final-browser.log et /tmp/hb-final-preview.log.
+- Limites : pas de partie Windows observable validée (Whisky présent, installation
+  non certifiée) ; contacts roue/chutes/proxyTipper et cadence arène à comparer.
+  Sources x86 locales /tmp/hb-memory.bin, désassemblage /tmp/hb-dis.py ; pas MAME
+  ni68010 pour Hamsterball. Lire l'audit actualisé et conserver ces distinctions.
+- Documentation README/ARCHITECTURE/LEVEL_EDITOR/assets/audit actualisée. Serveur
+  http://127.0.0.1:5173/remaster.html existant, ne pas dupliquer.
+
+## Campagne ChaChaBall 1 → 2 → 3 — 30 novembre 2026
+
+- **Branche Remaster**, modifications préexistantes conservées, aucun commit/push/déploiement.
+- **Demande courante réalisée** : après GOAL, les niveaux ChaChaBall s'enchaînent
+  dans l'ordre du catalogue disponible, après 3,2 s ou immédiatement via Space/tap.
+  Scores P1/P2 et mode 1P/2P transférés ; victoire seulement après le dernier
+  parcours disponible. Sélection manuelle = nouvelle session, scores zéro.
+- `hamsterballCatalog.getNextHamsterballCourse` est pur, testé et couvert ; pas
+  d'hypothèse index+1 et pas de boucle après 3. `loadHamsterballLevel` accepte
+  carryScores et arrête l'audio sortant ; orchestration/texte GOAL adaptés dans
+  remaster.ts. Physique et règles d'arrivée non changées.
+- **Validation** : `npm run check` réussi **895 tests / 136 fichiers** ; statements
+  95,68 %, branches 90,78 %, fonctions 97,69 %, lignes 96,19 %. Chrome complet
+  **18/18**, dont campagnes 1P et 2P : transition automatique 1→2, Space 2→3,
+  scores conservés, aucune bascule vers Marble Madness, victoire finale et
+  chargement de chaque fichier une fois. Test-only : GOAL déplacé au départ par
+  interception du module de simulation ; ce test valide les transitions réelles,
+  pas un parcours humain complet. Attente explicite des 3 lignes du menu pour
+  éviter un clic avant initialisation ; HUD P2 contient score ET temps.
+  Preview production **3/3**, assets locaux toujours non distribués. Avertissement
+  historique chunks >500 kB. Aucun essai humain de gestes mobiles certifié.
+- **Question de Michel : comportement original des dômes de goudron**. Réponse :
+  Gluebie ralentit la bille au contact, sans la tuer ; routine 0x415922..0x415b38,
+  multiplication de vitesse 0,95 à 0x415a92. Le dôme réagit au contact (déformation
+  visuelle non finalisée). Les TarBubble décoratives et la piscine mortelle sont
+  distinctes. L'enfoncement/respawn de piscine est déjà corrigé au lot précédent.
+- **Reste sur la tâche Hamsterball** : déformation de contact Gluebie et meshes
+  originaux TarBubble/Sphere+Tar (effets encore procéduraux), secret persistant
+  avec mode arènes, variantes de difficulté, comparaison du solveur Windows
+  (roue, chutes, projections), cycle natif du pont-levis niveau 2 à auditer.
+  Point concret à vérifier : le mixage GlueStuck pendant la vie melting ; dans
+  remaster.ts, updateAmbient est encore appelé dans la branche P1 active, donc
+  il risque de rester au gain précédent pendant l'enfoncement. Ne pas annoncer
+  ce mixage comme validé en partie.
+- **Suite concrète** : essayer la campagne depuis CB 1 ; puis reprendre la
+  fidélité des contacts/effets Gluebie et du mixage d'adhérence, avant d'étendre
+  le catalogue à un niveau 4. README, ARCHITECTURE et LEVEL_EDITOR.md actualisés.
+  URL locale http://127.0.0.1:5173/remaster.html ; serveur existant, ne pas dupliquer.
+
+## ChaChaBall 3 : piscine de goudron et entrée Swirl corrigées — 30 novembre 2026
+
+- **Branche Remaster**, tous travaux préexistants conservés, aucun commit/push/déploiement.
+- **Demandes de Michel** : coincé sans mourir dans la piscine de goudron ; sauts/dizzy
+  à l'entrée du plateau tournant ; continuer le niveau. Question sur le secret
+  répondue : plateformes cachées révélées au contact, déblocage d'arène original ;
+  notre secret reste limité à la course et ne crée pas d'arène persistante.
+- **Piscine réellement reproduite** : avec le Level3 original et Havok, quatre
+  secondes dans la piscine laissaient la bille active. Le test géométrique exact
+  manquait la petite marge de contact du solveur. TARPIT accepte désormais 0,03
+  unité de marge, adaptation Havok explicite. Test unitaire écart 0,015 vs survol
+  0,08 ; test Chrome fond réel N:TARPIT : melting → respawning → active au bord sûr.
+- **Swirl** : support circulaire fixe sans friction ni restitution ; rendu toujours
+  tournant et transport explicite selon la règle native. La coque triangulée ne
+  tourne plus dans Havok et n'ajoute plus un second entraînement. Mode MULTIPLY
+  garantit le rebond nul malgré le MAXIMUM de la bille. Contacts de props avec la
+  même marge de 0,03. Régression entrée dirigée vers le centre, distance <3 pour
+  rayon 5,14, aucune vitesse Y >1, aucun événement dizzy, à 30/60/120 Hz. Une
+  première trajectoire de test continuait vers une rambarde ; scénario corrigé
+  pour isoler le passage du bord. Pas d'identité du solveur Windows revendiquée.
+- **Finalisation ajoutée** : bulles autour de la bille enfoncée (1/15 par update,
+  distribution radiale source), sur la hauteur visuelle Tarry ; panneau original
+  PopupSign.MESHWORLD et Sign-BewareTheTar.png, activation à proximité et apparition
+  exponentielle native (0x450140), véritable popup.ogg (0x4303f2). Tests des seuils,
+  activation unique, reset, décroissance et pop. Capture réelle inspectée :
+  `/tmp/chachaball-tar-sinking.png`, AVOID TAR lisible et bulles visibles. Panneau
+  décoratif dans le Remaster, pas de proxy de collision mobile ajouté.
+- **Fichiers** : `hamsterballLevel3.ts`/tests ; `createHamsterballActors`, Physics,
+  Simulation/tests, Audio, parser (popupSignMesh optionnel), loader remaster.ts,
+  événement Popup ; régressions `tests/browser/hamsterball.spec.ts`. Audit, architecture,
+  provenance et LEVEL_EDITOR.md mis à jour. Assets originaux toujours locaux.
+- **Validation exécutée** : `npm run check` réussi **893 tests / 135 fichiers** ;
+  couverture statements 95,68 %, branches 90,78 %, fonctions 97,69 %, lignes 96,18 %.
+  Chrome Hamsterball + Remaster **16/16** ; `npm run test:preview` **3/3**.
+  TypeScript strict, ESLint et build réussis ; avertissement historique chunks >500 kB.
+  Diff vérifié sans erreur d'espaces. Pas de test humain Windows/trackpad.
+- **Suite concrète** : faire essayer à Michel la piscine et l'entrée du plateau
+  depuis le parcours normal. Restent la déformation de contact Gluebie, les meshes
+  natifs de bulles/enduit (encore procéduraux), le secret persistant/mode arènes,
+  variantes de difficulté et comparaisons Windows du solveur. Ne plus lister le
+  panneau et les bulles d'enfoncement comme absents. Le niveau 3 n'est pas déclaré
+  entièrement identique à l'original. URL : http://127.0.0.1:5173/remaster.html ;
+  recharger puis Course → CB 3 · Dizzy Race. Serveur existant, ne pas le dupliquer.
+
+## Accès au niveau ChaChaBall 3 corrigé — 30 novembre 2026
+
+- Michel ne trouvait pas le niveau 3 : le menu de l'écran titre utilisait bien le
+  catalogue, mais la liste Course avait encore deux options HTML fixes. Correction :
+  `#chachaball-course-options` est désormais rempli depuis HAMSTERBALL_COURSES,
+  comme le menu titre ; le sous-titre obsolète « Levels 1–2 » est retiré.
+- Accès local : http://127.0.0.1:5173/remaster.html, recharger puis **Course →
+  CB 3 · Dizzy Race**. Alternative écran titre : **CHACHABALL LEVELS → Level 3 ·
+  Dizzy Race → 1P/2P**. Space saute le survol, T passe au temps infini.
+- Régression Chrome modifiée : vérifie les 3 lignes du menu titre puis lance
+  depuis Course hb-3, contrôle musique/modèles, sélection et HUD. **1/1 passé**.
+  Le check complet conserve 890 tests et les seuils de couverture ; voir VALIDATION.
+- Les réserves de l'audit précédent sont de vrais éléments incomplets, pas seulement
+  une demande de test humain : bulles autour de la bille enfoncée, déformation
+  locale Gluebie, panneau SIGN-TARPIT et sauvegarde du secret. La physique Havok
+  n'a pas été certifiée identique à Windows sur une partie complète.
+
+## ChaChaBall 3 / Dizzy Race et correction des chutes — 30 novembre 2026
+
+- **Branche Remaster**, modifications préexistantes conservées, aucun commit/push/déploiement.
+- **Demande courante** : vérifier la casse après petite chute, attaquer le niveau 3 et analyser triggers/animations/musiques/FX ; mettre à jour ce fichier et LEVEL_EDITOR.md. Niveau 3 désormais sélectionnable, source `Level3.MESHWORLD`, nom **Dizzy Race**, TIME 40, musique originale **Dizzy!** ordre 0x47, boucle 0..56,015625 s. WAV/JSON générés localement avec `scripts/prepare-hamsterball-music.py` et libopenmpt ; aucun asset commercial livré.
+- **Chutes : analyse précédente corrigée**. x86 0x463016 accumule le temps sans contact `body+0xc74`, 0x463074 remet à zéro ; événement type 5, seuil 1 à 0x40596b, pas solveur 0,01 s distinct de l'update 11 ms. Oracle Unicorn exécuté : compteur 0,9999993443 après 100 pas, 1,0099993944 après 101. Contacts Havok réels, y compris latéraux dans les tuyaux, remplacent l'heuristique abs(vy). LIMIT descendant arme un état invalide, casse à l'atterrissage ; BREAK direct. Petite chute intermédiaire : étourdissement 100 updates, commandes bloquées 20 puis ×0,25, vitesse XZ ×0,5, tweet ; NODIZZY appliqué. **Ne plus reprendre la conclusion « casse immédiate au franchissement » du paragraphe historique suivant.** Solveur Windows complet et sous-états particuliers non certifiés.
+- **Niveau 3 porté** : 3 Tipper avec modèle/collider/sons et cycle natif (oracle x86 des angles), WaterWheel à axe statique et pales mobiles, SWIRL, 14 Gluebie originaux instanciés, goudron avec enfoncement, bulles/sons, plateformes SECRET/SECRETUNLOCK révélées et annonce, BADBALL/points sûrs/triggers audio communs. Scène et collider partagent les angles ; aléatoire injecté pour les règles pures. WheelCreak et GlueStuck possédés par le contrôleur audio, arrêtés avec lui. Compte à rebours conservé pendant l'enfoncement et les états de mort.
+- **Fichiers** : nouveau `hamsterballLevel3.ts` et tests ; `createHamsterballActors.ts` ; simulation, physique, scène, audio, catalogue et loader dans `src/remaster/hamsterball/`/`remaster.ts`. Snapshot commun enrichi uniquement de champs Hamsterball optionnels. Régression contact au sol réel et chargement des six ressources dans Chrome. `LEVEL_EDITOR.md` complété : bille MM vs verre/garçon HB, pièges, ponts, tuyaux, roue/disque/bascules, triggers, horloges, export privé/public. **L'éditeur n'est pas implémenté.**
+- **Audit précis et limites** : `docs/remaster/hamsterball-level3-audit.md` inventorie les groupes et marqueurs, adresses et timings. Pipsqueak non sélectionnable ; PRNG non identique ; proxy Tipper maintenu au repos ; friction Havok/entraînement à comparer ; déformation de contact Gluebie, bulles supplémentaires d'enfoncement et panneau SIGN-TARPIT non portés ; bulles/enduit procéduraux (TarBubble.MESH/Sphere+Tar.MESH non décodés). Secret annoncé pour la course mais pas de persistance/arènes. Le pont-levis niveau 2 garde son cycle approximatif. **Ne pas annoncer que tous les FX/états natifs sont terminés ni une équivalence au solveur Windows.**
+- **Validation exécutée** : `npm run check` réussi : **890 tests / 135 fichiers**, coverage statements 95,61 %, branches 90,71 %, fonctions 97,46 %, lignes 96,12 %. Premier check échouait sur branches 89,58 % ; vrais tests de contacts secret/Gluebie/roue/disque/bascule ajoutés, seuils inchangés. TypeScript strict et ESLint passent. Chrome `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts tests/browser/remaster.spec.ts` : **12/12**. `PLAYWRIGHT_CHANNEL=chrome npm run test:preview` : **3/3**. Contrôles visuels `/tmp/chachaball-level3-start.png` et `/tmp/chachaball-level3-tippers.png` inspectés ; textures, acteurs et modèles présents, aucune erreur JS. Avertissement historique de chunks >500 kB ; aucun test humain Windows/trackpad revendiqué.
+- **Prochaine action concrète** : comparaison observable Windows des projections/chutes et du transport de roue (Havok n'est pas le solveur natif), puis panneau SIGN-TARPIT et effets goudron manquants ; persistance du secret avec futur mode arènes. Les preuves/outils de désassemblage/oracles locaux sont dans `/tmp/hb-*`, dump non versionné. Application disponible sur `http://127.0.0.1:5173/remaster.html` ; un serveur existant tourne déjà, ne pas en lancer un deuxième.
+
+## ChaChaBall : caméra dédiée, présentation du garçon et chutes — 30 novembre 2026
+
+- **Branche Remaster**, travaux précédents conservés, aucun commit/push/déploiement.
+- **Demande courante réalisée** : une seule caméra ChaChaBall sur les parcours Hamsterball ; bouton desktop/mobile désactivé, C sans changement. Les choix Marble Madness reviennent en quittant ces parcours. Introduction 10 s, arrivée → départ, locus retourné si nécessaire et tronqué au départ pour éviter le va-et-vient ; gros plan frontal pendant environ 1,8 s, retour fluide au cadrage de jeu. Commandes/temps suspendus, Space pour sauter. `hamsterballCamera.ts` pur, tests déterministes. La texture « ChaCha » était en miroir : uScale −1/uOffset 1, inspectée lisible dans Chrome.
+- **Nouvelle demande de Michel : chutes trop permissives au niveau Hamsterball 2**. Preuves statiques trouvées dans l'exécutable décompressé : `E:LIMIT` à 0x412fca, `E:BREAK` à 0x413060, destruction commune 0x409350, son BallBreak chargé à 0x43038e. Le code réduisait les LIMIT à leur minY global, ignorant les limites plus hautes du parcours. `hamsterballFall.ts` teste les triangles traversés par le centre entre deux pas (sans créer de seuil arbitraire de hauteur). État shattered, son original BallBreak, fragments de verre puis dernier point sûr. Tests : franchissement rapide, arêtes, emprise locale, surfaces ordinaires, reset/respawn.
+- **Fidélité limitée explicitement** : casse immédiatement au franchissement dans le Remaster ; les sous-états natifs jusqu'au contact/déplacement suivant, NODIZZY et étourdissements intermédiaires ne sont pas entièrement portés. Fragments et délai 0,85 s adaptés, pas certifiés natifs. Voir `docs/remaster/hamsterball-native-mechanisms.md`. Ne pas annoncer un seuil de hauteur natif retrouvé.
+- **Validation** : `npm run check` réussi avec 872 tests / 134 fichiers, couverture statements 95,49 %, branches 90,56 %, fonctions 97,49 %, lignes 96,03 %. Chrome : les 7 tests Remaster passent et les 2 Hamsterball passent après adaptation du scénario de téléportation (un saut de test à travers le niveau traversait maintenant correctement les surfaces interdites). Contrôle visuel `/tmp/chachaball-introduction.png` et `/tmp/chachaball-introduction-portrait.png` (lettres lisibles) et `/tmp/chachaball-break.png` (8 fragments visibles, garçon masqué). Vérification finale complète réussie après documentation ; 9/9 Chrome ensemble, puis 1/1 supplémentaire pour le niveau ChaChaBall 1 en portrait (10 tests navigateur au total). Avertissement historique chunks >500 kB. Aucun test humain Windows / ressenti trackpad revendiqué.
+- **Prochaine action** : essai de Michel des chutes dans ChaChaBall 2 et du survol ; pour parfaire la fidélité, porter ensuite les sous-états natifs de chute/étourdissement et exemptions NODIZZY. Application locale : `http://127.0.0.1:5173/remaster.html`.
+
+## ChaChaBall niveau 2 : musique, tapettes et IA natives — 30 novembre 2026
+
+Cette livraison remplace les limites de rétro-ingénierie de l’audit du 29 novembre ci-dessous.
+
+- **Décompression réussie** : exécutable local ASPack analysé avec Unipacker 1.0.8, Unicorn 2.1.4 et Capstone 5.0.9. Véritable entrée `0x4cb47e`. Preuves, SHA-256, adresses et limites dans `docs/remaster/hamsterball-native-mechanisms.md`. Les dumps et oracles x86 restent dans `/tmp/hb-*`, hors dépôt.
+- **Vraies musiques** : `scripts/prepare-hamsterball-music.py` décode `Hamsterball/Music/Music.mo3` avec libopenmpt 0.8.10 en WAV locaux. Hamster Nation : ordre 0x50, boucle 0..23,52 s. Gerbil Groove : ordre 0x26, intro puis boucle 13,32244898..53,312 s. `createHamsterballMusic.ts` possède une source unique et invalide les chargements obsolètes ; plus de mélodie synthétique de remplacement. Les sorties WAV/JSON restent dans `/Hamsterball/Music/`, ignorées et non distribuées.
+- **Tapettes** : modèle `MouseTrap.MESHWORLD` et textures originaux chargés dans `loadHamsterballLevel`, orientations des marqueurs conservées. La tapette entière s’envole et tourne, conformément à `0x43c190` ; hauteur n×(51−n) unités source, rotation 20°/update, retour au repos à l’update 52. Horloge native : intervalle entier de 11 ms (configuration 88 Hz), soit 0,572 s. Contacts testés sur les triangles collidables, pas un disque approximatif. Vitesse d’éjection alignée sur 20 horizontal / 15 vertical en unités source par update, avec conservation temporaire de la vitesse de lancement dans Havok.
+- **IA BADBALL** : choix du joueur actif le plus proche de l’ennemi, distance entière native, tests stricts CHASE/HOME, patrouille circulaire de rayon 50 dans les 220 unités source du home, angle +2°/update. Directions contrôlées contre la routine x86 isolée `0x407887..0x407ccd`. Véritable corps Havok (gravité, murs, contacts), fin du déplacement cinématique à hauteur constante et du clamp artificiel au rayon HOME. La physique, l’amortissement et les états communs de mort/respawn ne sont pas certifiés équivalents au moteur Hamsterball complet.
+- **SFX originaux** : `Snap.ogg` pour la tapette ; `DropIn`, `PipeBump1..3` et `Popout` déclenchés par contacts avec les groupes originaux, délais natifs par joueur et variations de volume PIPEBONK. Aléatoire injecté, sans reproduction bit à bit du générateur natif. Choc ordinaire : `Collide`, plus de bruit de tuyau. Distance du son de contact de la boule corrigée pour les rayons physiques réels.
+- **Isolation corrigée** : `.gitignore` utilise `/Hamsterball/` ; l’ancienne règle ignorait aussi `src/remaster/hamsterball/`. Le filtre Vite est ancré au dossier d’assets racine : l’ancienne forme bloquait les modules source en développement. Les sources préexistantes sont maintenant visibles comme fichiers non suivis ; aucun ajout Git forcé, commit, push ou déploiement.
+- **Validation finale** : `npm run check` réussi, **864 tests / 132 fichiers**, couverture globale statements 95,06 %, branches 90,24 %, fonctions 97,45 %, lignes 95,65 %. Chrome : **9 tests réussis** (2 Hamsterball + 7 Remaster) ; preview production : **3/3 réussis**. Vérification visuelle de `/tmp/hamsterball-original-traps.png`, modèle et textures corrects. Menu réel : chargement de la tapette et de Snap, lecture de Gerbil Groove avec les bornes natives confirmées. `git diff --check` propre. Avertissement historique de chunks >500 kB conservé.
+- **Prochaine action** : essai par Michel du niveau ChaChaBall 2 sur `http://127.0.0.1:5173/remaster.html`, écoute et ressenti des projections/contacts. L’éditeur reste un chantier distinct. Pour régénérer les musiques : `python3 scripts/prepare-hamsterball-music.py` (libopenmpt installé sur cette machine). Aucun asset commercial n’est inclus dans le build publié.
+
+## Audit de fidélité Hamsterball — 29 novembre 2026
+
+Demande : vérifier les tapettes animées, la musique, les sons, les triggers et l’IA de la boule ennemie par rapport à Hamsterball. **L’import des niveaux est fonctionnel ; les mécanismes ne constituent pas une rétro-ingénierie validée du jeu original.** Cette précision corrige la portée des descriptions précédentes.
+
+- Musique : `createHamsterballAudio.ts` joue une mélodie WebAudio de remplacement à 138 BPM, pas `Hamsterball/Music/Music.mo3`. Le fichier local `Jukebox.xml` répertorie notamment Hamster Nation (`50`) et Gerbil Groove (`26`, sans intro `28`).
+- SFX : chargement des `.ogg` originaux uniquement en développement, avec synthèse de secours. Les associations événement/son, seuils, variations de hauteur et déclencheurs sont recréés ; leur fidélité au programme original n’est pas vérifiée. Les volumes `E:DROPIN`, `E:POPOUT`, `E:PIPEBONK` sont extraits, mais la simulation ne reproduit pas leurs événements sonores : les chocs ordinaires choisissent actuellement `PipeBump1..3`.
+- Tapettes : modèle procédural simplifié (planche 2,1 × 1,25), rotation du bras sur un cycle de 1,8 s, fermeture 0,1 s, maintien 0,8 s, réarmement 0,9 s ; valeurs sans preuve native. Trigger circulaire rayon 1,15 et tolérance verticale 1,2. `parseMeshWorld` ne transmet que la position des marqueurs `MOUSETRAP`, perdant leur rotation. Le fichier original local `MouseTrap.MESHWORLD`, décodé avec le parseur existant, possède une emprise de 4 × 7,875 à l’échelle 0,025 (hauteur 1,27448) : il n’est pas utilisé dans la scène actuelle. Aucun collider de tapette n’est créé par `createHamsterballPhysics`.
+- Boule ennemie : algorithme propre à `createHamsterballSimulation`, sans appel à l’IA 68010 de Marble Madness. Seuls les rayons `<CHASE>` et `<HOME>` viennent des marqueurs natifs (7,5 et 9,375 sur Level2). Vitesses 4,4/3,2, déplacement cinématique, Y constant, choc et cooldown sont des approximations ; pas de corps Havok ennemi, de chute ou de respawn natif. Le nom `blackMarble` dans le snapshot est un type partagé, pas une preuve de réutilisation de l’IA arcade.
+- Vérification originale : exécutable PE32 compressé ASPack (sections `.aspack`/`.adata`), chaînes des fonctions non accessibles directement. Tentative locale via Whisky : processus démarré, aucune fenêtre exploitable observée ; pas de cycle natif mesuré. Vidéo de référence consultée (`https://www.youtube.com/watch?v=XXL26DXPtZ8`), sans mesure fiable du cycle des tapettes. Ne pas présenter cette consultation comme une validation des animations.
+- Validation : `npx vitest run src/remaster/hamsterball/createHamsterballSimulation.test.ts src/remaster/hamsterball/parseMeshWorld.test.ts` : **7 tests / 2 fichiers réussis**. Ces tests vérifient l’implémentation actuelle, pas la fidélité à Hamsterball. Aucun changement de gameplay ; `npm run check` non exécuté pour cet audit documentaire.
+- **Prochaine action concrète** : obtenir une exécution observable de l’original ou décompresser/analyser localement son code, mesurer le cycle et la zone d’activation des tapettes ; conserver orientation et dimensions du modèle dans la reconstruction, puis tester animation + collision en navigateur. Ensuite vérifier la dynamique réelle de BADBALL et les triggers audio. Ne pas remplacer les approximations par d’autres constantes présentées comme natives.
+
+## Hamsterball `.MESHWORLD` Reverse-Engineering, Level 1 (Beginner Race) & Separate Attract Menu — November 29, 2026
+
+- **Git & Local-Only Asset Isolation** (`.gitignore`, `vite.config.ts`, `src/dev/localRoms.ts`, `src/dev/localRoms.test.ts`):
+  - Added `Hamsterball/` to `.gitignore` and Vite `server.fs.deny`; served local `.MESHWORLD` levels, textures, and `.ogg` sounds exclusively in dev loopback via `/__local-roms/hamsterball/{Levels,Textures,Sounds}/...` (zero `/__local-roms/` strings in production bundles; `npm run test:preview` 3/3 passed).
+- **Dedicated Hamsterball Audio Engine** (`src/remaster/hamsterball/createHamsterballAudio.ts`, `src/remaster/audio/createRemasterAudio.ts`, `src/remaster/remaster.ts`):
+  - Silences Marble Madness OPM/POKEY worklet cleanly (`playTrack(null)` + `silenceMusicChannels()` + `post({ type: 'mute', muted: true })`) when playing Hamsterball courses and plays an upbeat original 138 BPM Hamsterball-style WebAudio race theme.
+  - Preloads authentic local `.ogg` SFX from `Hamsterball/Sounds/` in dev (`DropIn`, `PipeBump1..3`, `Collide`, `Zoopdown`, `BallBreakSmall`, `tweet`, `Bell`, `Bing`, `Unlock`, `BonusPop`, `Whistle`, `Snap`, `Roll` loop modulated by speed) with synthesized WebAudio fallbacks for production/Safari.
+- **100% Exact-EOF `.MESHWORLD` Binary Parser & Sub-Mesh Merging** (`src/remaster/hamsterball/parseMeshWorld.ts`, `parseMeshWorld.test.ts`, `hamsterballCatalog.ts`):
+  - Decoded markers (`START1-1`, `START2-1/2`, `SAFESPOT` / `SAFEPOS` with trailing whitespace, `FLAG*`, `BADBALL <CHASE>..<HOME>..`, `MOUSETRAP`, `BRIDGE`), `CameraLocus` spline, lights (`40` bytes per light + `24`-byte global bg/ambient block supporting `lightCount === 0` prop sub-meshes like `Level2-Bridge.MESHWORLD`), 32-byte D3D vertices with left-handed CW winding, and recursive octree batches (`N:GOAL`, `E:LIMIT`, `E:NODIZZY`, `E:DROPIN`/`N:DROPIN`/`E:POPOUT`/`E:PIPEBONK` pipe triggers all marked `noCollide: true, noShadow: true`, `NOCOLLIDE`, `NOSHADOW`).
+  - Added `popoutBounds` extraction so `createHamsterballPhysics` skips double-sided `S:Walls*` backdrop facade triangles overlapping a pipe `E:POPOUT` exit (restoring one-sided Hamsterball pipe exits across all 3 Level 2 pipes: Pipe 1 `2.98 s`, Pipe 2 `0.90 s`, Pipe 3 spiral `6.55 s`).
+  - Added pure `mergeSubMeshWorld(base, sub, offset)` so prop sub-meshes (`Level2-Bridge.MESHWORLD`) merge cleanly into both BabylonJS rendering and Havok static collision at their marker coordinates.
+- **Playable Hamsterball Level 1 (_Beginner Race_) & Level 2 (_Intermediate Race_) in BabylonJS + Havok** (`createHamsterballScene.ts`, `createHamsterballPhysics.ts`, `createHamsterballSimulation.ts`, `createHamsterballSimulation.test.ts`):
+  - Level 1 (`Level1.MESHWORLD`) & Level 2 (`Level2.MESHWORLD` + animated kinematic drawbridge `Level2-Bridge.MESHWORLD` hinged at `BRIDGE` via `PhysicsMotionType.ANIMATED` + `computeDrawbridgeAngle`, `52` safespots, `8` flags, `1× BADBALL` patrol/chase enemy, `3× MOUSETRAP` spring hazards): material-batched 3D textured courses (`NEAREST_SAMPLINGMODE` + `noMipmap = true` on `*Checker*` 2×2 textures), downhill Hamsterball follow camera (`maxZ = 450`), marble-only directional shadows, marble trails, low-bounce floor/chute (`ny >= 0.22`) + soft wall (`restitution: 0.25`) Havok colliders with `11.2 u/s` XZ terminal speed cap and `0.48` linear damping, `SAFESPOT` fall respawns, `N:GOAL` finish opening Victory 3D, and **Magic Wand disabled** (exclusive to Marble Madness courses).
+- **Unified Level Format & Editor Blueprint** (`LEVEL_EDITOR.md`):
+  - Documented the unified `.marbylon.json` v1 schema covering both Marble Madness and Hamsterball mechanics, zero-proprietary procedural materials, and the incremental 3D BabylonJS + Havok level editor architecture.
+- **ChaChaBall Branding & Articulated Red-Haired Boy inside Transparent Crystal Ball** (`src/remaster/hamsterball/createChaChaBall.ts`, `createHamsterballScene.ts`, `remaster.html`, `src/remaster/remaster.ts`):
+  - Renamed all user-facing menu/HUD labels from `Hamsterball` to **`ChaChaBall`** (`CHACHABALL LEVELS`, `CHACHABALL COURSES`, `CB 1 · Beginner Race`, `CB 2 · Intermediate Race`).
+  - Replaced the standard Marble Madness sphere on ChaChaBall courses with a **transparent crystal sphere (`CHACHABALL_VISUAL_RADIUS = marbleRadius * 1.38`)** with rolling translucent seams and an **articulated red-haired boy standing inside**: faces the direction of travel, presses both hands against the inner front glass wall, and animates arms, legs, torso lean, and bounce in sync with real rolling speed (plus calm breathing idle and dizzy spin).
+- **Validation**: `npm run format && npm run check && npm run test:preview` (≥ 90% V8 coverage on all pure Hamsterball modules + `localRoms.ts`), plus **end-to-end Havok + Chromium verification of Level 1 (`START1-1` → toboggan → `N:GOAL`: `18.0 s`, `0` falls + hands-free toboggan `fellOff: false`) and Level 2 (spawn stability `Y=10.39`, `Level2-Bridge` crossing → `N:GOAL`: `bridgeCrossed: true`, `reachedGoal: true`, `0` console errors)**.
+
 ## Remaster CI Fixes, Level 6 Ice Anti-Softlock, Level 4 ROM Respawns/Pistons & Magic Wand — November 28, 2026
 
 - **GitHub Actions CI Fixes** (`tests/browser/remaster.spec.ts`, `src/remaster/remaster.ts`, `src/remaster/audio/createRemasterAudio.ts`):

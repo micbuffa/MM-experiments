@@ -2237,6 +2237,14 @@ test('Cascade Race uses its orange original course, bumper response and native m
 test('pipe openings preserve the surrounding Cascade and Dizzy walls in real Havok', async ({
   page,
 }) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level3.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Hamsterball assets',
+  );
   await page.route('**/hamsterball-wall-regression', (route) =>
     route.fulfill({
       contentType: 'text/html',
@@ -2308,6 +2316,14 @@ test('pipe openings preserve the surrounding Cascade and Dizzy walls in real Hav
 test('Hamsterball flags cast visible animated shadows and GOAL visibly changes then resets', async ({
   page,
 }) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level3.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Hamsterball assets',
+  );
   await page.route('**/hamsterball-shadow-regression', (route) =>
     route.fulfill({
       contentType: 'text/html',

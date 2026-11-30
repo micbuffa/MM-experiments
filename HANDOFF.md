@@ -9,7 +9,21 @@ ainsi que les quatre nouveaux VGM non suivis. README documente les corrections
 visuelles et l'arrivée GOAL, ainsi que cette limite de publication.
 Prochaine tâche : vérifier dans le programme Windows la durée des taches de
 coating et leur rotation avec la coque, puis corriger et tester ce comportement.
-Résultat de publication à consigner après observation du build GitHub Pages.
+**Publié** : commit source52e2b54 poussé sur Remaster ; déploiement090cd09 sur
+`gh-pages`, build Pages **built**, version.json public confirme52e2b54 et l'index
+sert remaster-B_ZuqrgL.js. Racine historique conservée ; quatre VGM non suivis
+préexistants laissés localement. `npm run check` et `build:remaster` réussis.
+Deux tests GPU ajoutés précédemment reçoivent une garde de disponibilité des
+assets locaux pour CI ; régression ciblée Chrome2/2 réussie.
+
+**Vérification goudron faite, correction encore à faire** : natif crée3taches
+par entrée Gluebie, maximum30, compteur6 par tache. Celui-ci décroît à chaque
+entrée dans la zone sous centreY−rayon/2, pas chaque update ni après une durée
+fixe. Transformation avec la matrice de la coque. Oracle x86 exécuté : premier
+passage bas6→5, maintien5, haut5, prochain passage4. Sources et limites ajoutées
+à `docs/remaster/hamsterball-native-mechanisms.md`. Prochaine action concrète :
+porter liste/rotation/vieillissement, tests unitaires et Chrome, sans lier la
+persistance au booléen de contact ni à l'audio d'adhérence.
 
 ## Retours murs, secret, ombres, drapeaux, GOAL et brouillard — 30 novembre 2026, fin de soirée
 

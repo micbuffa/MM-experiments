@@ -92,8 +92,10 @@ le programme natif. La roue de Dizzy transporte la bille sans lui ajouter une
 vitesse artificielle de collider ; BADBALL utilise le modèle original8Ball.MESH.
 
 **À finaliser :** les taches de goudron sur la coque doivent persister brièvement,
-tourner avec la bille et s'effacer après quelques secondes. Leur durée et leur
-rotation restent à vérifier dans le jeu Windows original.
+tourner avec la bille et s'effacer en roulant. La vérification des instructions
+originales révèle un compteur de six passages par tache dans la zone basse de la
+coque, plutôt qu'une durée fixe. Ce comportement reste à porter ; détails dans
+[l'analyse native](docs/remaster/hamsterball-native-mechanisms.md).
 
 Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
 l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.

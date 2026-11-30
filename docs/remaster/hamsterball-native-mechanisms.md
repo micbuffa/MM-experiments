@@ -151,3 +151,29 @@ L'[audit détaillé de Dizzy Race](hamsterball-level3-audit.md) contient l'inven
 des marqueurs, les adresses, les timings, les résultats des oracles x86 exécutés,
 les raccordements et les limites restantes. Ne pas assimiler cet audit à une
 validation humaine de la partie Windows.
+
+## Taches de goudron : vérification complémentaire — 30 novembre, publication
+
+Le callback Gluebie crée trois points de revêtement par entrée de contact
+(0x415c1f..0x415f2e), limite la liste à30 (0x415ea5), initialise chaque compteur
+à6 et le drapeau de zone basse à0 (0x415c3e/0x415c45). Leur position est une
+normale aléatoire normalisée sur la coque, pas une tache attachée à la caméra.
+
+La mise à jour 0x4041d0..0x404316 transforme ces points avec la matrice de la bille,
+puis compare leur hauteur à centreY−rayon/2. Le compteur décroît seulement à
+l'entrée dans cette zone basse : le drapeau empêche une décrémentation répétée
+pendant qu'on y reste. Au retour dans la partie haute, le drapeau est réarmé.
+Le point est retiré quand le compteur atteint zéro (0x4042eb..0x404305).
+Ce mécanisme dépend du roulement, pas d'une durée fixe de quelques secondes.
+
+Oracle local `/tmp/hb-native-tar-patch-oracle.py`, Unicorn exécutant réellement
+0x4042bb..0x404316 avec rayon25 et positions synthétiques : compteur6 →5 au
+premier passage bas, reste5 pendant le maintien bas, reste5 en haut, puis4 au
+passage bas suivant. Ce résultat valide les instructions isolées, pas une
+observation vidéo ni une partie humaine Windows.
+
+**À corriger ensuite** : le remake affiche actuellement Sphere+Tar seulement
+lorsque hamsterballSticky est vrai. Il faut une liste de taches persistantes,
+leur rotation avec la coque et leur retrait selon les passages bas natifs,
+avec tests déterministes et vérification Chrome. Aucun changement de comportement
+n'a encore été livré pour cette nouvelle tâche.

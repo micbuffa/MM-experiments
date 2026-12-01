@@ -24,6 +24,16 @@
 - Préserver les quatre VGM non suivis. Prochaine implémentation : mécanismes
   Tower Arena puis oracle ascenseurs Up Race selon l’audit.
 
+- Publication split terminée : source171f558, gh-pagesce14942, Pages built,
+  version.json confirme la source. Paquet statique7/7 ; vérification publique7/7 réussie
+  (/tmp/split-live.log), capture des deux vues inspectée. Racine historique gh-pages préservée.
+- Test statique2P corrigé pour attendre l'initialisation du menu et le libellé
+  réel CHACHA & DÉDÉ ; pas de changement runtime dans ce complément.
+- Up Race commencé : --song level6 prépare la piste native0x8B localement,
+  WAV44100Hz stéréo50,015625s, boucle depuis0 ; métadonnées/échantillons vérifiés,
+  hashes des cinq autres pistes inchangés. Aucun WAV/JSON commercial ajouté
+  au dépôt ni au paquet publié. Prochaine étape : oracle ascenseurs de l'audit.
+
 ## Publication Tower demandée, suites Tower Arena et Up Race — 1er décembre 2026
 
 - Michel demande README/HANDOFF, commit, push et déploiement de la version

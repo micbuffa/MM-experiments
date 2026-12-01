@@ -3327,3 +3327,12 @@ humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
   Un premier passage111/112 a été interrompu pendant la campagne1P par un
   rechargement au cours des éditions ; la relance complète passe sans édition.
   Build contributeur :299assets/45,7MiB (/tmp/split-package.log).
+
+- Publication split vérifiée : source171f558, gh-pagesce14942, Pages built,
+  version.json conforme. Preview statique7/7 puis site public7/7, capture 2P
+  inspectée, resize portrait. Logs /tmp/split-preview-final.log et
+  /tmp/split-live.log. Le test du menu attend son initialisation et son libellé
+  réel CHACHA & DÉDÉ ; première tentative de cette nouvelle fixture corrigée.
+- Préparation Up Race : rendu local de la piste0x8B, WAV stéréo44100Hz et
+  boucle0→50,015625s vérifiés ; SHA256 des cinq pistes précédentes inchangés.
+  Aucun fichier commercial ajouté au dépôt ni à cette publication.

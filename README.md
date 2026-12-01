@@ -214,3 +214,6 @@ et [audit du niveau 3](docs/remaster/hamsterball-level3-audit.md), avec leurs li
 - **WebAssembly Music & Sound Design**: **Peter Salomonsen**
 - **Inspiration**: _Marble Madness_ (Atari Games, 1984 — Mark Cerny, Bob Flanagan, Brad Fuller, Hal Canon, Sam Comstock), the 1986 Amiga port (Larry Reed, Will Harvey & Electronic Arts) & _Hamsterball_ (Raptisoft, 2004)
 - **Temporary prototype meshes**: a few actor/mechanism models on the legacy paths originate from [_Rolling Madness 3D_](https://www.lucaelia.com/games.php) (2005) by **Luca Elia** (non-commercial research use, scheduled for replacement by 100% original procedural/glTF models in Phase 4).
+
+Préparation du prochain parcours : `python3 scripts/prepare-hamsterball-music.py --song level6` extrait uniquement la musique locale d'**Up Race**. Ce parcours
+reste en cours de portage et ne figure pas encore dans la campagne.

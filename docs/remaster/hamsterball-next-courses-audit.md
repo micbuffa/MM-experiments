@@ -41,3 +41,13 @@ Les adresses ci-dessous désignent ce binaire ; aucun binaire/dump publié ici.
 - Étape suivante : oracle numérique des ascenseurs, tests du cycle complet et
   du transport des passagers, puis rendu/collision des cylindres et aspirateurs.
   Garder les cinq courses publiées stables pendant ce travail.
+
+### Première préparation Up Race réalisée
+
+Le script accepte désormais `--song level6`. Exécution locale :
+`python3 scripts/prepare-hamsterball-music.py --song level6`.
+Jukebox.xml confirme8B pour l'intro et la boucle ; WAV stéréo44100Hz,
+50,015625s, boucle0→50,015625. Métadonnées et nombre d'échantillons vérifiés,
+SHA256 des dix fichiers WAV/JSON des cinq autres pistes inchangés.
+Les deux fichiers générés restent dans Hamsterball/Music, ignorés par Git ;
+aucune nouvelle musique ajoutée au paquet publié ni entrée de menu incomplète.

@@ -115,6 +115,8 @@ test('published two-player race starts both views and keeps playing after resize
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto('./');
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -122,7 +124,7 @@ test('published two-player race starts both views and keeps playing after resize
     .getByRole('button', { name: '2P', exact: true })
     .click();
   await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
-  await expect(page.locator('#hud-status')).toHaveText('MEET CHACHA', {
+  await expect(page.locator('#hud-status')).toHaveText('CHACHA & DÉDÉ', {
     timeout: 15000,
   });
   await page.keyboard.press('Space');

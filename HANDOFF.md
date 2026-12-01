@@ -27,7 +27,12 @@
   `/tmp/chachaball-publish-dev-browser.log`, `/tmp/chachaball-publish-browser.log`.
   Le premier test arène cliquait avant l'initialisation ; attente des4lignes du
   menu ajoutée. Pas de modification de la règle de déblocage pour la publication.
-  Commits et résultat de publication à consigner après observation du site.
+  Premier commit2929168, déploiementb361365 : quatre parcours validés sur le
+  site public. Le test arène a détecté ScoreBall demandé sous assets/chachaball/
+  à cause de la résolution CSS d'une URL relative. Correction : URL absolue
+  construite contre document.baseURI ; le test vérifie maintenant le type image
+  de la réponse, pour refuser le fallback HTML du serveur Vite. Résultat final
+  de la publication corrigée à consigner après vérification publique.
 
 ## Régressions bloquantes GOAL/tuyau et ombre des socles — 30 novembre, captures23:44–23:47
 

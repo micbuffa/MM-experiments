@@ -243,7 +243,7 @@ async function bootRemaster() {
   if (HAMSTERBALL_AVAILABLE)
     document.documentElement.style.setProperty(
       '--hb-score-ball',
-      `url("${HAMSTERBALL_ASSET_BASE}Textures/ScoreBall.png")`,
+      `url("${new URL(`${HAMSTERBALL_ASSET_BASE}Textures/ScoreBall.png`, document.baseURI).href}")`,
     );
   const hbCourseList = document.querySelector<HTMLElement>(
     '#hamsterball-course-list',

@@ -14,7 +14,12 @@ for (const course of [
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('request', (r) => requests.push(r.url()));
     page.on('response', (r) => {
-      if (r.url().includes('/chachaball/') && r.status() >= 400)
+      if (
+        r.url().includes('/chachaball/') &&
+        (r.status() >= 400 ||
+          (/\.(png|jpg|bmp)$/i.test(r.url()) &&
+            !r.headers()['content-type']?.startsWith('image/')))
+      )
         failures.push(`${r.status()} ${r.url()}`);
     });
     await page.addInitScript(() => {
@@ -79,7 +84,12 @@ test('published Dizzy Arena opens in two-player mode after an existing unlock', 
   );
   const failures: string[] = [];
   page.on('response', (r) => {
-    if (r.url().includes('/chachaball/') && r.status() >= 400)
+    if (
+      r.url().includes('/chachaball/') &&
+      (r.status() >= 400 ||
+        (/\.(png|jpg|bmp)$/i.test(r.url()) &&
+          !r.headers()['content-type']?.startsWith('image/')))
+    )
       failures.push(r.url());
   });
   await page.goto('./');
@@ -90,5 +100,10 @@ test('published Dizzy Arena opens in two-player mode after an existing unlock', 
   await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
   await page.keyboard.press('Space');
   await page.waitForLoadState('networkidle');
+  const scoreBackground = await page
+    .locator('#hud-score')
+    .evaluate((e) => getComputedStyle(e.parentElement!).backgroundImage);
+  expect(scoreBackground).toContain('/chachaball/Textures/ScoreBall.png');
+  expect(scoreBackground).not.toContain('/assets/chachaball/');
   expect(failures).toEqual([]);
 });

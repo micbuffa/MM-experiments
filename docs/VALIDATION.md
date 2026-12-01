@@ -2986,3 +2986,9 @@ cliquait avant la fin d'initialisation du menu ; le test attend désormais les
 quatre lignes. Commande reproductible :
 `PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.config.ts`.
 La variable CHACHABALL_TEST_URL permet ensuite les mêmes tests sur GitHub Pages.
+
+La première vérification GitHub Pages a validé les4parcours mais détecté une
+URL ScoreBall.png relative à la feuille CSS (`assets/chachaball/...`). Le serveur
+Vite local répondait HTML200, ce qui masquait l'erreur. Correction avec newURL
+contre document.baseURI ; les tests publiés vérifient désormais aussi le type MIME
+image et le chemin calculé du fond HUD. `npm run check` revalidé après correction.

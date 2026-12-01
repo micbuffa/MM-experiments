@@ -1316,3 +1316,14 @@ de la bille et audio sont désormais raccordés à la simulation. Tower est acce
 localement comme aperçu, séparé de la campagne ; la version publiée reste inchangée.
 L'outil audio local accepte --song pour préparer Tower (level5, ordre0x2F) sans
 réécrire les quatre pistes existantes. L'audit décrit les références et limites.
+
+### Caméras ChaChaBall multijoueur
+
+`createHamsterballCameras` possède le suivi, l'introduction et le verrou Chomper
+par joueur. Deux FreeCamera appartenant à la scène partagent ses ressources ;
+`scene.activeCameras` dessine deux Viewport de largeur0,5 en course2P, un seul
+plein écran en1P et en arène. Aucun second moteur, boucle ou pas physique.
+Le rapport d'aspect est celui de chaque viewport. Le modèle Marble Madness
+à scrolling commun reste distinct ; aucune règle de mort par sortie d'écran
+n'est ajoutée à ChaChaBall. Les états de suivi ne sont jamais partagés entre
+les deux caméras et sont libérés avec la scène.

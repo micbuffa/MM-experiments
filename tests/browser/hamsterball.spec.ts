@@ -4549,3 +4549,182 @@ for (const player of [0, 1] as const)
     expect(end.resetScale).toBe(1);
     expect(errors).toEqual([]);
   });
+
+test('ChaChaBall races render independent vertical views, survive separation and restore solo after resize', async ({
+  page,
+}) => {
+  const available = await page.request.get(
+    '/__local-roms/hamsterball/Levels/Level1.MESHWORLD',
+  );
+  test.skip(!available.ok(), 'Requires local original assets');
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.route('**/split-race-test', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas style="width:100vw;height:100vh"></canvas>',
+    }),
+  );
+  await page.goto('/split-race-test');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { getHamsterballCourse } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const world = parseMeshWorld(
+      new Uint8Array(
+        await (
+          await fetch('/__local-roms/hamsterball/Levels/Level1.MESHWORLD')
+        ).arrayBuffer(),
+      ),
+    );
+    const engine = new Engine(document.querySelector('canvas')!, true);
+    const view = createHamsterballScene(
+      engine,
+      world,
+      '/__local-roms/hamsterball/Textures/',
+    );
+    const physics = await createHamsterballPhysics(view.scene, world, true);
+    const sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(1)!,
+      {
+        ...physics,
+        readMarble(index) {
+          const state = physics.readMarble(0);
+          return {
+            ...state,
+            position: {
+              ...state.position,
+              x: state.position.x + (index === 1 ? 200 : 0),
+            },
+            grounded: true,
+            hasContact: true,
+            velocity: { x: 0, y: 0, z: 0 },
+            impactSpeed: 0,
+          };
+        },
+      },
+      true,
+      [0, 0],
+      () => 0.5,
+    );
+    view.sync(sim.snapshot, 0);
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    const p = sim.snapshot.players[0]!.position;
+    physics.setMarbleKinematic(0, true);
+    physics.setMarbleKinematic(1, true);
+    physics.setMarblePosition(1, { x: p.x + 200, y: p.y, z: p.z });
+    for (let n = 0; n < 600; n++) view.sync(sim.step(0.011, []), 0.011);
+    await view.scene.whenReadyAsync();
+    view.scene.render();
+    const cams = view.scene.activeCameras!;
+    (cams[1]! as FreeCamera).setTarget(
+      cams[1]!.position.add(cams[1]!.position.clone().set(10, 0, 0)),
+    );
+    const firstForward = cams[0]!.position.clone(),
+      secondForward = firstForward.clone();
+    view.getCameraForwardToRef(firstForward, 1);
+    view.getCameraForwardToRef(secondForward, 2);
+    const separated = {
+      controls: [firstForward.asArray(), secondForward.asArray()],
+      count: cams.length,
+      widths: cams.map((c) => c.viewport.width),
+      xs: cams.map((c) => c.position.x),
+      alive: sim.snapshot.players.map((p) => p.life),
+      catchUp: sim.snapshot.players.map((p) => p.catchUpTimer),
+    };
+    Object.assign(window, {
+      splitRaceTest: {
+        solo() {
+          view.sync(
+            {
+              ...sim.snapshot,
+              players: [sim.snapshot.players[0]!],
+              twoPlayers: false,
+            },
+            1,
+          );
+          engine.resize();
+          view.scene.render();
+          return {
+            width: view.scene.activeCameras![0]!.viewport.width,
+            count: view.scene.activeCameras!.length,
+          };
+        },
+        resize() {
+          engine.resize();
+          view.scene.render();
+          return cams.map((c) => engine.getAspectRatio(c));
+        },
+        dispose() {
+          physics.dispose();
+          view.dispose();
+          engine.dispose();
+        },
+      },
+    });
+    view.sync(
+      {
+        ...sim.snapshot,
+        players: sim.snapshot.players.map((player, index) => ({
+          ...player,
+          position: {
+            ...world.spawn2P[index]!,
+            y: world.spawn2P[index]!.y + 0.35,
+          },
+        })),
+      },
+      1,
+    );
+    view.scene.render();
+    return separated;
+  });
+  expect(result.controls[1]![0]).toBeCloseTo(1);
+  expect(result.controls[1]![2]).toBeCloseTo(0);
+  expect(result.controls[0]).not.toEqual(result.controls[1]);
+  expect(result.count).toBe(2);
+  expect(result.widths).toEqual([0.5, 0.5]);
+  expect(result.xs[1]! - result.xs[0]!).toBeCloseTo(200, 1);
+  expect(result.alive).toEqual(['active', 'active']);
+  expect(result.catchUp).toEqual([0, 0]);
+  await page.screenshot({ path: '/tmp/chachaball-split-screen.png' });
+  await page.setViewportSize({ width: 800, height: 900 });
+  const ratios = await page.evaluate(() =>
+    (
+      window as unknown as { splitRaceTest: { resize(): number[] } }
+    ).splitRaceTest.resize(),
+  );
+  expect(ratios[0]).toBeCloseTo(400 / 900, 1);
+  expect(ratios[1]).toBeCloseTo(ratios[0]!, 5);
+  expect(
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          splitRaceTest: { solo(): { width: number; count: number } };
+        }
+      ).splitRaceTest.solo(),
+    ),
+  ).toEqual({ width: 1, count: 1 });
+  await page.evaluate(() =>
+    (
+      window as unknown as { splitRaceTest: { dispose(): void } }
+    ).splitRaceTest.dispose(),
+  );
+  expect(errors).toEqual([]);
+});

@@ -1,5 +1,29 @@
 # Handoff
 
+## Split screen ChaChaBall — 1er décembre 2026
+
+- Demande Michel : deux colonnes indépendantes en course2P, aucune mort liée
+  à la sortie du cadrage commun ; deux modèles proposés dans la spec éditeur.
+- Module createHamsterballCameras extrait du rendu : deux FreeCamera, état
+  d’introduction/lissage/Chomper séparé, Viewport demi-largeur, retour plein
+  écran en1P. Arènes à cadrage commun conservées. Simulation unique inchangée.
+- LEVEL_EDITOR.md définit sharedScrolling et splitScreenVertical, exigences
+  export/import/Play Test. README et architecture actualisés.
+- Publication précédente terminée : source a011ea8, gh-pages9aee27f, Pages built ;
+  les six tests Chrome du site public passent (/tmp/tower-release-live.log).
+- Préparatifs Tower Arena/Up Race documentés dans
+  docs/remaster/hamsterball-next-courses-audit.md ; pas encore jouables.
+- Vérification split : trois tests NullEngine ; Chrome séparation200unités
+  pendant6,6s sans décès/rattrapage, resize portrait, retour1P et capture inspectée.
+  Campagne1P/2P et Chomper30/60/120Hz vérifiés. Suite Chrome complète112/112 réussie sur sources figées
+  (/tmp/split-browser-clean.log). npm run check :982tests/152fichiers, couverture
+  95,18/91,20/96,73/95,73%. Build contributeur299assets/45,7MiB réussi.
+  Projection des commandes selon la caméra de chaque joueur vérifiée.
+- Première suite globale111/112 : campagne1P interrompue par rechargement
+  pendant les éditions Vite ; relance complète sans édition112/112.
+- Préserver les quatre VGM non suivis. Prochaine implémentation : mécanismes
+  Tower Arena puis oracle ascenseurs Up Race selon l’audit.
+
 ## Publication Tower demandée, suites Tower Arena et Up Race — 1er décembre 2026
 
 - Michel demande README/HANDOFF, commit, push et déploiement de la version

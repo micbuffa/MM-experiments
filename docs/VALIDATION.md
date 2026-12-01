@@ -3304,3 +3304,26 @@ et build statique5/5 revalidés après correction HUD. Build standard3/3.
 URL : https://micbuffa.github.io/MM-experiments/remaster/ . Ces essais vérifient
 le démarrage et le chargement des niveaux ; ils ne sont pas quatre parties
 humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
+
+## ChaChaBall : deux vues verticales — 1er décembre 2026
+
+- Implémenté : deux caméras de course indépendantes, une seule simulation,
+  retour 1P plein écran, arènes à caméra commune préservées. L'état Chomper et
+  le lissage sont propres à chaque joueur. Marble Madness reste inchangé.
+- Automatique : trois tests NullEngine sur séparation, retour solo/disposal,
+  caméra d'arène et Chomper d'un seul joueur. Chrome ChaChaBall47/47, comprenant
+  campagne1P/2P, séparation200unités pendant6,6s sans rattrapage/décès, resize
+  portrait et retour solo. /tmp/split-browser-all.log.
+- Visuel : capture /tmp/chachaball-split-screen.png inspectée, deux cadrages
+  distincts sur les départs du parcours. Test synthétique de séparation utilise
+  positions contrôlées pour isoler la règle de visibilité des chutes réelles.
+  La jouabilité à deux dispositifs reste à apprécier par Michel.
+- Version Tower précédente publiée : sourcea011ea8, Pages9aee27f/built ; les six
+  scénarios Chrome sur le site public passent. /tmp/tower-release-live.log.
+
+- Validation finale sur sources figées : `npm run check` réussi,982tests dans
+  152fichiers ; couverture95,18/91,20/96,73/95,73%. Chrome complet112/112
+  (/tmp/split-browser-clean.log), commandes projetées selon chaque caméra.
+  Un premier passage111/112 a été interrompu pendant la campagne1P par un
+  rechargement au cours des éditions ; la relance complète passe sans édition.
+  Build contributeur :299assets/45,7MiB (/tmp/split-package.log).

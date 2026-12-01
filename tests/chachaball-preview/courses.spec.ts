@@ -108,3 +108,29 @@ test('published Dizzy Arena opens in two-player mode after an existing unlock', 
   expect(scoreBackground).not.toContain('/assets/chachaball/');
   expect(failures).toEqual([]);
 });
+
+test('published two-player race starts both views and keeps playing after resize', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto('./');
+  await page.locator('#btn-hamsterball-menu').click();
+  await page
+    .locator('.hb-course-row')
+    .filter({ hasText: 'Beginner Race' })
+    .getByRole('button', { name: '2P', exact: true })
+    .click();
+  await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
+  await expect(page.locator('#hud-status')).toHaveText('MEET CHACHA', {
+    timeout: 15000,
+  });
+  await page.keyboard.press('Space');
+  await expect(page.locator('#hud-status')).toHaveText('PLAYING');
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({ path: '/tmp/chachaball-published-split-screen.png' });
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(page.locator('#hud-status')).toHaveText('PLAYING');
+  await expect(page.locator('#hud-p2-block')).toBeVisible();
+  expect(errors).toEqual([]);
+});

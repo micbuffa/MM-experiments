@@ -144,13 +144,19 @@ partie basse de la bille ; à l'arrêt, leur durée n'est pas limitée. Les trac
 au sol utilisent le modèle natif et durent environ 2,75 à 4,37 secondes.
 Détails dans [l'analyse native](docs/remaster/hamsterball-native-mechanisms.md).
 
+Les courses ChaChaBall à deux joueurs utilisent maintenant un écran divisé
+verticalement : J1 à gauche, J2 à droite, avec suivi indépendant et sans mort
+liée au scrolling de l'autre joueur. Le mode 1P reste plein écran ; les arènes
+conservent leur caméra commune. Le futur éditeur décrit les deux modèles dans
+[LEVEL_EDITOR.md](LEVEL_EDITOR.md).
+
 Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
 l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.
 **Space** permet de le sauter. Les surfaces de chute interdites locales provoquent
 maintenant la casse et le retour au point sûr, au lieu d'attendre uniquement le
 plancher global du niveau. Le délai/les fragments restent une adaptation visuelle.
 
-Les quatre parcours locaux (Beginner, Cascade, Intermediate et Dizzy Race) utilisent les modèles et textures de l’installation
+Les cinq parcours locaux (Beginner, Cascade, Intermediate, Dizzy et Tower Race) utilisent les modèles et textures de l’installation
 `Hamsterball/`, ainsi que ses effets `.ogg`. Pour préparer leurs vraies musiques
 à partir du `Music.mo3` local : installer libopenmpt (`brew install libopenmpt`),
 puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent locaux dans le build standard ; la variante explicite

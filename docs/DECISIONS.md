@@ -1461,3 +1461,14 @@ l'ordre NoIntro81 de Cascade, plutôt que son restart tracker7F.
 Pour la roue, conserver le collider détaillé mais déplacer sa pose sans synthèse
 de vitesse Havok : le contact natif applique déjà le transport. Le pont, lui,
 reste entièrement sur support analytique ; les deux solutions sont distinctes.
+
+## 2026-12-01 — Courses ChaChaBall à deux vues indépendantes
+
+Demande Michel et capture Hamsterball : colonnes J1/J2, aucun décès dû au
+scrolling de l'autre. Utilisation des API installées BabylonJS9.33.2,
+`Scene.activeCameras`, `Camera.viewport`/`Viewport` et
+`AbstractEngine.getAspectRatio(camera)`, vérifiées dans les sources/types locaux
+puis dans Chrome. Deux caméras partagent scène, ressources et simulation ;
+pas de moteur ni boucle supplémentaire. Arènes à cadrage commun et modèle
+Marble Madness conservés. Le futur format décrit ce choix dans
+`rules.multiplayerMode` ; aucun chargeur d'éditeur n'est annoncé implémenté.

@@ -48,6 +48,7 @@ L'objectif est double :
     "playerArchetype": "chachaball",
     "ruleset": "hamsterball",
     "cameraPreset": "chachaball",
+    "multiplayerMode": "splitScreenVertical",
     "audioTheme": "original-composition",
     "sfxPack": "procedural-free"
   },
@@ -334,5 +335,32 @@ pivot, attente50pas de11ms, attaque d'angle jusqu'à−45°, maintien puis retou
 Le modèle pur est isolé dans hamsterballTowerCatapult ; le transport de la bille,
 l'impulsion et les sons restent à raccorder. L'éditeur devra distinguer le preset
 natif vérifié des réglages libres ; ne pas remplacer ce comportement par une
-collision qui éjecte la bille. Tower, ses trappes, masses, moulin et tourelles
-restent des éléments prévus, pas encore jouables dans le catalogue actuel.
+collision qui éjecte la bille. Tower, ses trappes, masses, moulin et tourelles sont désormais jouables dans
+la campagne ChaChaBall ; leurs équivalents exportables restent à créer dans
+le futur éditeur.
+
+## Deux modèles de jeu à deux joueurs
+
+Le jeu original et l'éditeur doivent proposer un choix explicite
+`rules.multiplayerMode`, indépendant du décor et de l'apparence de la bille :
+
+- `sharedScrolling` : écran commun façon Marble Madness, cadrage et scrolling
+  partagés ; les règles de retard/sortie de l'écran commun appartiennent à ce
+  modèle. Le mode arcade conserve intégralement les règles du cœur émulé.
+- `splitScreenVertical` : écran divisé en deux colonnes égales, J1 à gauche,
+  J2 à droite, avec deux caméras indépendantes façon Hamsterball/ChaChaBall.
+  Aucun décès, pénalité ou rattrapage forcé ne résulte de la distance entre les
+  joueurs ou d'une sortie du cadrage de l'autre. Chutes, pièges, temps et GOAL
+  restent soumis aux règles du parcours, séparément par joueur.
+
+L'inspecteur affiche ce choix dans les règles multijoueur, avec aperçu 2P dans
+le Play Test. Les courses ChaChaBall utilisent `splitScreenVertical` ; le mode
+1P conserve une seule vue plein écran. Les arènes à caméra fixe commune sont
+un contexte distinct des courses et conservent leur présentation dédiée.
+Chaque vue adapte son rapport largeur/hauteur au redimensionnement, sans
+modifier le gain des commandes. Une seule simulation fait avancer les deux
+joueurs : dessiner deux caméras ne double jamais les mises à jour physiques.
+Export/import doit préserver ce choix ; rejeter une valeur inconnue et définir
+explicitement le défaut des documents anciens selon leur famille de règles.
+La validation comprend séparation des joueurs, chute/respawn d'un seul joueur,
+arrivée de chacun, redimensionnement et retour 2P→1P, sans fuite de caméra.

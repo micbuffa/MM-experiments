@@ -918,8 +918,9 @@ async function bootRemaster() {
   function projectScreenToWorld(
     sx: number,
     sy: number,
+    player: 1 | 2,
   ): { x: number; z: number } {
-    view.getCameraForwardToRef(camForward);
+    view.getCameraForwardToRef(camForward, player);
     let fx = camForward.x;
     let fz = camForward.z;
     const len = Math.hypot(fx, fz);
@@ -961,6 +962,7 @@ async function bootRemaster() {
   function sampleForControl(
     mode: RemasterControlMode,
     allowKeyboardFallback: boolean,
+    player: 1 | 2 = 1,
   ): PlayerInput {
     let sx = 0;
     let sy = 0;
@@ -996,7 +998,7 @@ async function bootRemaster() {
       boost = pad.boost;
     }
 
-    const world = projectScreenToWorld(sx, sy);
+    const world = projectScreenToWorld(sx, sy, player);
     return { x: world.x, z: world.z, boost, agility: agilityFactor };
   }
 
@@ -1007,7 +1009,7 @@ async function bootRemaster() {
     // In 2P mode each player strictly reads only their own assigned device.
     return [
       sampleForControl(controls.p1, false),
-      sampleForControl(controls.p2, false),
+      sampleForControl(controls.p2, false, 2),
     ];
   }
 

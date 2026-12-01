@@ -1,3 +1,7 @@
+import {
+  HAMSTERBALL_ASSET_BASE,
+  HAMSTERBALL_AVAILABLE,
+} from './hamsterball/hamsterballAssetPaths';
 import { themeArenaModel } from './hamsterball/hamsterballArena';
 import {
   loadHamsterballProgress,
@@ -236,6 +240,11 @@ async function bootRemaster() {
     '#btn-hamsterball-close',
   );
   const hbModal = document.querySelector<HTMLElement>('#hamsterball-modal');
+  if (HAMSTERBALL_AVAILABLE)
+    document.documentElement.style.setProperty(
+      '--hb-score-ball',
+      `url("${HAMSTERBALL_ASSET_BASE}Textures/ScoreBall.png")`,
+    );
   const hbCourseList = document.querySelector<HTMLElement>(
     '#hamsterball-course-list',
   );
@@ -599,8 +608,8 @@ async function bootRemaster() {
       }
       multiplayer = true;
     }
-    if (!import.meta.env.DEV) {
-      statusEl.textContent = 'CHACHABALL LOCAL ONLY';
+    if (!HAMSTERBALL_AVAILABLE) {
+      statusEl.textContent = 'CHACHABALL UNAVAILABLE';
       return;
     }
     levelLoading = true;
@@ -620,7 +629,7 @@ async function bootRemaster() {
       statusEl.textContent = `LOADING CHACHABALL ${hbIndex}…`;
 
       const res = await fetch(
-        `/__local-roms/hamsterball/Levels/${meta.meshWorldFile}`,
+        `${HAMSTERBALL_ASSET_BASE}Levels/${meta.meshWorldFile}`,
       );
       if (!res.ok) {
         throw new Error(`Unable to load ${meta.meshWorldFile} (${res.status})`);
@@ -635,7 +644,7 @@ async function bootRemaster() {
         const marker = world.markers.find((m) => m.name === 'STANDS');
         if (marker) {
           const response = await fetch(
-            '/__local-roms/hamsterball/Levels/Arena-Stands.MESHWORLD',
+            `${HAMSTERBALL_ASSET_BASE}Levels/Arena-Stands.MESHWORLD`,
           );
           if (!response.ok)
             throw new Error('Unable to load Arena-Stands.MESHWORLD');
@@ -654,7 +663,7 @@ async function bootRemaster() {
       }
       if (meta.kind === 'arena') {
         const response = await fetch(
-          '/__local-roms/hamsterball/Levels/Arena-SpawnPlatform.MESHWORLD',
+          `${HAMSTERBALL_ASSET_BASE}Levels/Arena-SpawnPlatform.MESHWORLD`,
         );
         if (!response.ok)
           throw new Error('Unable to load Arena-SpawnPlatform.MESHWORLD');
@@ -668,7 +677,7 @@ async function bootRemaster() {
       }
       if (world.badBalls.length > 0) {
         const response = await fetch(
-          '/__local-roms/hamsterball/Meshes/8Ball.MESH',
+          `${HAMSTERBALL_ASSET_BASE}Meshes/8Ball.MESH`,
         );
         if (!response.ok) throw new Error('Unable to load 8Ball.MESH');
         world = {
@@ -680,7 +689,7 @@ async function bootRemaster() {
       }
       if (world.mousetraps.length > 0) {
         const trapRes = await fetch(
-          '/__local-roms/hamsterball/Levels/MouseTrap.MESHWORLD',
+          `${HAMSTERBALL_ASSET_BASE}Levels/MouseTrap.MESHWORLD`,
         );
         if (!trapRes.ok) throw new Error('Unable to load MouseTrap.MESHWORLD');
         world = {
@@ -694,7 +703,7 @@ async function bootRemaster() {
         world.markers.some((m) => m.name.toUpperCase().startsWith('GLUEBIE'))
       ) {
         const response = await fetch(
-          '/__local-roms/hamsterball/Levels/Level3-Gluebie.MESHWORLD',
+          `${HAMSTERBALL_ASSET_BASE}Levels/Level3-Gluebie.MESHWORLD`,
         );
         if (!response.ok)
           throw new Error('Unable to load Level3-Gluebie.MESHWORLD');
@@ -707,7 +716,7 @@ async function bootRemaster() {
       }
       if (world.markers.some((m) => m.name.toUpperCase() === 'SIGN-TARPIT')) {
         const response = await fetch(
-          '/__local-roms/hamsterball/Levels/PopupSign.MESHWORLD',
+          `${HAMSTERBALL_ASSET_BASE}Levels/PopupSign.MESHWORLD`,
         );
         if (!response.ok) throw new Error('Unable to load PopupSign.MESHWORLD');
         world = {
@@ -721,7 +730,7 @@ async function bootRemaster() {
         const [bubble, coating] = await Promise.all(
           ['TarBubble', 'Sphere+Tar'].map(async (name) => {
             const response = await fetch(
-              `/__local-roms/hamsterball/Meshes/${name}.MESH`,
+              `${HAMSTERBALL_ASSET_BASE}Meshes/${name}.MESH`,
             );
             if (!response.ok) throw new Error(`Unable to load ${name}.MESH`);
             return parseNativeMesh(
@@ -738,7 +747,7 @@ async function bootRemaster() {
         );
         if (!markers.length) continue;
         const response = await fetch(
-          `/__local-roms/hamsterball/Levels/${ref.meshWorldFile}`,
+          `${HAMSTERBALL_ASSET_BASE}Levels/${ref.meshWorldFile}`,
         );
         if (!response.ok)
           throw new Error(`Unable to load ${ref.meshWorldFile}`);
@@ -789,7 +798,7 @@ async function bootRemaster() {
       view = createHamsterballScene(
         engine,
         world,
-        '/__local-roms/hamsterball/Textures/',
+        `${HAMSTERBALL_ASSET_BASE}Textures/`,
         movingProps,
       );
       view.camera.select(cameraPreset);
@@ -993,7 +1002,7 @@ async function bootRemaster() {
       btn.hidden = !(isTouchDevice && screenMode === 'playing');
     }
     if (hbAttractMenu) {
-      hbAttractMenu.hidden = screenMode !== 'attract' || !import.meta.env.DEV;
+      hbAttractMenu.hidden = screenMode !== 'attract' || !HAMSTERBALL_AVAILABLE;
       if (screenMode !== 'attract') setHbModalOpen(false);
     }
     if (mobileInitialsBar) {

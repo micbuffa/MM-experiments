@@ -1,3 +1,4 @@
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type * as CameraModule from '../../src/remaster/hamsterball/hamsterballCamera.ts';
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -2484,4 +2485,311 @@ test('Hamsterball flags cast visible animated shadows and GOAL visibly changes t
   expect(result.neutral).toBe(true);
   expect(result.goalPixels).toBeGreaterThan(100);
   expect(result.fadedPixels).toBeGreaterThan(1000);
+});
+
+test('native goals support the marble and every authored GOAL image changes color on arrival', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level1.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Hamsterball assets',
+  );
+  await page.route('**/hamsterball-goals-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="960" height="720"></canvas>',
+    }),
+  );
+  await page.goto('/hamsterball-goals-regression');
+  const results = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { getHamsterballCourse } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const results = [];
+    for (const [name, id] of [
+      ['Level1', 1],
+      ['LevelCascade', 4],
+      ['Level2', 2],
+      ['Level3', 3],
+    ] as const) {
+      const source = parseMeshWorld(
+        new Uint8Array(
+          await (
+            await fetch(
+              '/__local-roms/hamsterball/Levels/' + name + '.MESHWORLD',
+            )
+          ).arrayBuffer(),
+        ),
+      );
+      const g = source.goalBounds!;
+      const spawn = {
+        x: (g.minX + g.maxX) / 2,
+        y: g.maxY + 2,
+        z: (g.minZ + g.maxZ) / 2,
+      };
+      const world = { ...source, spawn1P: spawn };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+      );
+      const phys = await createHamsterballPhysics(view.scene, world, false);
+      phys.teleportMarble(0, spawn);
+      phys.setMarbleKinematic!(0, false);
+      for (let n = 0; n < 180; n++) phys.step(1 / 60);
+      const landed = phys.readMarble(0);
+      const sim = createHamsterballSimulation(
+        world,
+        getHamsterballCourse(id)!,
+        phys,
+        false,
+      );
+      sim.skipOpening();
+      for (let n = 0; n < 180 && sim.snapshot.phase !== 'finished'; n++)
+        sim.step(1 / 60, []);
+      view.sync(sim.snapshot, 0.016);
+      await view.scene.whenReadyAsync();
+      view.scene.render();
+      const materials = view.scene.materials.filter((m) =>
+        /\/goal(?:-round)?\.png$/i.test(
+          (m as StandardMaterial).diffuseTexture?.name ?? '',
+        ),
+      ) as StandardMaterial[];
+      const green =
+        materials.length > 0 &&
+        materials.every((m) => m.diffuseColor.g > m.diffuseColor.r);
+      results.push({
+        name,
+        minY: g.minY,
+        y: landed.position.y,
+        grounded: landed.grounded,
+        goal: sim.snapshot.goalOwner,
+        green,
+      });
+      phys.dispose();
+      view.dispose();
+      engine.dispose();
+    }
+    return results;
+  });
+  for (const r of results) {
+    expect(r.y, JSON.stringify(r)).toBeGreaterThan(r.minY - 0.2);
+    expect(r.grounded, JSON.stringify(r)).toBe(true);
+    expect(r.goal, JSON.stringify(r)).toBe(1);
+    expect(r.green, JSON.stringify(r)).toBe(true);
+  }
+});
+
+test('the first Intermediate pipe carries a marble from its real inlet through the bent outlet', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level2.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Hamsterball assets',
+  );
+  await page.route('**/hamsterball-pipe-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="960" height="720"></canvas>',
+    }),
+  );
+  await page.goto('/hamsterball-pipe-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const world = parseMeshWorld(
+      new Uint8Array(
+        await (
+          await fetch('/__local-roms/hamsterball/Levels/Level2.MESHWORLD')
+        ).arrayBuffer(),
+      ),
+    );
+    const engine = new Engine(document.querySelector('canvas')!, true);
+    const view = createHamsterballScene(
+      engine,
+      world,
+      '/__local-roms/hamsterball/Textures/',
+    );
+    const phys = await createHamsterballPhysics(view.scene, world, false);
+    const results = [];
+    for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
+      phys.teleportMarble(0, { x: 32.960281, y: -9.029016, z: -58.047308 });
+      phys.setMarbleKinematic!(0, false);
+      let inside = false,
+        exited = false;
+      for (let n = 0; n < Math.ceil(8 / dt); n++) {
+        phys.step(dt);
+        const p = phys.readMarble(0).position;
+        inside ||= p.z < -62 && p.y < -10;
+        exited ||= p.x > 35 && p.z < -70;
+      }
+      results.push({
+        dt,
+        inside,
+        exited,
+        position: phys.readMarble(0).position,
+      });
+    }
+    phys.dispose();
+    view.dispose();
+    engine.dispose();
+    return results;
+  });
+  for (const r of result) {
+    expect(r.inside, JSON.stringify(r)).toBe(true);
+    expect(r.exited, JSON.stringify(r)).toBe(true);
+  }
+});
+
+test('the short native Cascade flag base casts a visible contact shadow', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/LevelCascade.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Hamsterball assets',
+  );
+  await page.route('**/hamsterball-base-shadow-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="1100" height="850"></canvas>',
+    }),
+  );
+  await page.goto('/hamsterball-base-shadow-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { getHamsterballCourse } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const source = parseMeshWorld(
+      new Uint8Array(
+        await (
+          await fetch('/__local-roms/hamsterball/Levels/LevelCascade.MESHWORLD')
+        ).arrayBuffer(),
+      ),
+    );
+    const world = { ...source, spawn1P: { x: 20, y: 3, z: 2 } };
+    const engine = new Engine(document.querySelector('canvas')!, true);
+    const view = createHamsterballScene(
+      engine,
+      world,
+      '/__local-roms/hamsterball/Textures/',
+    );
+    const phys = await createHamsterballPhysics(view.scene, world, false);
+    const sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(4)!,
+      phys,
+      false,
+    );
+    sim.skipOpening();
+    view.sync(sim.snapshot, 0.1);
+    await view.scene.whenReadyAsync();
+    const cam = view.scene.activeCamera! as FreeCamera;
+    cam.position.set(30, 11, -10);
+    cam.setTarget(cam.position.clone().set(20, 3, 2));
+    const f = world.flags[0]!.position,
+      baseIndices: number[] = [];
+    for (const batch of world.batches)
+      if (!batch.noCollide)
+        for (let t = 0; t < batch.indices.length; t += 3) {
+          const ids = batch.indices.slice(t, t + 3);
+          if (
+            ids.every(
+              (i) =>
+                Math.abs(world.positions[i * 3]! - f.x) < 0.75 &&
+                Math.abs(world.positions[i * 3 + 1]! - f.y) < 0.8 &&
+                Math.abs(world.positions[i * 3 + 2]! - f.z) < 0.75,
+            )
+          )
+            baseIndices.push(...ids);
+        }
+    // Isolate only the authored base's shadow without changing its visible surface.
+    const prototype = view.scene.meshes.find((m) =>
+      m.name.startsWith('hb-mesh-'),
+    )! as Mesh;
+    const clone = prototype.clone('native-base-shadow-isolated')!;
+    clone.makeGeometryUnique();
+    clone.setIndices(baseIndices);
+    clone.layerMask = 0;
+    const map = view.scene
+      .getLightByName('hb-sun')!
+      .getShadowGenerator()!
+      .getShadowMap()!;
+    const capture = async () => {
+      for (let i = 0; i < 5; i++) {
+        view.scene.render();
+        await view.scene.whenReadyAsync();
+      }
+      return new Uint8Array((await engine.readPixels(0, 0, 1100, 850))!.buffer);
+    };
+    map.renderList = [];
+    const off = await capture();
+    map.renderList = [clone];
+    const on = await capture();
+    let count = 0;
+    for (let i = 0; i < off.length; i += 4)
+      if (
+        off[i]! + off[i + 1]! + off[i + 2]! - on[i]! - on[i + 1]! - on[i + 2]! >
+        20
+      )
+        count++;
+    phys.dispose();
+    view.dispose();
+    engine.dispose();
+    return { triangles: baseIndices.length / 3, count };
+  });
+  expect(result.triangles).toBeGreaterThan(0);
+  expect(result.count).toBeGreaterThan(40);
 });

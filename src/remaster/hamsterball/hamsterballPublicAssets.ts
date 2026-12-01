@@ -1,0 +1,55 @@
+/** Explicit files for the contributor build; no executable, archive or save data. */
+export const HAMSTERBALL_PUBLIC_LEVELS = [
+  'Level1',
+  'LevelCascade',
+  'Level2',
+  'Level3',
+  'Level2-Bridge',
+  'Level3-Tipper',
+  'Level3-WaterWheel',
+  'Level3-Swirl',
+  'Secret',
+  'Secret-Unlock',
+  'Arena-Dizzy',
+  'Arena-Stands',
+  'Arena-SpawnPlatform',
+  'MouseTrap',
+  'Level3-Gluebie',
+  'PopupSign',
+] as const;
+export const HAMSTERBALL_PUBLIC_MESHES = [
+  '8Ball',
+  'TarBubble',
+  'Sphere+Tar',
+] as const;
+export const HAMSTERBALL_SOUND_FILES = [
+  'DropIn',
+  'Popout',
+  'Bumper',
+  'PipeBump1',
+  'PipeBump2',
+  'PipeBump3',
+  'Collide',
+  'Zoopdown',
+  'BallBreak',
+  'BallBreakSmall',
+  'tweet',
+  'Bell',
+  'Bing',
+  'Unlock',
+  'BonusPop',
+  'Whistle',
+  'Snap',
+  'Roll',
+  'Popup',
+  'GearClank',
+  'BridgeSlam',
+  'PlatformTick',
+  'GlueStuck',
+  'WheelCreak',
+  'bubble1',
+  'bubble2',
+] as const;
+export function hamsterballPublicAssetBase(baseUrl: string): string {
+  return `${baseUrl.endsWith('/') ? baseUrl : baseUrl + '/'}chachaball/`;
+}

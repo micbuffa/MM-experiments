@@ -51,6 +51,7 @@ export default defineConfig({
         'src/remaster/hamsterball/parseMeshWorld.ts',
         'src/remaster/hamsterball/parseNativeMesh.ts',
         'src/remaster/hamsterball/hamsterballCatalog.ts',
+        'src/remaster/hamsterball/hamsterballPublicAssets.ts',
         'src/remaster/hamsterball/hamsterballProgress.ts',
         'src/remaster/hamsterball/hamsterballBridge.ts',
         'src/remaster/hamsterball/hamsterballWallOpenings.ts',

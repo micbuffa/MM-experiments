@@ -1142,3 +1142,25 @@ Le parseur expose la couleur de fond du MESHWORLD pour le fond et le brouillard
 Babylon. La scène possède le ShadowGenerator local suivant le joueur, les
 matériaux GOAL distincts et les grands drapeaux. La simulation possède l'arrivée
 centrale et l'annonce du secret par partie, distincte de l'achievement persistant.
+
+N:GOAL conserve un rôle double : surface physique collidable et zone logique
+centrale d'arrivée. Les décalques goal.png/goal-round.png n'ont pas de collider ;
+leur coloration est indépendante de leur nom de groupe natif. Les chambres de
+sortie POPOUT s'étendent localement dans les deux axes horizontaux pour dégager
+les coudes, tout en conservant la paroi sous et au-dessus du tuyau.
+
+### Build de test ChaChaBall publié — 1er décembre 2026
+
+`hamsterballAssetPaths` choisit le fournisseur loopback en développement ou le
+sous-dossier statique `chachaball/` relatif à BASE_URL dans le build explicite
+VITE_CHACHABALL_PUBLIC=1. Menu, modèles, textures, SFX, musiques et image du HUD
+partagent cette résolution. Aucun fetch ne dépend de `/__local-roms/` en ligne.
+Le build standard reste sans ces ressources. `build-remaster --with-chachaball`
+active le drapeau et appelle `package-chachaball` : liste explicite des niveaux,
+accessoires, sons et quatre musiques, images natives avec alias de casse, contrôle
+de présence avant copie et manifeste. Pas d'exécutable, d'archive ni de sauvegarde.
+Cette publication de test est explicitement demandée par Michel le1er décembre.
+Les fichiers originaux ne sont pas ajoutés à la branche source ; le paquet de
+publication vit sous `/remaster/chachaball/` dans gh-pages. Les tests statiques
+spécifiques utilisent playwright.chachaball.config.ts, avec option
+CHACHABALL_TEST_URL pour vérifier aussi le site réellement publié.

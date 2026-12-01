@@ -161,7 +161,7 @@ describe('parseMeshWorld & hamsterballCatalog', () => {
     expect(classifyMeshWorldGroup('N:GOAL')).toEqual({
       kind: 'goal',
       noShadow: true,
-      noCollide: true,
+      noCollide: false,
     });
     expect(classifyMeshWorldGroup('E:LIMIT')).toEqual({
       kind: 'limit',

@@ -102,8 +102,8 @@ export function createHamsterballScene(
   const shadows = new ShadowGenerator(2048, sun);
   shadows.usePercentageCloserFiltering = true;
   shadows.transparencyShadow = true;
-  shadows.bias = 0.0005;
-  shadows.normalBias = 0.06;
+  shadows.bias = 0.0001;
+  shadows.normalBias = 0.02;
 
   if (!world.backgroundColor) createStarfield(scene);
 
@@ -131,7 +131,7 @@ export function createHamsterballScene(
     const texName = batch.material.textures[0];
     const isDecal = batch.kind === 'decal';
     const isGoal =
-      batch.kind === 'goal' || batch.name.toUpperCase() === 'T:GOALAREA';
+      batch.kind === 'goal' || /^goal(?:-round)?\.png$/i.test(texName ?? '');
     const isWall = batch.name.toUpperCase().startsWith('S:WALLS');
     const d = batch.material.diffuse;
     const dr = Math.round(d.r * 20) / 20;

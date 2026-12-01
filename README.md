@@ -73,11 +73,25 @@ Le mode actuel est à deux joueurs, avec disque central tournant, gradins verts,
 HUD d’arène et plateformes descendantes de réapparition. Le jeu à quatre
 participants de l’original reste à ajouter.
 
-Les parcours Hamsterball sont disponibles **uniquement en développement local** :
-leurs modèles, textures, sons et musiques ne sont pas inclus dans le déploiement
-[GitHub Pages du Remaster](https://micbuffa.github.io/MM-experiments/remaster/).
-Le code et les outils d'analyse sont versionnés, les données commerciales restent
-sur la machine de développement.
+Les quatre parcours sont aussi accessibles au contributeur dans la
+[version de test publiée](https://micbuffa.github.io/MM-experiments/remaster/) :
+ouvrir le menu **ChaChaBall**, puis choisir **1P** ou **2P** à côté d'un parcours.
+L'arène Dizzy se débloque par le passage secret de Dizzy Race.
+
+Le build standard conserve les ressources Hamsterball en local. Pour construire
+la variante de test avec ses niveaux, textures, sons et musiques préparées :
+
+```bash
+npm run build:remaster -- --with-chachaball
+PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.config.ts
+```
+
+Cette commande produit `dist-remaster/` avec un dossier `chachaball/` statique.
+Elle demande les ressources de l'installation `Hamsterball/` et les quatre WAV
+préparés ci-dessous. Elle échoue si un fichier requis manque. L'exécutable,
+les archives d'installation et les sauvegardes ne sont pas inclus. Les données
+originales restent attribuées à Raptisoft ; elles ne sont pas ajoutées à la branche
+source. La variante de test est publiée sous `/remaster/` de `gh-pages`.
 
 ChaCha et **Dédé** (joueur 2 brun, tee-shirt « Dédé ») font un petit saut bras
 levés pendant le gros plan. Les drapeaux Hamsterball ont leurs propres proportions,
@@ -106,8 +120,8 @@ plancher global du niveau. Le délai/les fragments restent une adaptation visuel
 Les quatre parcours locaux (Beginner, Cascade, Intermediate et Dizzy Race) utilisent les modèles et textures de l’installation
 `Hamsterball/`, ainsi que ses effets `.ogg`. Pour préparer leurs vraies musiques
 à partir du `Music.mo3` local : installer libopenmpt (`brew install libopenmpt`),
-puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent
-locaux et ne sont pas intégrés aux builds publiables.
+puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent locaux dans le build standard ; la variante explicite
+`--with-chachaball` les inclut pour les essais du contributeur.
 
 Les tapettes du niveau 2 utilisent le modèle original et son envol tournoyant ;
 les décisions de poursuite de la boule ennemie sont extraites du code x86 et

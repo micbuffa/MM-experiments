@@ -119,7 +119,7 @@ export function classifyMeshWorldGroup(name: string): GroupClassification {
   const noShadow = upper.includes('NOSHADOW');
   const noCollideTag = upper.includes('NOCOLLIDE');
   if (upper.startsWith('N:GOAL')) {
-    return { kind: 'goal', noShadow: true, noCollide: true };
+    return { kind: 'goal', noShadow: true, noCollide: false };
   }
   if (upper.startsWith('E:LIMIT')) {
     return { kind: 'limit', noShadow: true, noCollide: true };

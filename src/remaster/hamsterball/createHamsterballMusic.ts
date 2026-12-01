@@ -1,3 +1,7 @@
+import {
+  HAMSTERBALL_ASSET_BASE,
+  HAMSTERBALL_AVAILABLE,
+} from './hamsterballAssetPaths';
 interface TrackLoop {
   readonly loopStart: number;
   readonly loopEnd: number;
@@ -12,8 +16,8 @@ export function createHamsterballMusic(
   ) => Promise<{ buffer: AudioBuffer; loop: TrackLoop } | null> = async (
     level,
   ) => {
-    if (!import.meta.env.DEV) return null;
-    const base = `/__local-roms/hamsterball/Music/level${level}`;
+    if (!HAMSTERBALL_AVAILABLE) return null;
+    const base = `${HAMSTERBALL_ASSET_BASE}Music/level${level}`;
     const [audio, metadata] = await Promise.all([
       fetch(`${base}.wav`),
       fetch(`${base}.json`),

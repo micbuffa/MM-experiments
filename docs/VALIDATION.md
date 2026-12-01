@@ -2952,3 +2952,37 @@ drapeaux, direction de lumière et distances du brouillard réglées visuellemen
 Validation finale sur code stabilisé : **Chrome92/92**, production3/3,
 `git diff --check` et format propres. Logs `/tmp/hb-wall-final-browser.log`,
 `/tmp/hb-wall-preview.log`, `/tmp/hb-wall-check.log`.
+
+## 30 novembre 2026 — Régressions signalées à23:44–23:47
+
+Les tests précédents de GOAL synthétique et de peinture sur Dizzy ne couvraient
+pas le support physique des vrais sols d'arrivée ni les noms GoalImage et
+GoalOverlay. Régressions ajoutées dans Chrome : chute/support sur GOAL natifs des
+4parcours, victoire et coloration de toutes leurs images. N:GOAL est collidable.
+Le premier tuyau Intermediate est traversé intégralement depuis l'entrée native,
+à30/60/120Hz, sans modifier la friction. Le coude nécessite une chambre locale
+ouverte sur les deux axes XZ ; les murs hors de cette chambre restent testés.
+Le socle Cascade est testé en isolant ses20triangles originaux dans la shadow map :
+61pixels sombres avec les nouveaux biais, contre21 avec les anciens. Capture
+inspectée `/tmp/hb-base-shadow-visible.png`. Les cinq scénarios Chrome ciblés
+passent (`/tmp/hb-blockers-browser.log`, `/tmp/hb-blockers-shadow-browser.log`).
+`npm run check` réussi dans `/tmp/hb-blockers-check.log`.
+
+Validation finale : **915tests/141fichiers, Chrome95/95, production3/3**.
+Couverture94,44/90,44/95,94/95%, build et `git diff --check` réussis.
+Logs `/tmp/hb-blockers-check.log`, `/tmp/hb-blockers-full-browser.log`,
+`/tmp/hb-blockers-preview.log`. Pas de nouvelle publication de ces corrections.
+
+## 1er décembre 2026 — Build ChaChaBall pour le contributeur
+
+`npm run check` : **917tests/142fichiers**, couverture94,45% statements /
+90,45% branches /95,95% fonctions /95,01% lignes, build réussi. Chrome dev
+complet **95/95** (`/tmp/chachaball-publish-dev-browser.log`). Build de test
+`npm run build:remaster -- --with-chachaball` :280fichiers,≈36,2MiB, sans
+EXE/archives/sauvegardes. Suite statique dédiée **5/5** : quatre parcours avec
+chargements natifs et musique réellement démarrée, arène2P après unlock, aucune
+requête locale ni erreur JavaScript/ressource ChaChaBall. Le premier essai arène
+cliquait avant la fin d'initialisation du menu ; le test attend désormais les
+quatre lignes. Commande reproductible :
+`PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.config.ts`.
+La variable CHACHABALL_TEST_URL permet ensuite les mêmes tests sur GitHub Pages.

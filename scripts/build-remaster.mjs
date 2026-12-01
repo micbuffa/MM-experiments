@@ -1,3 +1,4 @@
+import { packageChaChaBall } from './package-chachaball.mjs';
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -10,9 +11,11 @@ import { resolve } from 'node:path';
 
 const root = process.cwd();
 const outDir = resolve(root, 'dist-remaster');
+const withChaChaBall = process.argv.includes('--with-chachaball');
 
 execFileSync('npx', ['vite', 'build', '--config', 'vite.remaster.config.ts'], {
   stdio: 'inherit',
+  env: { ...process.env, VITE_CHACHABALL_PUBLIC: withChaChaBall ? '1' : '0' },
 });
 
 renameSync(resolve(outDir, 'remaster.html'), resolve(outDir, 'index.html'));
@@ -92,5 +95,7 @@ for (const [srcName, dstName] of vgmMap) {
     copyFileSync(src, resolve(audioOutDir, dstName));
   }
 }
+
+if (withChaChaBall) packageChaChaBall(root, outDir);
 
 process.stdout.write(`✓ Standalone Remaster build ready in ${outDir}\n`);

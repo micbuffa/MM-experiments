@@ -1,3 +1,8 @@
+import {
+  HAMSTERBALL_ASSET_BASE,
+  HAMSTERBALL_AVAILABLE,
+} from './hamsterballAssetPaths';
+import { HAMSTERBALL_SOUND_FILES } from './hamsterballPublicAssets';
 import { createHamsterballMusic } from './createHamsterballMusic';
 import type { RemasterEvent } from '../engine/remasterSimulation';
 
@@ -14,34 +19,7 @@ export interface HamsterballAudioController {
   dispose(): void;
 }
 
-const HB_OGG_FILES = [
-  'DropIn',
-  'Popout',
-  'Bumper',
-  'PipeBump1',
-  'PipeBump2',
-  'PipeBump3',
-  'Collide',
-  'Zoopdown',
-  'BallBreak',
-  'BallBreakSmall',
-  'tweet',
-  'Bell',
-  'Bing',
-  'Unlock',
-  'BonusPop',
-  'Whistle',
-  'Snap',
-  'Roll',
-  'Popup',
-  'GearClank',
-  'BridgeSlam',
-  'PlatformTick',
-  'GlueStuck',
-  'WheelCreak',
-  'bubble1',
-  'bubble2',
-] as const;
+const HB_OGG_FILES = HAMSTERBALL_SOUND_FILES;
 
 type HbSoundKey = (typeof HB_OGG_FILES)[number];
 
@@ -51,8 +29,8 @@ function midiToHz(midi: number): number {
 
 /**
  * Dedicated WebAudio music & SFX controller for Hamsterball courses.
- * - In local dev (`import.meta.env.DEV`), preloads authentic `.ogg` sound
- *   effects from `/__local-roms/hamsterball/Sounds/` when available.
+ * - In local dev and the explicit contributor build, preloads authentic `.ogg` sound
+ *   effects from `${HAMSTERBALL_ASSET_BASE}Sounds/` when available.
  * - Automatically falls back to cheerful synthesized Hamsterball-style SFX
  *   (also used on browsers without OGG Vorbis decode, such as iOS Safari).
  * - Plays the local original MO3 renders, including their tracker intro/loop points.
@@ -148,11 +126,11 @@ export function createHamsterballAudio(): HamsterballAudioController {
   function startPreload() {
     if (preloadStarted || disposed) return;
     preloadStarted = true;
-    if (!import.meta.env.DEV) return;
+    if (!HAMSTERBALL_AVAILABLE) return;
     const audioCtx = ensureContext();
     if (!audioCtx) return;
     for (const key of HB_OGG_FILES) {
-      const url = `/__local-roms/hamsterball/Sounds/${key}.ogg`;
+      const url = `${HAMSTERBALL_ASSET_BASE}Sounds/${key}.ogg`;
       void fetch(url)
         .then((res) => (res.ok ? res.arrayBuffer() : null))
         .then((buf) =>

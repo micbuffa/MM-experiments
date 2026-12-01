@@ -7,15 +7,16 @@ export function pipeCollisionOpenings(
   radius: number,
 ): MeshWorldBounds[] {
   return bounds.map((b) => {
-    const alongX = b.maxX - b.minX <= b.maxZ - b.minZ;
     const margin = radius + 0.03;
+    // The outlet can turn inside the backdrop. Clear a local horizontal chamber,
+    // while preserving the solid wall immediately below and above the pipe.
     return {
-      minX: b.minX - (alongX ? 2.6 : margin),
-      maxX: b.maxX + (alongX ? 2.6 : margin),
+      minX: b.minX - 2.6,
+      maxX: b.maxX + 2.6,
       minY: b.minY - margin,
       maxY: b.maxY + margin,
-      minZ: b.minZ - (alongX ? margin : 2.6),
-      maxZ: b.maxZ + (alongX ? margin : 2.6),
+      minZ: b.minZ - 2.6,
+      maxZ: b.maxZ + 2.6,
     };
   });
 }

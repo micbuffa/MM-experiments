@@ -67,7 +67,7 @@ it('preserves disjoint triangles and removes enclosed ones, including zero-thick
     subtractWallOpening(outside, box).reduce((sum, t) => sum + area(t), 0),
   ).toBeCloseTo(area(outside));
 });
-it('extrudes exits only along their pipe axis and keeps a marble-sized vertical clearance', () => {
+it('clears the bent outlet chamber horizontally but keeps a marble-sized vertical clearance', () => {
   const [x, z] = pipeCollisionOpenings(
     [
       { ...box, minX: 0, maxX: 0 },
@@ -77,6 +77,6 @@ it('extrudes exits only along their pipe axis and keeps a marble-sized vertical 
   );
   expect(x!.minX).toBe(-2.6);
   expect(x!.minY).toBeCloseTo(-1.705);
-  expect(x!.maxZ).toBeCloseTo(1.705);
+  expect(x!.maxZ).toBeCloseTo(3.6);
   expect(z!.maxZ).toBe(2.6);
 });

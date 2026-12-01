@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test';
+for (const course of [
+  'Beginner Race',
+  'Cascade Race',
+  'Intermediate Race',
+  'Dizzy Race',
+])
+  test(`published ${course} loads geometry, textures, sounds and original music without local routes`, async ({
+    page,
+  }) => {
+    const errors: string[] = [],
+      failures: string[] = [],
+      requests: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('request', (r) => requests.push(r.url()));
+    page.on('response', (r) => {
+      if (r.url().includes('/chachaball/') && r.status() >= 400)
+        failures.push(`${r.status()} ${r.url()}`);
+    });
+    await page.addInitScript(() => {
+      const songs: number[] = [];
+      Object.assign(window, { releaseSongs: songs });
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (
+        when = 0,
+        offset = 0,
+        duration?: number,
+      ) {
+        if (this.loop && this.buffer && this.buffer.duration > 20)
+          songs.push(this.buffer.duration);
+        if (duration === undefined) start.call(this, when, offset);
+        else start.call(this, when, offset, duration);
+      };
+    });
+    await page.goto('./');
+    await expect(page.locator('.hb-course-row')).toHaveCount(4);
+    await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
+    await expect(page.locator('#btn-hamsterball-menu')).toBeVisible();
+    await page.locator('#btn-hamsterball-menu').click();
+    await page
+      .locator('.hb-course-row')
+      .filter({ hasText: course })
+      .getByRole('button', { name: '1P', exact: true })
+      .click();
+    await expect(page.locator('#hud-level-label')).toContainText(
+      course.toUpperCase(),
+    );
+    await page.keyboard.press('Space');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { releaseSongs: number[] }).releaseSongs
+              .length,
+        ),
+      )
+      .toBeGreaterThan(0);
+    await expect(page.locator('#hud-status')).not.toContainText('ERROR');
+    await page.waitForLoadState('networkidle');
+    expect(requests.some((r) => r.includes('/__local-roms/'))).toBe(false);
+    expect(requests.some((r) => r.includes('/chachaball/Levels/'))).toBe(true);
+    expect(requests.some((r) => r.includes('/chachaball/Sounds/'))).toBe(true);
+    expect(failures).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+test('published Dizzy Arena opens in two-player mode after an existing unlock', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'chachaball.progress.v1',
+      JSON.stringify({
+        version: 1,
+        difficulty: 'normal',
+        dizzyArenaUnlocked: true,
+      }),
+    ),
+  );
+  const failures: string[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/chachaball/') && r.status() >= 400)
+      failures.push(r.url());
+  });
+  await page.goto('./');
+  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await page.locator('#btn-hamsterball-menu').click();
+  await page.locator('#btn-hb-dizzy-arena').click();
+  await expect(page.locator('#hud-level-label')).toContainText('DIZZY ARENA');
+  await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
+  await page.keyboard.press('Space');
+  await page.waitForLoadState('networkidle');
+  expect(failures).toEqual([]);
+});

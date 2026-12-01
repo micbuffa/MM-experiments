@@ -1,5 +1,71 @@
 # Handoff
 
+## Publication ChaChaBall pour contributeur — 1er décembre 2026
+
+- Michel demande commit, push et GitHub Pages **avec les niveaux ChaChaBall
+  accessibles en ligne**, et confirme « continue ». Cette demande autorise la
+  variante de test avec les assets nécessaires, remplaçant le mode local seul
+  de la publication précédente. Ne pas confondre avec une nouvelle licence des
+  données commerciales : provenance Raptisoft conservée dans public/assets/README.
+- Dernières corrections GOAL/tuyau/socles incluses. Le goudron demeure la prochaine
+  tâche fonctionnelle, distincte de cette publication.
+- Nouveau `hamsterballAssetPaths` : dev=/__local-roms/hamsterball/, version
+  publiée=BASE_URL+chachaball/. Menu et chargements audio/graphismes actifs dans
+  le build VITE_CHACHABALL_PUBLIC=1. ScoreBall CSS résolu par la même base.
+- `npm run build:remaster -- --with-chachaball` assemble explicitement le paquet
+  de test :16niveaux/accessoires,3MESH,26OGG,4WAV+JSON, bibliothèque d'images.
+  280fichiers≈36,2MiB au premier build, sans EXE/archives/sauvegardes/ROM. Les
+  ressources ne sont pas ajoutées à la branche source, seulement à gh-pages.
+  Contrôle de présence ; alias de casse des images pour le serveur Linux.
+- Tests unitaires de BASE_URL/sous-répertoires et couverture du catalogue par le
+  manifeste. Nouvelle suite playwright.chachaball.config.ts : quatre parcours
+  complets depuis le build statique, modèle/texture/SFX/musique originale réellement
+  chargés, aucune requête loopback ; arène2P après unlock sauvegardé.
+- **Validations locales** : npm run check917tests/142fichiers, couverture
+  94,45/90,45/95,95/95,01%, build réussi ; Chrome dev95/95, build statique5/5.
+  Logs `/tmp/chachaball-publish-final-check.log`,
+  `/tmp/chachaball-publish-dev-browser.log`, `/tmp/chachaball-publish-browser.log`.
+  Le premier test arène cliquait avant l'initialisation ; attente des4lignes du
+  menu ajoutée. Pas de modification de la règle de déblocage pour la publication.
+  Commits et résultat de publication à consigner après observation du site.
+
+## Régressions bloquantes GOAL/tuyau et ombre des socles — 30 novembre, captures23:44–23:47
+
+- Michel signale socle sans ombre, traversée de GOAL Cascade sans pouvoir finir,
+  GOAL Beginner blanc et bille bloquée dans le premier tuyau Intermediate.
+  **Priorité à ces régressions ; le goudron reste la tâche suivante.**
+- **GOAL physique** : `classifyMeshWorldGroup` marquait N:GOAL noCollide=true,
+  alors que ce groupe constitue le vrai sol d'arrivée (le disque de Cascade en
+  particulier). Correction noCollide=false ; zone logique centrale60% conservée.
+  Chrome/Havok laisse tomber la bille sur les GOAL natifs des4parcours, vérifie
+  support/hauteur puis victoire. Les précédents tests avec GOAL déplacé au départ
+  ne prouvaient pas la présence du sol d'arrivée : cette lacune est couverte.
+- **Coloration** : Beginner nomme son décal T:GoalImage(NOCOLLIDE), Intermediate
+  T:GoalOverlay(NOCOLLIDE), tandis que Cascade/Dizzy utilisent T:GOALAREA.
+  La scène reconnaît désormais les textures goal.png/goal-round.png indépendamment
+  du nom de groupe. Tests des4matériaux natifs après arrivée ; test GPU existant
+  avant/après/reset conservé. N:GOAL et décal sont tous les deux colorés.
+- **Tuyau Intermediate** : la découpe orientée sur un seul axe laissait dans le
+  mur une obstruction avant le coude (repos≈32,524;−11,751;−67,757). La chambre
+  locale s'étend désormais de2,6 en X **et** Z autour de POPOUT, avec marge
+  verticale rayon+0,03 inchangée. Les fragments voisins des murs restent solides.
+  Aucun changement de friction, de vitesse ni téléportation ajouté. Chrome passe
+  de l'entrée N:DROPIN native(32,960;−10,029;−58,047) à la plateforme de sortie
+  au-delà deX35/Z−70 à30/60/120Hz. Les tests de murs Cascade/Dizzy passent aussi.
+- **Socles** : biais d'ombre réduit à0,0001 et normalBias0,02. Test GPU isole
+  les20triangles du socle natif Cascade :61pixels d'ombre visibles contre21
+  avec les anciens biais. Capture inspectée `/tmp/hb-base-shadow-visible.png` ;
+  ombres des tissus et GOAL restent revalidés. L'angle de vue peut masquer une
+  partie de cette courte ombre derrière le socle.
+- **Validation** : `npm run check` réussi,915tests/141fichiers,
+  couverture94,44% statements /90,44% branches /95,94% fonctions /95% lignes,
+  build réussi. **Chrome complet95/95**, production3/3, diff propre.
+  Logs `/tmp/hb-blockers-check.log`, `/tmp/hb-blockers-full-browser.log`,
+  `/tmp/hb-blockers-preview.log`. Cinq régressions ciblées réussies avant la suite.
+- Pas de commit/push/déploiement supplémentaire à ce stade. Quatre VGM locaux
+  non suivis préexistants conservés. Prochaine tâche : persistance/rotation des
+  taches natives de goudron, preuves déjà dans l'analyse des mécanismes.
+
 ## Publication demandée — 30 novembre 2026
 
 Michel autorise explicitement README, commit, push de Remaster et déploiement

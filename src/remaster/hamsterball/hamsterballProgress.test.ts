@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import {
   loadHamsterballProgress,
+  hamsterballSecretIsUnlocked,
+  unlockHamsterballSecret,
   saveHamsterballProgress,
   HAMSTERBALL_PROGRESS_KEY,
   withHamsterballDifficulty,
@@ -72,9 +74,9 @@ it('loads only versioned valid preferences and survives absent, corrupt or faili
 it('uses original time and score difficulty variants without mutating the catalog', () => {
   const base = getHamsterballCourse(3)!;
   for (const [difficulty, time, multiplier] of [
-    ['pipsqueak', 45, 0.5],
-    ['normal', 40, 1],
-    ['frenzied', 35, 2],
+    ['pipsqueak', 50, 0.5],
+    ['normal', 45, 1],
+    ['frenzied', 40, 2],
   ] as const) {
     expect(withHamsterballDifficulty(base, difficulty).timerSeconds).toBe(time);
     expect(hamsterballScoreMultiplier(difficulty)).toBe(multiplier);
@@ -114,4 +116,50 @@ it('removes only Pipsqueak opponents and secret props, retaining scenery and the
     'SIGN-TARPIT',
   ]);
   expect(world.badBalls).toHaveLength(1);
+});
+
+it('omits all three Tower maces only in Pipsqueak', () => {
+  const world = {
+    ...emptyWorldFixture(),
+    markers: ['MACE', 'MACE01', 'MACE02', 'DRAWBRIDGE', 'WINDMILL'].map(
+      (name) => ({
+        name,
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        materials: [],
+      }),
+    ),
+  };
+  expect(
+    worldForHamsterballDifficulty(world, 'pipsqueak').markers.map(
+      (m) => m.name,
+    ),
+  ).toEqual(['DRAWBRIDGE', 'WINDMILL']);
+  expect(worldForHamsterballDifficulty(world, 'normal')).toBe(world);
+  expect(worldForHamsterballDifficulty(world, 'frenzied')).toBe(world);
+});
+
+it('persists Tower and Dizzy arena secrets separately without changing existing v1 saves', () => {
+  const base = { difficulty: 'normal' as const, dizzyArenaUnlocked: false };
+  expect(hamsterballSecretIsUnlocked(base, 5)).toBe(false);
+  expect(hamsterballSecretIsUnlocked(base, 99)).toBe(false);
+  const tower = unlockHamsterballSecret(base, 5);
+  expect(tower).toEqual({ ...base, towerArenaUnlocked: true });
+  expect(hamsterballSecretIsUnlocked(tower, 3)).toBe(false);
+  expect(hamsterballSecretIsUnlocked(tower, 5)).toBe(true);
+  expect(unlockHamsterballSecret(tower, 5)).toBe(tower);
+  expect(unlockHamsterballSecret(base, 99)).toBe(base);
+  let saved = '';
+  const storage = {
+    getItem: () => saved,
+    setItem: (_key: string, value: string) => {
+      saved = value;
+    },
+  };
+  expect(saveHamsterballProgress(storage, tower)).toBe(true);
+  expect(loadHamsterballProgress(storage)).toEqual(tower);
+  expect(unlockHamsterballSecret(tower, 3)).toEqual({
+    ...tower,
+    dizzyArenaUnlocked: true,
+  });
 });

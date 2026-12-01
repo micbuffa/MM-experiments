@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   chaChaCelebration,
+  createChomperCameraHold,
   createHamsterballCameraPath,
   sampleHamsterballOpeningToRef,
 } from './hamsterballCamera';
+import type { MarbleLifeState } from '../engine/remasterSimulation';
 import type { ParsedMeshWorld } from './parseMeshWorld';
 const world: Pick<
   ParsedMeshWorld,
@@ -131,4 +133,123 @@ it('clips the finish overshoot and never moves backwards along the viewing direc
   expect(chaChaCelebration(0.7)).toBe(0);
   expect(chaChaCelebration(0.835)).toBeCloseTo(1);
   expect(chaChaCelebration(1)).toBe(0);
+});
+
+const mouthWorld: Pick<ParsedMeshWorld, 'positions' | 'batches' | 'markers'> = {
+  positions: new Float32Array([-2, 10, -2, 2, 10, -2, 2, 10, 2, -2, 10, 2]),
+  markers: [
+    {
+      name: 'CHOMPER',
+      position: { x: 0, y: 8, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      materials: [],
+    },
+  ],
+  batches: [
+    {
+      name: 'E:BITE',
+      kind: 'trigger',
+      noCollide: true,
+      noShadow: true,
+      indices: [0, 1, 2, 0, 2, 3],
+      material: {
+        diffuse: { r: 1, g: 1, b: 1, a: 1 },
+        ambient: { r: 1, g: 1, b: 1, a: 1 },
+        emissive: { r: 0, g: 0, b: 0, a: 1 },
+        specular: { r: 0, g: 0, b: 0, a: 1 },
+        flags: 0,
+        power: 0,
+        textures: [],
+      },
+    },
+  ],
+};
+const at = (
+  y: number,
+  x = 0,
+  z = 0,
+  life: MarbleLifeState = 'active',
+  id: 1 | 2 = 1,
+) => ({
+  id,
+  life,
+  position: { x, y, z },
+});
+describe('Chomper camera framing', () => {
+  it('holds at the mouth while the physical player keeps falling and drifting', () => {
+    const camera = createChomperCameraHold(mouthWorld),
+      out = pose().target;
+    expect(camera.sampleToRef(at(10), out)).toBe(false);
+    expect(camera.sampleToRef(at(9.98), out)).toBe(false);
+    expect(camera.sampleToRef(at(9), out)).toBe(true);
+    expect(out).toEqual({ x: 0, y: 10, z: 0 });
+    expect(camera.sampleToRef(at(-50, 20, 20, 'falling'), out)).toBe(true);
+    expect(out).toEqual({ x: 0, y: 10, z: 0 });
+    expect(camera.sampleToRef(at(-50, 20, 20, 'shattered'), out)).toBe(true);
+  });
+  it('does not hold ordinary falls outside the entrance or a player first seen below it', () => {
+    for (const [x, z] of [
+      [-3, 0],
+      [3, 0],
+      [0, -3],
+      [0, 3],
+    ]) {
+      const camera = createChomperCameraHold(mouthWorld),
+        out = pose().target;
+      camera.sampleToRef(at(11, x, z), out);
+      expect(camera.sampleToRef(at(-20, x, z), out)).toBe(false);
+      expect(out).toEqual({ x, y: -20, z });
+    }
+    const camera = createChomperCameraHold(mouthWorld),
+      out = pose().target;
+    expect(camera.sampleToRef(at(0), out)).toBe(false);
+    expect(camera.sampleToRef(at(9), out)).toBe(false);
+    expect(camera.sampleToRef(at(11), out)).toBe(false);
+    // Swept crossing catches even a fast fall between two presentation frames.
+    expect(camera.sampleToRef(at(-20), out)).toBe(true);
+  });
+  it('resumes following on respawn, goal, player change, recovery and explicit restart', () => {
+    for (const release of [
+      at(20, 5, 5, 'respawning'),
+      at(20, 5, 5, 'goal'),
+      at(0, 5, 5, 'active', 2),
+      at(10, 5, 5),
+    ]) {
+      const camera = createChomperCameraHold(mouthWorld),
+        out = pose().target;
+      camera.sampleToRef(at(10), out);
+      camera.sampleToRef(at(8), out);
+      expect(camera.sampleToRef(release, out)).toBe(false);
+      expect(out).toEqual(release.position);
+    }
+    const camera = createChomperCameraHold(mouthWorld),
+      out = pose().target;
+    camera.sampleToRef(at(10), out);
+    camera.sampleToRef(at(8), out);
+    camera.reset();
+    expect(camera.sampleToRef(at(0), out)).toBe(false);
+    expect(out.y).toBe(0);
+  });
+  it('leaves other levels, absent BITE and empty entrance geometry unchanged', () => {
+    for (const world of [
+      { ...mouthWorld, markers: [] },
+      { ...mouthWorld, batches: [] },
+      { ...mouthWorld, batches: [{ ...mouthWorld.batches[0]!, indices: [] }] },
+    ]) {
+      const camera = createChomperCameraHold(world),
+        out = pose().target;
+      camera.sampleToRef(at(10), out);
+      expect(camera.sampleToRef(at(-20), out)).toBe(false);
+      expect(out.y).toBe(-20);
+    }
+  });
+  it('preserves the same framing at30/60/120Hz while following a second player', () => {
+    for (const hz of [30, 60, 120]) {
+      const camera = createChomperCameraHold(mouthWorld),
+        out = pose().target;
+      for (let n = 0; n <= hz; n++)
+        camera.sampleToRef(at(11 - 20 * (n / hz) ** 2, 0, 0, 'active', 2), out);
+      expect(out).toEqual({ x: 0, y: 10, z: 0 });
+    }
+  });
 });

@@ -21,7 +21,7 @@ export function packageChaChaBall(root, output) {
     ...HAMSTERBALL_PUBLIC_LEVELS.map((name) => `Levels/${name}.MESHWORLD`),
     ...HAMSTERBALL_PUBLIC_MESHES.map((name) => `Meshes/${name}.MESH`),
     ...HAMSTERBALL_SOUND_FILES.map((name) => `Sounds/${name}.ogg`),
-    ...[1, 2, 3, 4].flatMap((level) => [
+    ...[1, 2, 3, 4, 5].flatMap((level) => [
       `Music/level${level}.wav`,
       `Music/level${level}.json`,
     ]),

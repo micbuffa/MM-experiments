@@ -1,5 +1,357 @@
 # Handoff
 
+## Publication Tower demandée, suites Tower Arena et Up Race — 1er décembre 2026
+
+- Michel demande README/HANDOFF, commit, push et déploiement de la version
+  validée, puis début Tower Arena et du parcours suivant.
+- Périmètre de publication : campagne1/4/2/3/5 jusqu'à Tower, titre après Tower,
+  musique/durées, mécanismes Tower, secret séparé, collisions moulin/tuyaux,
+  reconstruction native après mort et cadrage Chomper. Les quatre VGM non suivis
+  restent locaux ; aucun dump/exécutable/installation ajouté à Remaster.
+- README et provenance du paquet actualisés. `npm run check` réussi :979tests/
+  151fichiers ; couverture95,18/91,20/96,73/95,73%. Chrome complet111/111 réussi :
+  /tmp/tower-release-browser.log ; journal check : /tmp/tower-release-check.log.
+- Publication exclusivement sous /remaster de gh-pages, racine historique
+  préservée. Build explicite --with-chachaball avec299assets/45,7MiB ; vérifier
+  version.json et les six scénarios statiques après le déploiement.
+- Suites préparatoires : Tower Arena est confirmé via Arena-Tower.MESHWORLD,
+  avec quatre masses, catapulte, cinq tours et quatre plateformes. Le parcours
+  suivant est **Up Race**, fichier **LevelUp.MESHWORLD** (pas Level5), confirmé
+  par chargeur0x41e34d et UPRACE à0x41e372 ; musique ordre0x8B.
+  Terrain :14562sommets/8080triangles, ascenseurs, cylindres, TIMEBUTTON et deux
+  VAC-IN/OUT/VEC. Garder la campagne publiée stable pendant leur préparation.
+
+## Tower intégré à la campagne après validation humaine — 1er décembre 2026
+
+- Michel confirme « traversée ok » et demande l'intégration. Tower est maintenant
+  le5eparcours, après Dizzy : catalogue1/4/2/3/5, menu et sélecteur sans doublon
+  ni mention aperçu. Constante Tower déclarée avant la liste qui la référence.
+- Les mécanismes de transition existants conservent scores, mode1P/2P et temps
+  par joueur. Après Tower, ATTRACT ; test1P automatique et2P accéléré par Space.
+  Sélection directe et durées45/40/35 selon difficulté inchangées.
+- Secret déjà raccordé et persisté via towerArenaUnlocked, distinct de Dizzy.
+  Confirmation originale : trois SECRET + SECRETUNLOCK dans Level4 ;
+  Arena-Tower.MESHWORLD existe, chargé à0x424e72, nom TOWER ARENA à0x424c1e,
+  classe RumbleBoard, musique Happy Rush. Inventaire4MACE/1CATAPULT/5TURRET/
+  4PLATFORM/CAMERALOOKAT/4départs. L'arène reste non jouable, message explicite.
+- Validation : tests ciblés catalogue/temps7/7 ; `npm run check` réussi,
+  979tests/151fichiers et couverture95,18/91,20/96,73/95,73%.
+  Chrome6scénarios ciblés : premier passage5/6 ; fixture du GOAL de test agrandie
+  proportionnellement aux départs2P éloignés de Tower, puis campagne1P/2P2/2.
+  Aucun GOAL réel modifié. Scores/temps et titre validés pour les cinq niveaux.
+- Build contributeur réussi :299assets/45,7MiB, preview statique6/6 sans routes
+  locales. Capture Tower HUD sans aperçu inspectée. Logs :
+  /tmp/tower-campaign-check.log, /tmp/tower-campaign-browser.log,
+  /tmp/tower-campaign-flow-final.log, /tmp/tower-campaign-package.log,
+  /tmp/tower-campaign-preview.log. Aucun commit/push/déploiement effectué.
+- README, architecture et audit actualisés. **Prochaine tâche : Tower Arena**,
+  d'abord son code propre masses/catapulte et intégration des tours/plateformes,
+  puis interface2P conditionnée au flag déjà sauvegardé. Préserver tous les
+  autres travaux et quatre VGM non suivis. Trace native locale :
+  /tmp/arena-tower-loader-evidence.txt ; aucun dump original ajouté au dépôt.
+
+## Mur du moulin et reconstruction après chute — 1er décembre 2026
+
+- Tâche courante : fiabilisation de Tower avant campagne. Deux signalements de
+  Michel corrigés : façade du moulin traversable et retour sans reconstruction
+  après chute dans le vide, particulièrement après une longue partie.
+- Collision : chambre POPOUT Tower trop large, empiétant sur la façade vers
+  (101,293;−41,016;−77,310). Conservation de la profondeur du coude mais largeur
+  bornée au portail+rayon/marge, activée avec WINDMILL. Intermediate garde la
+  chambre large nécessaire à son coude. Pas de mur artificiel ajouté.
+- Respawn : nouveau module pur hamsterballRespawn, +0,01float32/update natif,
+  101updates=1,111s (oracle x860x4046b3..0x4046f9). Snapshot par joueur expose
+  hamsterballRespawnScale ; rig visible à taille croissante au point sûr, contrôle
+  rétabli à taille1, reset propre. Délai de chute inchangé, arène/lifts préservés.
+- L'effet de reconstruction utilisait par erreur le temps global du niveau et
+  cessait après45s. Compteur local45→0 dérivé de la croissance, pour P1 et P2.
+  Pas de nouvelle ressource GPU ; effet de fragments existant conservé.
+- `npm run check` réussi :979tests/151fichiers, couverture95,18/91,20/96,73/95,73%.
+  Tests ciblés purs41/41 ; Chrome ciblé9/9, dont mur dans les deux sens, tuyaux
+  Tower/Intermediate, Dizzy Arena, caméra Chomper3cadences, reconstruction P1/P2
+  après120s de temps de scène. Captures tardives P1/P2 inspectées.
+- Journaux : /tmp/tower-wall-death-check.log, /tmp/tower-wall-death-browser.log.
+  Suite Chrome complète :45/46 ; le test goudron utilisait une limite fixe4s
+  trop courte avec le respawn natif. Fixture corrigée pour attendre le retour
+  actif (plafond6s). Relance goudron + réapparitions P1/P2 :3/3. Les46scénarios
+  sont ainsi vérifiés. Logs complémentaires :
+  /tmp/tower-wall-death-browser-full.log et
+  /tmp/tower-wall-death-browser-respawn-final.log.
+- Fichiers : hamsterballWallOpenings, createHamsterballPhysics,
+  hamsterballRespawn + tests, createHamsterballSimulation + tests,
+  createChaChaBall, createHamsterballScene, snapshot engine, tests navigateur,
+  vite.config et documentation. Aucun commit/push/déploiement.
+- Tâche suivante : traversée complète Tower en1P/2P et trois difficultés,
+  checkpoints A/B et séquence catapulte–trappes–pont. Puis intégration à la
+  campagne avant le parcours suivant. Tower Arena reste séparée et non portée.
+  Préserver tous les travaux précédents et les quatre VGM non suivis.
+
+## Caméra maintenue sur Chomper pendant la chute — 1er décembre 2026
+
+- Demande Michel : le suivi de la bille au fond de la fosse casse l'effet mangé.
+  Correction locale de présentation, distincte des résultats de l'analyse x86.
+- `createChomperCameraHold` ajouté à hamsterballCamera : tracker pur, rectangle
+  BITE + marqueur CHOMPER, franchissement descendant testé par segment, marge
+  de repos0,05. Focus retenu au bord de la bouche même après dérive de la bille.
+  Reprise au respawn/GOAL/changement de joueur/retour au-dessus ; reset ouverture.
+- La scène possède tracker et vecteur de focus, réutilise le lissage actuel,
+  annule progressivement le look-ahead en maintien. Pas de nouvelle ressource
+  GPU ni listener/timer. Physique, mort, délai de respawn et mâchoires inchangés.
+- Tests purs caméra9/9, dont5nouveaux : sortie de zone, balayage rapide,
+  réapparition/reset/changement de joueur, absence de Chomper et30/60/120Hz.
+- `npm run check` réussi :973tests/150fichiers ; couverture95,15/91,16/96,59/95,70%.
+  Chrome ciblé4/4 (Chomper existant et3cadences), puis intégration7/7 (intro
+  portrait, survols, menu Tower1P/2P, cadrage/respawn/une autre chute). Journaux :
+  /tmp/chomper-camera-check.log, /tmp/chomper-camera-browser.log,
+  /tmp/chomper-camera-integration.log. Capture60Hz inspectée : bouche visible,
+  bille masquée en contrebas. Le ressenti reste à valider par Michel.
+- README, architecture, décision de présentation, audit Tower et validation
+  actualisés. Aucun commit/push/déploiement. Préserver travaux précédents et
+  quatre VGM non suivis. Prochaine action : Michel teste la chute dans Chomper,
+  puis poursuite de la traversée intégrale Tower.
+
+## Chomper : analyse originale approfondie — 1er décembre 2026
+
+- Demande Michel : vérifier dans le code original, sans vidéo, une éventuelle
+  animation spéciale de la bille avalée par le monstre rose de Tower.
+- Callback Tower0x417d80 exécuté avec un événement E:BITE synthétique, y compris
+  le callback commun0x412e10. Wrappers Windows strcmp/strncmp substitués par des
+  comparaisons exactes ;4096octets de bille témoins comparés avant/après : aucun
+  changement. Deux écritures Tower seulement : stage0 et angle25°. Hook de
+  destruction Tower+0x78 vide. Pas de capture, aspiration ou déformation propre
+  de bille commandée par Chomper ; chute/disparition/respawn restent communs.
+- Cycle original0x41833d..0x41858b exécuté séparément : après dernière update
+  BITE, Chomp à25updates=0,275s ; fermeture complète à30updates=0,330s.
+  Appel périphérique audio seul sauté après journalisation de sa branche.
+- E:SWALLOW est distinct : trouvé dans Level6/Odd Race, pas Tower. Ne pas le
+  transposer au Chomper. Audit avec adresses, hashes et limites dans
+  docs/remaster/hamsterball-tower-audit.md, section « analyse x86 complémentaire ».
+- Résultats natifs : /tmp/chomper-native-full-bite-oracle.py et .json,
+  /tmp/chomper-native-cycle-oracle.py et .json. Unicorn signal132 en sandbox,
+  exécution réussie hors sandbox sur données locales/synthétiques. Pas une
+  exécution complète de la partie Windows ; trajectoire Havok non certifiée.
+- Nouveau test pur de concordance de la trace de sortie de BITE :5/5 ciblés.
+  `npm run check` réussi :968tests/150fichiers, couverture95,11/91,10/96,56/95,66%.
+  Chrome réel : test chute/fermeture/Chomp et tours solides1/1 réussi.
+- Aucun comportement de jeu modifié dans cette étape, aucun nouvel asset,
+  aucun commit/push/déploiement. Préserver tous les travaux Tower déjà présents
+  et les quatre VGM non suivis. Prochaine action : validation humaine de Tower
+  et du tuyau corrigé ; ne pas ajouter d’état « avalé » au Chomper.
+
+## Tuyau Tower et défaite vers accueil — 1er décembre 2026
+
+- Tuyau de la capture15h29 corrigé : le frottement du coude arrêtait la bille.
+  Les corps anonymes sans texture englobant entièrement DROPIN et POPOUT ont
+  maintenant un collider glissant séparé, uniquement si leur enveloppe reste
+  proche des deux ports ; les groupes fusionnés avec du terrain sont exclus.
+  Géométrie conservée ; pas de transport
+  scripté ni changement global du déplacement. Ownership/dispose inchangés.
+- Défaite ChaChaBall→accueil ATTRACT en1P/2P, sans écran de victoire Marble
+  Madness. Régression navigateur avec expiration du vrai timer.
+- Chomper : callback natif E:BITE et cycle revérifiés ; ouverture/fermeture/Chomp
+  sont déjà portés. Le test étendu fait tomber réellement P2 dans sa bouche et
+  vérifie fermeture/son. Pas d'animation propre de la bille établie à ce stade ;
+  comparaison vidéo de l'original encore nécessaire avant un ajout spécifique.
+- `npm run check` réussi :967tests/150fichiers ; couverture95,11% statements,
+  91,10% branches,96,56% fonctions,95,66% lignes. Chrome :39/41 dans la suite,
+  puis3/3 en relance des scénarios secret/défaites après ajout de l'attente
+  explicite des cinq lignes du menu (deux timeouts initiaux de synchronisation
+  du test). Les41scénarios sont ainsi validés, dont tuyaux Intermediate/Tower
+  à30/60/120Hz, défaites1P/2P et chute dans Chomper.
+- Fichiers : createHamsterballPhysics, hamsterballWallOpenings et son test,
+  remaster.ts, tests/browser/hamsterball.spec.ts, audit Tower, README/architecture.
+- Travail local, non committé/non publié. Préserver tous les travaux Tower déjà
+  présents et les quatre VGM non suivis. Prochaine action : test humain du tuyau,
+  puis référence vidéo originale pour la mort dans Chomper et traversée Tower.
+
+## Tower : checkpoints, actions et secret séparé — 1er décembre 2026
+
+- Suite poursuivie après Chomper/tours : SAFESWITCH(A/B) filtre les points de
+  réapparition par joueur ; sélection immédiate dans le nouveau groupe même si
+  le point dépasse4,5unités, pour ne pas revenir sur l'ancienne branche après une
+  chute immédiate. Un switch vide restaure la recherche non restreinte. Résolveur
+  de proximité existant conservé, pas de prétention à reproduire intégralement
+  les deux recherches natives. États remis à zéro au restart, conservés après mort.
+- ACTION ONCE/SCORE5000 porté par joueur :2500/5000/10000 selon difficulté,
+  visite mémorisée par batch source, affichage200updates. TRAJECTORY<X>5</X>
+  remplace la vitesse par(11,3636…,0,0)monde/s. JUMP : Fwing, cooldown10updates,
+  contrôle suspendu10updates et noDizzy>=200updates ; aucune impulsion verticale
+  inventée. Le facteur natif de commande0,002 sur1update reste adapté par ce
+  blocage dans le contrôleur du portage, à comparer lors d'une vraie traversée.
+- Secrets Tower : trois SECRET et SECRETUNLOCK natifs raccordés. Progression v1
+  compatible étendue par towerArenaUnlocked optionnel ; helpers purs partagés
+  par chargeur et persistance. Ne débloque pas Dizzy et inversement. Bannière
+  « ARENA UNLOCKED! » avec indication Tower Arena à venir ; pas d'arène factice
+  affichée dans le menu. L'arène Tower reste une tâche distincte non réalisée.
+- Tests : états purs, checkpoints par joueur et groupe distant, bonus unique des
+  deux joueurs, trajectoire et cadence Fwing. Chrome/Havok sur vrais portails
+  SCORE/TRAJECTORY/JUMP ; secret Tower sauvegardé après reload et Dizzy inchangé.
+  GOAL Tower ajouté à la régression commune : support physique, arrivée et vert.
+- Fichiers principaux : hamsterballTowerTriggers.ts/.test.ts, simulation,
+  hamsterballProgress.ts/.test.ts, catalogue/chargeur et tests/browser/hamsterball.spec.ts.
+  README/ARCHITECTURE/audit/provenance actualisés. Notes natives dans
+  /tmp/tower-shared-contacts.txt, /tmp/tower-action-native.txt,
+  /tmp/tower-trajectory-native.txt, /tmp/tower-safe-group-references.txt.
+- npm run check final965tests/150fichiers réussi, couverture95,10/91,07/96,54/95,65%,
+  build réussi, avertissement habituel de chunks : /tmp/tower-final-check.log.
+  Build --with-chachaball299ressources/45,7MiB, statique6/6 :
+  /tmp/tower-final-package.log et /tmp/tower-final-preview.log.
+  Chrome complet final103/103 : /tmp/tower-final-browser.log. Le premier run
+  /tmp/tower-complete-browser.log a fait102/103, échec de campagne2P pendant une
+  modification de source ; suite relancée après gel du code pour vérifier proprement.
+- **Prochaine action** : une vraie traversée intégrale Tower en1P/2P et dans les
+  trois difficultés, surtout catapulte→trappes→pont, branches A/B et E:JUMP.
+  Tous les mécanismes de parcours sont raccordés mais cette traversée n'est pas
+  certifiée par des tests locaux. Tower reste sélection directe « aperçu en cours »,
+  hors campagne ; après validation, l'inclure et conserver le retour titre final.
+  Les effets secondaires de débris BREAKER et Tower Arena restent distincts.
+- Aucune nouvelle publication/commit/push. GitHub Pages reste sur la version
+  précédente ; les quatre VGM non suivis préexistants et les assets locaux sont intacts.
+
+## Tower : Chomper et tours fixes — 1er décembre 2026
+
+- Michel autorise la suite après les mécanismes précédents, puis relance « continue ».
+  Chomper et BITE sont raccordés : ouverture0,25 puis×1,2 à25°, maintien25updates,
+  Chomp.ogg en début de fermeture, angle÷2, puis pause aléatoire100..199updates
+  une fois sur deux. Décalage50source, bob sinus10source à3°/update. Tous les états
+  et le hasard sont injectés/purs dans hamsterballTowerChomper.ts.
+- Rendu natif : Chomper.MESH dessiné deux fois à échelle1,15, seconde copie
+  tournée180°Y et décalée−35sourceX, marqueur−20sourceY. Géométrie/matériaux
+  partagés et ressources possédées par la scène. Blanc/rose émissif = matériau
+  original, pas une texture manquante. Aucun collider/mort inventé pour ce MESH
+  de rendu. Native :0x41833d..0x418585,0x41863d..0x4188e4 ; coefficient double1,2
+  vérifié à0x4f9550, SFX+0x4a4. Mise à zéro au reset, pas d'observer/timer ajouté.
+- BITE de P1 ou P2 maintient l'ouverture à25° sans répéter Chomp ; après départ,
+  le cycle reprend. Agrégation des contacts avant une seule avancée par update.
+  Tolérance de contact0,03 pour la marge de repos Havok. La fixture initiale
+  figeait la bille0,35 trop haut à cause du surélèvement normal de spawn ; corrigée
+  pour la poser réellement sur BITE, pas en réduisant les assertions du cycle.
+- Les « tourelles » sont des tours **statiques**, sans tir ni projectile : classe
+  géométrique de base0x471880 dans0x417bf5..0x417d3c. Sept marqueurs TURRET actifs,
+  XTURRET07 exclu ; le premier inventaire8comptait cette balise désactivée.
+  matchesHamsterballMarker ajoute un préfixe explicite au catalogue ; les autres
+  références restent exactes. Fusion rendu/Havok de7×386=2702sommets natifs.
+- Tests : états purs, BITE par P2, départ/reset/absence hors Tower ; NullEngine
+  partage et nettoyage des ressources ; Chrome réel poses des deux copies,
+  maintien/son/reprise, import des sept tours et arrêt de la bille au vrai mur.
+  Captures inspectées : /tmp/tower-chomper-open.png, /tmp/tower-chomper-reset.png,
+  /tmp/chachaball-tower-menu-1P.png (tour supplémentaire derrière les départs).
+- npm run check958tests/149fichiers réussi, couverture95,02/90,94/96,49/95,55%,
+  build réussi avec avertissement de chunks habituel (/tmp/tower-chomper-check.log).
+  Build --with-chachaball :298assets/45,7MiB (/tmp/tower-chomper-package.log).
+  Chrome complet/statique en cours : /tmp/tower-chomper-full-browser.log et
+  /tmp/tower-chomper-preview.log. Aucun nouveau commit/push/déploiement.
+- **Prochaine action** : groupes de checkpoints et actions spécifiques, puis secret
+  et traversée intégrale. Repères déjà relevés, pas encore portés :
+  SAFESWITCH copie le suffixe parenthésé vers joueur+c2c (0x412f79..0x412fc8),
+  filtre les SAFESPOT(A)/(B) au respawn (0x407f02..0x408177, puis seconde recherche).
+  ACTION ONCE/SCORE5000 est mémorisée par joueur+32c, avec multiplicateur de
+  difficulté (0x4131e6..0x413339). TRAJECTORY<X>5</X> remplace le vecteur vitesse,
+  composantes absentes à zéro (0x4133a9..0x413491). JUMP ne donne pas une impulsion
+  verticale explicite :0x4130a2..0x413134 règle7dc/808=10,2f4>=200,29c=0,002,
+  2a0=1 ;29c multiplie le contrôle (0x4061d1), remis à1 au prochain update
+  (0x403f07). À comprendre avant portage, ne pas inventer un saut Space.
+- Tower reste aperçu hors campagne. Garder les anciennes teintes/chutes demandées,
+  ne pas reprendre les ombres de drapeaux du pont Dizzy abandonnées. Les quatre
+  VGM non suivis préexistants et tous les assets/dumps locaux restent intacts.
+
+## Tower : pont-levis, trappes, moulin et masses — 1er décembre 2026
+
+- Demande Michel : poursuivre avec le pont-levis et les autres mécanismes.
+  Pont Tower abaissé une seule fois par OPENSESAME, en21updates, avec BridgeSlam ;
+  chaînes attachées aux marqueurs d'origine via YellowLink.MESH. Les vrais
+  triangles et le support analytique permettent de rouler sur le tablier sans saut.
+- Deux trappes : pivotsZ−/+1,1875, contact commun10updates, ouverture×1,25 à80°,
+  fermeture1°/update. Moulin : phase initiale aléatoire injectée,0,5° facile ou1°
+  normal/frenzied, Whoosh natif. Angles de simulation partagés par rendu et Havok,
+  pose remplacée sans vitesse angulaire synthétique. Tous les états reviennent
+  à leur pose initiale au reset ; aucun observer/timer ajouté.
+- Trois masses : MACETRIGGER, milieu initialement baissé avec attente50updates,
+  cycle natif×1,15 / maintien30..69 / retour1° / maintien10..29. Clink en bas et
+  shatter au contact dangereux selon le callback N:MACE. Pipsqueak retire MACE*.
+  Source : /tmp/tower-mace-full.txt et /tmp/tower-mace-cycle.txt, multiplicateur
+  double1,15 vérifié dans le dump local à4f9500. Géométrie et audio originaux.
+- Fichiers principaux : hamsterballTowerMechanisms.ts/.test.ts,
+  createTowerBridgeChains.ts, catalogue, chargeur, simulation, scène et backend.
+  Audit détaillé : docs/remaster/hamsterball-tower-audit.md (adresses et limites).
+  README/ARCHITECTURE/provenance actualisés ; manifestes du build complétés.
+- Régressions : états purs, déclenchements par P2, reset, contact mortel unique,
+  difficulté. Chrome réel/Havok : passage sur pont abaissé, chaînes fixées, chute
+  entre les deux vantaux, moulin, masses décalées, contact mortel et menu1P/2P.
+  Captures inspectées : /tmp/tower-drawbridge-raised.png et
+  /tmp/tower-drawbridge-lowered.png. Les fixtures de tests partent localement :
+  une téléportation depuis le départ traversait artificiellement LIMIT. Aucune
+  règle de chute du produit modifiée pour contourner cette erreur de test.
+- Validation : Chrome complet100/100 (/tmp/tower-mechanisms-full-browser.log),
+  build --with-chachaball réussi295fichiers/45,6MiB et statique6/6
+  (/tmp/tower-mechanisms-package.log, /tmp/tower-mechanisms-preview.log).
+  npm run check final949tests/147fichiers passé, couverture94,98/90,87/96,44/95,52%,
+  y compris la régression de pente positive : /tmp/tower-mechanisms-final-check.log. Avertissement de gros chunks habituel.
+- Tower reste aperçu hors campagne. **Prochaine action** : Chomper et BITE
+  (0x417bad,0x41802a), puis tourelles et actions/SAFESWITCH/secrets, comparaison
+  des débris BREAKER des masses ; enfin vraie traversée intégrale avant campagne.
+- Travail local, aucun nouveau commit/push/déploiement. VGM préexistants intacts,
+  aucun dump/mesh/audio original ajouté à Git. Ne pas réintroduire les changements
+  de teinte/chute rejetés ni les ombres de drapeaux du pont Dizzy abandonnées.
+
+## Tower visible comme aperçu — 1er décembre 2026
+
+- Michel signale l'absence de Tower dans le menu. Entrée directe ajoutée dans
+  le menu ChaChaBall et le sélecteur de parcours,1P/2P, index5, « aperçu en cours »
+  également visible dans le HUD. HAMSTERBALL_MENU_COURSES contient les cinq
+  entrées ; HAMSTERBALL_COURSES conserve les quatre parcours de campagne.
+- Le chargeur standard résout Tower et sa catapulte, reprend la musique level5,
+  les difficultés, le chrono natif et la remise à zéro. Retour titre après GOAL
+  de Tower ; aucun enchaînement automatique Dizzy→Tower tant qu'il est incomplet.
+- Terrain/musique/catapulte fonctionnels. Trappes, pont-levis, masses, moulin,
+  Chomper/tourelles et triggers associés restent à porter : ne pas annoncer un
+  parcours complet ou traversable. Prochaine action : portage de ces mécanismes.
+- Manifestes du build préparés : Level4, Level4-Catapult, musique5 et sons.
+  Build --with-chachaball réussi :286fichiers/45,5MiB. Aucun asset ajouté à Git.
+- Tests catalogue/manifestes5/5 et Chrome ciblé4/4 (Tower1P/2P, campagnes1P/2P).
+  Captures inspectées : /tmp/chachaball-tower-menu-1P.png (terrain jaune, bille,
+  HUD40s en Normal et label aperçu) ; variante2P également capturée.
+  npm run check935tests/146fichiers réussi, couverture94,68/90,71/95,96/95,22%.
+  Chrome complet :98/99 au premier passage ; unique échec = ancienne liste
+  de quatre titres dans le test Cascade. Liste actualisée, test ciblé repassé1/1
+  (/tmp/tower-menu-cascade-rerun.log). Les98autres scénarios incluent Tower1P/2P.
+  Build statique6/6 (/tmp/tower-menu-preview.log), dont Tower sans route locale.
+  Log de suite : /tmp/tower-menu-full-browser.log. Logs check/build : /tmp/tower-menu-check.log,
+  /tmp/tower-menu-package.log.
+- Modifications locales uniquement ; pas de nouveau commit/push/déploiement.
+  La version GitHub Pages précédente garde quatre entrées. VGM préexistants intacts.
+
+## Audit des cinq durées et catapulte raccordée — 1er décembre 2026
+
+- Demande Michel : vérifier les cinq premiers parcours dans les trois difficultés,
+  Dizzy paraissant trop court. Vérification XML et code natif, pas une estimation
+  vidéo. Tableau complet et adresses dans docs/remaster/hamsterball-times-audit.md.
+  Pipsqueak :70/60/55/50/45 ; Normal :65/55/50/45/40 ; Frenzied :60/50/45/40/35.
+  L'ancien +5/0/−5 appliqué au XML était faux : les bonus natifs sont +10/+5/0.
+- Compteur corrigé : un centième par update11ms, et non dt secondes. Réserve
+  conservée de Cascade vers Intermediate puis les suivants, séparée pour P1/P2 ;
+  menu direct sans réserve, reset/reconstruction avec la réserve d'entrée.
+  L'animation TIME POOL n'est pas portée : addition dès le chargement.
+  Arène inchangée. README et ARCHITECTURE actualisés.
+- Travail Tower poursuivi : E:CATAPULTBOTTOM capture, attente50updates,
+  rotation du centre de la bille de1,25fois le delta du bras, vitesse native17
+  dans(0,1,−1), remise dynamique à63updates. DropInShort à la capture,
+  Catapult.ogg au premier mouvement, distinct du Snap des tapettes.
+  Snapshot/backend partagent l'angle ; reset purge état/capture/pose.
+  Les triggers noCollide restent non solides ; la requête de contact seule les lit.
+- Tower reste hors menu et hors campagne. Prochaine action : trappes, pont-levis,
+  masses, moulin, Chomper/tourelles, secrets, puis traversée complète et inspection
+  visuelle. Ne pas considérer le test isolé de catapulte comme un niveau terminé.
+- Validation finale réussie : npm run check934tests/146fichiers, couverture
+  94,68/90,71/95,96/95,21%, build réussi (avertissement habituel de chunks).
+  Chrome complet97/97. Logs /tmp/hb-timers-catapult-check.log et
+  /tmp/hb-timers-catapult-browser.log. Le premier lint a signalé quatre arguments inutilisés dans un stub,
+  corrigés avant relance. Test Chrome de catapulte corrigé pour attendre la capture
+  réelle après la chute initiale ; immobilité vérifiée à partir de cette capture.
+- Ces changements sont locaux : aucune nouvelle publication, aucun commit/push
+  de cette étape. Version publique inchangée9812b44. Quatre VGM préexistants
+  non suivis laissés intacts ; aucun dump ni nouvel asset original commité.
+
 ## Publié, puis début Tower Race — 1er décembre 2026
 
 - **Version publiée et vérifiée** : commit source9812b44 poussé sur Remaster ;

@@ -1,3 +1,5 @@
+import { createTowerChomper } from './createTowerChomper';
+import { createTowerBridgeChains } from './createTowerBridgeChains';
 import {
   HAMSTERBALL_FLAG_SEGMENTS,
   writeHamsterballFlagPositions,
@@ -13,6 +15,7 @@ import { createHamsterballActors } from './createHamsterballActors';
 import { SECRET_UNLOCK_TILE_LIFT, level3PropAngle } from './hamsterballLevel3';
 import {
   createHamsterballCameraPath,
+  createChomperCameraHold,
   sampleHamsterballOpeningToRef,
 } from './hamsterballCamera';
 import {
@@ -327,6 +330,18 @@ export function createHamsterballScene(
     });
   }
 
+  const syncTowerChomper = createTowerChomper(
+    scene,
+    world,
+    getTexture,
+    (mesh) => shadows.addShadowCaster(mesh),
+  );
+  const syncTowerChains = createTowerBridgeChains(
+    scene,
+    movingProps,
+    world.bridgeChainMesh,
+    getTexture,
+  );
   const arenaLiftRoots: TransformNode[] = [];
   if (world.arenaSpawnMesh)
     for (let i = 0; i < 2; i++) {
@@ -568,6 +583,8 @@ export function createHamsterballScene(
   cam.maxZ = 450;
   scene.activeCamera = cam;
 
+  const chomperCameraHold = createChomperCameraHold(world);
+  const cameraFocus = new Vector3();
   let cameraPath = createHamsterballCameraPath(world);
   let wasOpening = false;
   const camTarget = new Vector3(
@@ -646,7 +663,7 @@ export function createHamsterballScene(
           p1.life === 'goal' ||
           p1.life === 'falling' ||
           p1.life === 'melting' ||
-          (p1.life === 'respawning' && riding(1))),
+          p1.life === 'respawning'),
       );
       const p2Visible = Boolean(
         p2 &&
@@ -654,7 +671,7 @@ export function createHamsterballScene(
           p2.life === 'goal' ||
           p2.life === 'falling' ||
           p2.life === 'melting' ||
-          (p2.life === 'respawning' && riding(2))),
+          p2.life === 'respawning'),
       );
       const p1Pos = p1Visible && p1 ? p1.position : null;
       const p2Pos = p2Visible && p2 ? p2.position : null;
@@ -691,11 +708,11 @@ export function createHamsterballScene(
       secondTrail.update(p2Pos, p2Pos && p2 ? p2.velocity : null, dtSeconds);
       firstRespawn(
         p1?.life === 'respawning' && !world.arena ? p1.position : null,
-        animTime,
+        (1 - (p1?.hamsterballRespawnScale ?? 1)) * 45,
       );
       secondRespawn(
         p2?.life === 'respawning' && !world.arena ? p2.position : null,
-        animTime,
+        (1 - (p2?.hamsterballRespawnScale ?? 1)) * 45,
       );
       firstShatter(
         p1?.life === 'shattered' ? p1.position : null,
@@ -747,8 +764,9 @@ export function createHamsterballScene(
       syncActors(snapshot.hamsterballActors ?? []);
       // Sync animated moving props (e.g. Level 2 drawbridge)
       for (const prop of animatedPropNodes) {
-        const angle =
-          prop.motion === 'drawbridge'
+        const angle = prop.motion.startsWith('tower')
+          ? (snapshot.hamsterballPropAngles?.[prop.index] ?? 0)
+          : prop.motion === 'drawbridge'
             ? computeDrawbridgeAngle(snapshot.bridgePhase)
             : level3PropAngle(
                 prop.motion,
@@ -761,15 +779,27 @@ export function createHamsterballScene(
             mesh.visibility =
               snapshot.hamsterballSecretOpacity?.[prop.index] ?? 0;
         prop.root.rotation.set(
-          prop.motion === 'waterwheel' ? angle : 0,
+          prop.motion === 'waterwheel' ||
+            (prop.motion.startsWith('tower') &&
+              prop.motion !== 'towerDrawbridge' &&
+              prop.motion !== 'towerMace')
+            ? angle
+            : 0,
           prop.yaw +
             (prop.motion === 'swirl' || prop.motion === 'arenaSwirl'
               ? angle
               : 0),
-          prop.motion === 'drawbridge' || prop.motion === 'tipper' ? angle : 0,
+          prop.motion === 'drawbridge' ||
+            prop.motion === 'towerDrawbridge' ||
+            prop.motion === 'towerMace' ||
+            prop.motion === 'tipper'
+            ? angle
+            : 0,
         );
       }
 
+      syncTowerChomper(snapshot.hamsterballChomper);
+      syncTowerChains(snapshot.hamsterballPropAngles ?? []);
       for (const [index, root] of mousetrapRoots.entries()) {
         const remaining = snapshot.mousetrapTimers?.[index] ?? 0;
         const pose = mousetrapFlightPose(
@@ -843,6 +873,7 @@ export function createHamsterballScene(
         return;
       }
       if (snapshot.phase === 'opening') {
+        chomperCameraHold.reset();
         const openingAnchor = p2
           ? {
               x: (leader.position.x + p2.position.x) / 2,
@@ -885,18 +916,25 @@ export function createHamsterballScene(
         return;
       }
 
-      const lx = leader.position.x;
-      const ly = leader.position.y + CHACHABALL_VISUAL_RADIUS;
-      const lz = leader.position.z;
+      const mouthHeld = chomperCameraHold.sampleToRef(leader, cameraFocus);
+      const lx = cameraFocus.x;
+      const ly = cameraFocus.y + CHACHABALL_VISUAL_RADIUS;
+      const lz = cameraFocus.z;
 
       // Smooth velocity look-ahead like original Hamsterball so upcoming turns/drops stay visible
       const laBlend = Math.min(1, dtSeconds * 4.0);
       lookAhead.x +=
-        (Math.max(-3.2, Math.min(3.2, leader.velocity.x * 0.28)) -
+        (Math.max(
+          -3.2,
+          Math.min(3.2, mouthHeld ? 0 : leader.velocity.x * 0.28),
+        ) -
           lookAhead.x) *
         laBlend;
       lookAhead.z +=
-        (Math.max(-3.2, Math.min(3.2, leader.velocity.z * 0.28)) -
+        (Math.max(
+          -3.2,
+          Math.min(3.2, mouthHeld ? 0 : leader.velocity.z * 0.28),
+        ) -
           lookAhead.z) *
         laBlend;
 

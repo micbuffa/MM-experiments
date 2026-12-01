@@ -297,6 +297,12 @@ export interface HamsterballNativeProp {
   readonly motion:
     | 'static'
     | 'drawbridge'
+    | 'towerCatapult'
+    | 'towerDrawbridge'
+    | 'towerMace'
+    | 'towerTrapdoor'
+    | 'towerTrapdoorReverse'
+    | 'towerWindmill'
     | 'tipper'
     | 'waterwheel'
     | 'arenaSwirl'

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   HAMSTERBALL_COURSES,
+  matchesHamsterballMarker,
+  HAMSTERBALL_MENU_COURSES,
   getHamsterballCourseNumber,
   getHamsterballCourse,
   getNextHamsterballCourse,
@@ -10,11 +12,13 @@ import {
 describe('ChaChaBall campaign catalog', () => {
   it('chains available courses in catalog order and ends after the final course', () => {
     expect(HAMSTERBALL_COURSES.map((course) => course.index)).toEqual([
-      1, 4, 2, 3,
+      1, 4, 2, 3, 5,
     ]);
     expect(getNextHamsterballCourse(1)).toBe(getHamsterballCourse(4));
     expect(getNextHamsterballCourse(4)).toBe(getHamsterballCourse(2));
-    expect([1, 4, 2, 3].map(getHamsterballCourseNumber)).toEqual([1, 2, 3, 4]);
+    expect([1, 4, 2, 3, 5].map(getHamsterballCourseNumber)).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
     expect(getHamsterballCourseNumber(99)).toBe(99);
     expect(getHamsterballCourse(4)).toMatchObject({
       name: 'Cascade Race',
@@ -22,7 +26,7 @@ describe('ChaChaBall campaign catalog', () => {
       meshWorldFile: 'LevelCascade.MESHWORLD',
     });
     expect(getNextHamsterballCourse(2)).toBe(getHamsterballCourse(3));
-    expect(getNextHamsterballCourse(3)).toBeUndefined();
+    expect(getNextHamsterballCourse(3)).toBe(getHamsterballCourse(5));
     expect(getNextHamsterballCourse(0)).toBeUndefined();
     expect(getNextHamsterballCourse(99)).toBeUndefined();
     expect(getHamsterballCourse(99)).toBeUndefined();
@@ -46,5 +50,65 @@ describe('ChaChaBall campaign catalog', () => {
         (-degrees! * Math.PI) / 180,
       );
     expect(computeDrawbridgeAngle(-1)).toBeCloseTo(-Math.PI / 4);
+  });
+});
+
+it('includes Tower exactly once in the campaign and direct menu', () => {
+  expect(HAMSTERBALL_MENU_COURSES.map((c) => c.index)).toEqual([1, 4, 2, 3, 5]);
+  expect(getHamsterballCourse(5)).toMatchObject({
+    name: 'Tower Race',
+    musicIndex: 5,
+  });
+  expect(getHamsterballCourse(5)?.preview).toBeUndefined();
+  expect(HAMSTERBALL_MENU_COURSES.filter((c) => c.index === 5)).toHaveLength(1);
+  expect(getHamsterballCourse(5)?.subMeshes).toContainEqual(
+    expect.objectContaining({
+      markerName: 'DRAWBRIDGE',
+      motion: 'towerDrawbridge',
+    }),
+  );
+  expect(getHamsterballCourse(5)?.subMeshes).toContainEqual(
+    expect.objectContaining({
+      markerName: 'TRAPDOOR',
+      motion: 'towerTrapdoor',
+      offset: { x: 0, y: 0, z: -1.1875 },
+    }),
+  );
+  expect(getNextHamsterballCourse(3)).toBe(getHamsterballCourse(5));
+  expect(getNextHamsterballCourse(5)).toBeUndefined();
+  expect(getHamsterballCourseNumber(5)).toBe(5);
+});
+
+it('loads only native turret prefixes and keeps exact matching for the other mechanisms', () => {
+  const ref = {
+    markerName: 'TURRET',
+    markerMatch: 'prefix' as const,
+    meshWorldFile: 'Level4-Turret.MESHWORLD',
+  };
+  expect(
+    [
+      'TURRET',
+      'TURRET01',
+      'TURRET09',
+      'XTURRET07',
+      ' MACE ',
+      'turret02',
+    ].filter((name) => matchesHamsterballMarker(name, ref)),
+  ).toEqual(['TURRET', 'TURRET01', 'TURRET09', 'turret02']);
+  expect(
+    matchesHamsterballMarker('MACE01', {
+      markerName: 'MACE',
+      meshWorldFile: 'Level4-Mace.MESHWORLD',
+    }),
+  ).toBe(false);
+  expect(
+    matchesHamsterballMarker(' mace ', {
+      markerName: 'MACE',
+      meshWorldFile: 'Level4-Mace.MESHWORLD',
+    }),
+  ).toBe(true);
+  expect(getHamsterballCourse(5)?.subMeshes).toContainEqual({
+    ...ref,
+    motion: 'static',
   });
 });

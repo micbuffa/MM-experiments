@@ -75,6 +75,8 @@ export type MeshWorldGeometry = Pick<
 >;
 
 export interface ParsedMeshWorld {
+  readonly chomperMesh?: MeshWorldGeometry;
+  readonly bridgeChainMesh?: MeshWorldGeometry;
   readonly backgroundColor?: readonly [number, number, number];
   readonly arena?: boolean;
   readonly arenaSpawnMesh?: MeshWorldGeometry;

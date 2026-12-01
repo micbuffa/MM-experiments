@@ -4,6 +4,7 @@ export type HamsterballDifficulty = 'pipsqueak' | 'normal' | 'frenzied';
 export interface HamsterballProgress {
   readonly difficulty: HamsterballDifficulty;
   readonly dizzyArenaUnlocked: boolean;
+  readonly towerArenaUnlocked?: boolean;
 }
 export interface HamsterballStorage {
   getItem(key: string): string | null;
@@ -37,6 +38,9 @@ export function loadHamsterballProgress(
       difficulty,
       dizzyArenaUnlocked:
         'dizzyArenaUnlocked' in data && data.dizzyArenaUnlocked === true,
+      ...('towerArenaUnlocked' in data && data.towerArenaUnlocked === true
+        ? { towerArenaUnlocked: true }
+        : {}),
     };
   } catch {
     return fallback;
@@ -57,7 +61,7 @@ export function saveHamsterballProgress(
     return false;
   }
 }
-/** Original menu 0x50a220/0x50a388: +5s/half score, normal, -5s/double score. */
+/** Native0x42d4c5: XML TIME +10/+5/+0s. Menu describes offsets relative to Normal. */
 export function withHamsterballDifficulty(
   course: HamsterballCourseMeta,
   difficulty: HamsterballDifficulty,
@@ -67,7 +71,13 @@ export function withHamsterballDifficulty(
     difficulty,
     timerSeconds:
       course.timerSeconds +
-      (difficulty === 'pipsqueak' ? 5 : difficulty === 'frenzied' ? -5 : 0),
+      (course.kind === 'arena'
+        ? 0
+        : difficulty === 'pipsqueak'
+          ? 10
+          : difficulty === 'normal'
+            ? 5
+            : 0),
   };
 }
 export function hamsterballScoreMultiplier(
@@ -87,7 +97,30 @@ export function worldForHamsterballDifficulty(
     mousetraps: [],
     mousetrapRotations: [],
     markers: world.markers.filter(
-      (m) => !/^(GLUEBIE|TIPPER|BADBALL|MOUSETRAP|SECRET)/i.test(m.name),
+      (m) => !/^(GLUEBIE|TIPPER|BADBALL|MOUSETRAP|SECRET|MACE)/i.test(m.name),
     ),
   };
+}
+
+/** Original secrets persist distinct per-course arena flags (0x428c70). */
+export function hamsterballSecretIsUnlocked(
+  progress: HamsterballProgress,
+  index: number,
+): boolean {
+  return index === 3
+    ? progress.dizzyArenaUnlocked
+    : index === 5
+      ? progress.towerArenaUnlocked === true
+      : false;
+}
+export function unlockHamsterballSecret(
+  progress: HamsterballProgress,
+  index: number,
+): HamsterballProgress {
+  if (hamsterballSecretIsUnlocked(progress, index)) return progress;
+  return index === 3
+    ? { ...progress, dizzyArenaUnlocked: true }
+    : index === 5
+      ? { ...progress, towerArenaUnlocked: true }
+      : progress;
 }

@@ -248,7 +248,14 @@ export type RemasterEvent =
         | 'bubble1'
         | 'bubble2'
         | 'Unlock'
-        | 'Bumper';
+        | 'Bumper'
+        | 'Catapult'
+        | 'DropInShort'
+        | 'Trapdoor'
+        | 'Whoosh'
+        | 'Clink'
+        | 'Chomp'
+        | 'Fwing';
       readonly gain: number;
     }
   | { readonly type: 'gameOver' };
@@ -265,6 +272,7 @@ export interface RemasterPlayerState {
   readonly stateTimer: number;
   readonly catchUpTimer: number;
   readonly timeBonusTimer: number;
+  readonly hamsterballRespawnScale?: number;
   readonly hamsterballSticky?: boolean;
   readonly hamsterballTarPatches?: readonly { readonly normal: Vec3 }[];
   readonly hamsterballShellRotation?: {
@@ -312,6 +320,11 @@ export interface RemasterSnapshot {
   readonly openingProgress: number;
   readonly startLiftPhase: StartLiftPhase | undefined;
   readonly bridgePhase: number;
+  readonly hamsterballChomper?: {
+    readonly angle: number;
+    readonly height: number;
+  };
+  readonly hamsterballPropAngles?: readonly number[];
   readonly hamsterballBumperFlashes?: Readonly<Record<string, number>>;
   readonly hamsterballSecretOpacity?: readonly number[];
   readonly hamsterballSecretUnlocked?: boolean;

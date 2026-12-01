@@ -458,11 +458,16 @@ export function createChaChaBall(
       introductionYaw = Math.PI * 0.25,
     ) {
       if (introduction) facingYaw = introductionYaw;
-      if (!player || player.life === 'respawning') {
+      if (!player) {
         root.setEnabled(false);
         return;
       }
-      root.setEnabled(true);
+      const respawnScale =
+        player.life === 'respawning'
+          ? (player.hamsterballRespawnScale ?? 0)
+          : 1;
+      root.scaling.setAll(respawnScale);
+      root.setEnabled(respawnScale > 0);
       root.position.set(
         player.position.x,
         player.position.y + r,

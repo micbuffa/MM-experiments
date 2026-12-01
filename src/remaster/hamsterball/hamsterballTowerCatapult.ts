@@ -1,4 +1,6 @@
-/** Tower Race native0x417e33 and0x43d450..0x43d739. Not connected to gameplay yet. */
+import { HAMSTERBALL_TICK_SECONDS } from './hamsterballMechanics';
+import type { Vec3 } from '../levels/remasterLevel';
+/** Tower Race native0x417e33 and0x43d450..0x43d739. Cycle and explicit marble transport. */
 export interface TowerCatapultState {
   readonly phase: 'idle' | 'armed' | 'holding' | 'returning';
   readonly angleDegrees: number;
@@ -58,5 +60,44 @@ export function stepTowerCatapult(state: TowerCatapultState): {
     },
     snap: false,
     launch: false,
+  };
+}
+
+/** Native0x43d538..43d615 rotates the marble by1.25 times the mesh angle delta. */
+export function carryTowerCatapultMarble(
+  feet: Vec3,
+  pivot: Vec3,
+  fromDegrees: number,
+  toDegrees: number,
+  radius: number,
+  yaw = 0,
+): Vec3 {
+  const cy = Math.cos(yaw),
+    sy = Math.sin(yaw);
+  const dx = feet.x - pivot.x,
+    dz = feet.z - pivot.z;
+  const x = cy * dx - sy * dz,
+    z = sy * dx + cy * dz;
+  const y = feet.y + radius - pivot.y;
+  const angle = ((toDegrees - fromDegrees) * 1.25 * Math.PI) / 180;
+  const ny = Math.cos(angle) * y - Math.sin(angle) * z;
+  const nz = Math.sin(angle) * y + Math.cos(angle) * z;
+  return {
+    x: pivot.x + cy * x + sy * nz,
+    y: pivot.y + ny - radius,
+    z: pivot.z - sy * x + cy * nz,
+  };
+}
+/** Native17 units/update, or the later boosted25-unit(0,2,-1) variant. */
+export function towerCatapultLaunchVelocity(boosted = false, yaw = 0): Vec3 {
+  const scale = 0.025 / HAMSTERBALL_TICK_SECONDS;
+  const speed = (boosted ? 25 : 17) * scale;
+  const y = boosted ? 2 : 1,
+    length = Math.hypot(y, 1);
+  const z = -speed / length;
+  return {
+    x: Math.sin(yaw) * z,
+    y: (speed * y) / length,
+    z: Math.cos(yaw) * z,
   };
 }

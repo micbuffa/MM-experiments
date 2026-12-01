@@ -1,5 +1,16 @@
 # Decisions and Evidence
 
+## Cadrage de la bouche de Chomper — 1er décembre 2026
+
+Michel constate que suivre la bille jusqu'au fond détruit l'impression qu'elle
+est mangée. Choix de présentation : retenir le focus au franchissement descendant
+du rectangle BITE de Tower, jusqu'au respawn ou retour au-dessus de l'entrée.
+Le tracker pur appartient à la scène, sans modifier la simulation, les collisions,
+le temps de chute ni le cycle natif des mâchoires. Les autres chutes conservent
+leur suivi. Cette adaptation est explicitement distinguée de l'analyse du code
+original : aucune identité avec sa caméra Windows n'est affirmée. Validation :
+tests purs et Chrome à30/60/120Hz, capture de la bouche inspectée.
+
 ## Level 5: Bird Death and Squashes — November 22, 2026
 
 The official [MAME Atari System I driver](https://github.com/mamedev/mame/blob/master/src/mame/atari/atarisy1.cpp)

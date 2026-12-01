@@ -1,5 +1,7 @@
 import {
   pipeCollisionOpenings,
+  pipeShellContainsPortals,
+  collisionBatchBounds,
   subtractWallOpening,
 } from './hamsterballWallOpenings';
 import {
@@ -69,6 +71,7 @@ export async function createHamsterballPhysics(
   const ownedShapes: PhysicsShapeMesh[] = [];
   const ownedAggregates: PhysicsAggregate[] = [];
 
+  const pipeIndices: number[] = [];
   const floorIndices: number[] = [];
   const wallIndices: number[] = [];
   const pos = world.positions;
@@ -76,10 +79,27 @@ export async function createHamsterballPhysics(
   const openings = pipeCollisionOpenings(
     world.popoutBounds,
     REMASTER_PHYSICS.marbleRadius,
+    // Tower's pipe opens beside the windmill facade. Intermediate's wide bent
+    // passage needs its existing chamber, so confine side cuts only in Tower.
+    world.markers.some((m) => m.name.toUpperCase() === 'WINDMILL'),
   );
 
+  const inlets = world.batches
+    .filter((b) => /^[EN]:DROPIN/i.test(b.name))
+    .map((b) => collisionBatchBounds(pos, b.indices));
   for (const batch of world.batches) {
     if (batch.noCollide) continue;
+    // Native pipe shells are untextured anonymous meshes enclosing both ports.
+    // Keep their walls solid, but let gravity carry the sphere through bends.
+    const isPipeShell =
+      !batch.name &&
+      batch.material.textures.length === 0 &&
+      pipeShellContainsPortals(
+        collisionBatchBounds(pos, batch.indices),
+        inlets,
+        world.popoutBounds,
+        REMASTER_PHYSICS.marbleRadius,
+      );
     const isBackdropWall = batch.name.toUpperCase().startsWith('S:WALLS');
     const idx = batch.indices;
     for (let t = 0; t + 2 < idx.length; t += 3) {
@@ -107,7 +127,11 @@ export async function createHamsterballPhysics(
       const nz = vx * uy - vy * ux;
       const len = Math.hypot(nx, ny, nz);
       if (len < 1e-6) continue;
-      const indices = ny / len >= 0.22 ? floorIndices : wallIndices;
+      const indices = isPipeShell
+        ? pipeIndices
+        : ny / len >= 0.22
+          ? floorIndices
+          : wallIndices;
       if (isBackdropWall && openings.length) {
         const triangle = [
           { x: ax, y: ay, z: az },
@@ -161,6 +185,13 @@ export async function createHamsterballPhysics(
   }
 
   addStaticCollider(
+    'hb-pipe-collider',
+    pipeIndices,
+    0,
+    0,
+    PhysicsMaterialCombineMode.MULTIPLY,
+  );
+  addStaticCollider(
     'hb-floor-collider',
     floorIndices,
     0.38,
@@ -174,6 +205,8 @@ export async function createHamsterballPhysics(
     0.25,
     PhysicsMaterialCombineMode.MAXIMUM,
   );
+
+  const propAngles = new Map<number, number>();
 
   // Animated kinematic props (e.g. Level 2 drawbridge hinged at local origin).
   // Moving props use their original triangle geometry; no enlarged box deck.
@@ -216,6 +249,7 @@ export async function createHamsterballPhysics(
       prop.motion === 'swirl' ||
       prop.motion === 'arenaSwirl' ||
       prop.motion === 'waterwheel' ||
+      prop.motion.startsWith('tower') ||
       prop.motion === 'secret' ||
       prop.motion === 'secretUnlock'
         ? {
@@ -408,26 +442,41 @@ export async function createHamsterballPhysics(
           active ? PhysicsMotionType.DYNAMIC : PhysicsMotionType.ANIMATED,
         );
     },
+    setHamsterballPropAngle(index, radians) {
+      propAngles.set(index, radians);
+    },
     resetHamsterballProps() {
+      propAngles.clear();
       propTime = 0;
     },
     step(dt: number): void {
       if (animatedColliders.length > 0) {
         propTime += dt;
         for (const col of animatedColliders) {
-          const angle =
-            col.motion === 'drawbridge'
+          const angle = col.motion.startsWith('tower')
+            ? (propAngles.get(col.index) ?? 0)
+            : col.motion === 'drawbridge'
               ? computeDrawbridgeAngle(propTime)
               : level3PropAngle(col.motion, propTime, col.index);
           Quaternion.RotationYawPitchRollToRef(
             (col.yaw ?? 0) + (col.motion === 'swirl' ? angle : 0),
-            col.motion === 'waterwheel' ? angle : 0,
-            col.motion === 'drawbridge' || col.motion === 'tipper' ? angle : 0,
+            col.motion === 'waterwheel' ||
+              (col.motion.startsWith('tower') &&
+                col.motion !== 'towerDrawbridge' &&
+                col.motion !== 'towerMace')
+              ? angle
+              : 0,
+            col.motion === 'drawbridge' ||
+              col.motion === 'towerDrawbridge' ||
+              col.motion === 'towerMace' ||
+              col.motion === 'tipper'
+              ? angle
+              : 0,
             tmpPropQuat,
           );
-          if (col.motion === 'waterwheel') {
-            // Transport is already applied once by the native contact callback.
-            // TELEPORT updates geometry without synthesizing angular velocity.
+          if (col.motion === 'waterwheel' || col.motion.startsWith('tower')) {
+            // Native mechanisms replace their pose directly. TELEPORT prevents
+            // Havok from synthesizing a launch from their angular displacement.
             col.body.disablePreStep = false;
             col.mesh.rotationQuaternion!.copyFrom(tmpPropQuat);
             col.body.setAngularVelocity(Vector3.ZeroReadOnly);

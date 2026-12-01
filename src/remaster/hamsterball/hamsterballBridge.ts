@@ -77,6 +77,6 @@ export function resolveBridgeSupport(
     supported: true,
     blocked: false,
     height,
-    vx: velocity.x + 30 * Math.abs(Math.sin(angle) * c) * dt,
+    vx: velocity.x - 30 * Math.sin(angle) * c * dt,
   };
 }

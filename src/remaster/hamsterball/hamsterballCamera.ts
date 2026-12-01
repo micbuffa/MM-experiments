@@ -1,3 +1,4 @@
+import type { RemasterPlayerState } from '../engine/remasterSimulation';
 import type { Vec3 } from '../levels/remasterLevel';
 import type { ParsedMeshWorld } from './parseMeshWorld';
 
@@ -221,4 +222,83 @@ export function sampleHamsterballOpeningToRef(
 export function chaChaCelebration(progress: number): number {
   if (progress <= 0.74 || progress >= 0.93) return 0;
   return Math.sin(((progress - 0.74) / 0.19) * Math.PI);
+}
+
+export interface ChomperCameraHold {
+  reset(): void;
+  sampleToRef(
+    player: Pick<RemasterPlayerState, 'id' | 'position' | 'life'>,
+    out: HamsterballCameraPose['target'],
+  ): boolean;
+}
+
+/** Presentation choice: keep the mouth in frame while the marble falls inside.
+ * Own this tracker per scene; reset during the opening or on a player respawn.
+ * The native BITE plane defines the entrance, without changing simulation state.
+ */
+export function createChomperCameraHold(
+  world: Pick<ParsedMeshWorld, 'positions' | 'batches' | 'markers'>,
+): ChomperCameraHold {
+  const bite = world.markers.some((m) => m.name.toUpperCase() === 'CHOMPER')
+    ? world.batches.find((b) => b.name.toUpperCase() === 'E:BITE')
+    : undefined;
+  let minX = Infinity,
+    maxX = -Infinity,
+    minZ = Infinity,
+    maxZ = -Infinity,
+    mouthY = -Infinity;
+  for (const i of bite?.indices ?? []) {
+    minX = Math.min(minX, world.positions[i * 3]!);
+    maxX = Math.max(maxX, world.positions[i * 3]!);
+    mouthY = Math.max(mouthY, world.positions[i * 3 + 1]!);
+    minZ = Math.min(minZ, world.positions[i * 3 + 2]!);
+    maxZ = Math.max(maxZ, world.positions[i * 3 + 2]!);
+  }
+  const previous = { x: 0, y: 0, z: 0 },
+    anchor = { x: 0, y: 0, z: 0 };
+  let hasPrevious = false,
+    held = false,
+    playerId: 1 | 2 | undefined;
+  function reset() {
+    hasPrevious = false;
+    held = false;
+    playerId = undefined;
+  }
+  return {
+    reset,
+    sampleToRef(player, out) {
+      const p = player.position;
+      const resetLife = player.life === 'respawning' || player.life === 'goal';
+      if (player.id !== playerId || resetLife) reset();
+      playerId = player.id;
+      out.x = p.x;
+      out.y = p.y;
+      out.z = p.z;
+      if (!Number.isFinite(mouthY) || resetLife) return false;
+      // Ignore Havok's tiny resting offsets on an adjacent lip of the entrance.
+      const planeY = mouthY - 0.05;
+      if (held && p.y >= planeY) held = false;
+      if (!held && hasPrevious && previous.y >= planeY && p.y < planeY) {
+        const t = (planeY - previous.y) / (p.y - previous.y);
+        const x = previous.x + (p.x - previous.x) * t;
+        const z = previous.z + (p.z - previous.z) * t;
+        if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) {
+          anchor.x = x;
+          anchor.y = mouthY;
+          anchor.z = z;
+          held = true;
+        }
+      }
+      previous.x = p.x;
+      previous.y = p.y;
+      previous.z = p.z;
+      hasPrevious = true;
+      if (held) {
+        out.x = anchor.x;
+        out.y = anchor.y;
+        out.z = anchor.z;
+      }
+      return held;
+    },
+  };
 }

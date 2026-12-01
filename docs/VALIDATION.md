@@ -1,5 +1,212 @@
 # Validation
 
+## 1er décembre 2026 — Version Tower prête à publier
+
+- Demande explicite de commit/push et déploiement ; périmètre : cinq courses,
+  secret Tower sauvegardé, correctifs de collisions, reconstruction et caméra.
+- `npm run check` réussi :979tests/151fichiers, couverture95,18/91,20/96,73/95,73%.
+  Suite Chrome complète111/111 réussie, sans sélection de tests.
+- Logs : /tmp/tower-release-check.log et /tmp/tower-release-browser.log.
+- Publication sous /remaster seulement ; vérifier le paquet statique puis le
+  site réellement servi avant de confirmer le déploiement. Tower Arena et Up
+  Race sont les travaux suivants, hors de la version stable à publier.
+
+## 1er décembre 2026 — Tower rejoint la campagne
+
+- Validation humaine de traversée reçue de Michel ; catalogue et menus promus
+  à cinq courses1/4/2/3/5. Après Dizzy, Tower ; après Tower, titre provisoire.
+- Tests purs catalogue/temps7/7 ; `npm run check` réussi :979tests/151fichiers,
+  couverture95,18/91,20/96,73/95,73%, avertissement habituel de taille des chunks.
+- Chrome : campagne1P/2P avec scores et réserves temporelles par joueur, menu/
+  sélecteur Tower sans aperçu, titre après Tower, secret séparé. Premier passage
+  5/6 ; un échec lié à la zone d'arrivée synthétique trop petite pour les départs
+  2P de Tower. Fixture adaptée, relance des deux campagnes :2/2. Les arrivées
+  réelles ne changent pas. Capture HUD Tower inspectée.
+- Build statique contributeur299assets/45,7MiB ; preview6/6, cinq courses et
+  Dizzy Arena avec assets locaux packagés, aucune route de développement.
+- Secret Tower et arène originale confirmés dans les données/code locaux ;
+  arène non jouable dans le portage, prochaine étape. Aucun nouveau déploiement.
+- Logs : /tmp/tower-campaign-check.log, /tmp/tower-campaign-browser.log,
+  /tmp/tower-campaign-flow-final.log, /tmp/tower-campaign-package.log,
+  /tmp/tower-campaign-preview.log.
+
+## 1er décembre 2026 — Façade du moulin et reconstruction après chute
+
+- Implémenté : ouverture de collision POPOUT Tower resserrée latéralement,
+  reconstruction native0→1 pendant101updates et effet de fragments synchronisé
+  sur chaque respawn, avec remise à zéro. Ni durée de chute ni arène modifiées.
+- Oracle x86 sur0x4046b3..0x4046f9 exécuté, valeurs1/25/50/100/101updates
+  conservées dans les tests purs. Pas d'exécution complète de la partie Windows.
+- Tests ciblés purs41/41. `npm run check` réussi :979tests/151fichiers ; couverture
+  95,18/91,20/96,73/95,73%. Avertissement de taille des chunks Vite habituel.
+- Chrome ciblé9/9 : mur original du moulin bloquant dans les deux sens,
+  murs Cascade/Dizzy et tuyaux Intermediate/Tower préservés ; arène, caméra
+  Chomper30/60/120Hz ; P1/P2 reconstruits après une chute à120s de scène,
+  huit fragments visibles, croissance progressive, restitution du contrôle/reset.
+- Captures P1/P2 inspectées : /tmp/tower-void-respawn-p1.png et
+  /tmp/tower-void-respawn-p2.png. Ressenti à confirmer par Michel.
+- Logs : /tmp/tower-wall-death-check.log et /tmp/tower-wall-death-browser.log.
+  Suite complète :45/46 ; test goudron borné à4s trop court avec le nouveau
+  respawn natif. Fixture attend maintenant le retour actif, avec plafond6s.
+  Relance goudron + reconstruction P1/P2 :3/3, soit46scénarios vérifiés sur
+  les deux exécutions. Logs : /tmp/tower-wall-death-browser-full.log et
+  /tmp/tower-wall-death-browser-respawn-final.log. Travail local sans déploiement.
+
+## 1er décembre 2026 — Caméra de la fosse Chomper
+
+- Implémenté : focus retenu au passage descendant dans BITE jusqu'au respawn,
+  uniquement avec CHOMPER. Reset et reprise testés ; autres chutes inchangées.
+  Adaptation de présentation demandée par Michel, pas une caméra Windows mesurée.
+- Tests purs caméra9/9 ; `npm run check` réussi :973tests/150fichiers, couverture
+  95,15/91,16/96,59/95,70%. Avertissement de taille des chunks Vite habituel.
+- Chrome4/4 ciblés, puis7/7 d'intégration : vraie chute Havok à30/60/120Hz,
+  bille descendue de plus de3unités avec caméra maintenue, mâchoires/Chomp,
+  reprise au respawn et suivi d'une chute hors bouche ; introductions/survols
+  et menus Tower1P/2P préservés.
+- Capture `/tmp/tower-mouth-camera-60.png` inspectée : bouche visible, bille
+  cachée pendant sa chute en contrebas. Validation de confort par Michel restante.
+- Logs : /tmp/chomper-camera-check.log, /tmp/chomper-camera-browser.log,
+  /tmp/chomper-camera-integration.log. Travail local sans déploiement.
+
+## 1er décembre 2026 — Chomper vérifié par exécution x86
+
+- Analyse de l'exécutable local et exécution Unicorn du callback complet Tower
+  E:BITE + traitement commun : seules deux écritures sur Tower (stage/angle),
+  aucune sur les4096octets témoins de bille. Comparaisons de chaînes Windows
+  substituées par leurs résultats ASCII exacts ; aucune action de jeu simulée.
+- Cycle x86 original exécuté : après le dernier contact traité, son à0,275s,
+  angle nul à0,330s. Branche audio enregistrée, périphérique sonore non exécuté.
+- Chute, disparition et réapparition communes suivies en désassemblage ; aucun
+  état spécifique de bille avalée commandé par BITE. E:SWALLOW appartient à Odd
+  Race/Level6 et ne doit pas être transposé à Tower. Ni vidéo ni partie Windows
+  complète observée. Audit détaillé : docs/remaster/hamsterball-tower-audit.md.
+- Test pur de concordance de la trace de sortie BITE ajouté ; tests ciblés5/5.
+  `npm run check` réussi :968tests/150fichiers, couverture95,11/91,10/96,56/95,66%.
+  Avertissement de taille des chunks Vite habituel, sans échec.
+- Chrome :1/1, vraie chute dans Chomper, fermeture/Chomp, rendu des deux copies
+  et collision des tours. Journaux /tmp/chomper-code-audit-check.log et
+  /tmp/chomper-code-audit-browser.log. Aucun comportement du jeu modifié.
+
+## 1er décembre 2026 — Tuyau Tower et accueil après défaite
+
+- Implémenté : collider glissant local des corps de tuyaux ; défaite ChaChaBall
+  vers ATTRACT, en1P/2P.
+- `npm run check` réussi :967tests/150fichiers ; couverture95,11/91,10/96,56/95,66%.
+  Avertissement Vite habituel sur la taille des chunks, sans échec.
+- Chrome :39/41 dans la suite complète ; deux timeouts de clic menu avant
+  découverte des niveaux. Attente explicite des cinq lignes ajoutée aux fixtures
+  secret/défaites ; relance des trois scénarios concernés :3/3. Les41scénarios
+  passent donc sur ces deux exécutions. Tuyaux Intermediate/Tower sans commande
+  à30/60/120Hz, expiration réelle du timer1P/2P, chute dans Chomper avec fermeture
+  et Chomp. Journaux : `/tmp/tower-fixes-browser-full.log` et
+  `/tmp/tower-fixes-menu-final.log`.
+- Capture Chomper ouverte inspectée dans Chrome. Pas de changement visuel ou
+  d'animation ajouté sur la bille ; la vérification native E:BITE porte sur
+  les mâchoires. Vidéo originale de cette mort non observée, comparaison à faire.
+- Validation humaine encore souhaitée : passage du tuyau depuis son approche
+  normale et perception de l'animation dans la bouche. Aucun déploiement effectué.
+
+## 1er décembre 2026 — Checkpoints, actions et secret Tower
+
+SAFESWITCH A/B et groupe de respawn par joueur, bonus ONCE5000, vitesse imposée
+TRAJECTORY, Fwing/cooldown/protection de JUMP et secret Tower séparé raccordés.
+Tests purs, simulation P1/P2 et Havok avec vraies surfaces originales. Le test
+GOAL couvre maintenant aussi Tower : support, déclenchement et couleur verte.
+Le secret Tower persiste au rechargement sans débloquer Dizzy ; sa bannière
+annonce que l'arène Tower reste à ajouter, et aucun mode fictif n'est exposé.
+
+npm run check final965tests/150fichiers réussi, couverture95,10/91,07/96,54/95,65%.
+Build299ressources/45,7MiB ; prévisualisation statique6/6. Suite Chrome finale103/103
+(/tmp/tower-final-browser.log). Le premier passage
+102/103 a échoué sur la campagne2P pendant une modification de source ; rerun
+sur code figé. Logs : /tmp/tower-final-check.log, /tmp/tower-final-preview.log.
+
+La sélection de respawn conserve le résolveur de proximité du portage, avec
+filtrage de groupe natif. JUMP ne reçoit aucune impulsion verticale artificielle ;
+son contrôle est adapté dans la fenêtre native de10updates. Une vraie traversée
+Tower complète reste à valider en1P/2P et trois difficultés. Aperçu local hors
+campagne, pas de nouveau déploiement. Tower Arena et débris BREAKER restent séparés.
+
+## 1er décembre 2026 — Chomper et tours fixes de Tower
+
+Cycle Chomper extrait du code natif, BITE par les deux joueurs, Chomp.ogg,
+pose des deux copies du MESH original et import des sept tours TURRET actives.
+XTURRET07 désactivé reste exclu. Les tours ont leurs vraies collisions ; aucun
+mécanisme de tir ajouté. Chomper reste un objet de rendu comme dans le chargeur.
+
+Tests purs du cycle/hasard/pose ; simulation P2, maintien BITE, reprise et reset ;
+NullEngine pour partage/dispose des ressources ; Chrome/Havok avec vrais assets
+pour transforms, contact BITE, son décodé, nombre de tours et blocage au mur.
+Captures du Chomper ouvert/au reset et du départ enrichi inspectées. La fixture
+BITE compense le lift standard0,35 du spawn ; la requête garde la tolérance de
+repos Havok0,03. Aucun changement de physique de chute ou de couleur du niveau.
+
+npm run check réussi :958tests/149fichiers, couverture95,02/90,94/96,49/95,55%.
+Build de test réussi :298ressources/45,7MiB. Résultats finaux Chrome/static dans
+HANDOFF.md et les logs /tmp/tower-chomper-full-browser.log,
+/tmp/tower-chomper-preview.log. Pas de nouvelle partie Windows ni de traversée
+complète certifiée. Checkpoints/actions/secrets restent à porter ; aperçu local,
+aucun nouveau déploiement.
+
+## 1er décembre 2026 — Pont-levis et autres mécanismes Tower
+
+Implémentés depuis le désassemblage local : pont déclenché par OPENSESAME,
+chaînes YellowLink, deux trappes au contact, moulin selon difficulté et trois
+masses déclenchées/décalées avec contact mortel. États purs testés ; les angles
+partagés pilotent rendu et Havok. Les tests de simulation couvrent P2, reset,
+sons uniques et retrait des masses en Pipsqueak. Détails et adresses dans
+[Audit Tower](remaster/hamsterball-tower-audit.md).
+
+Chrome avec vrais meshes/Havok : pont abaissé traversable sans impulsion Y,
+chaînes attachées, chute sous les trappes, poses du moulin/masses et shatter.
+Inspection des captures du pont vertical et horizontal : bon alignement du
+tablier et des ancrages, anneaux d'origine visibles après ouverture.
+Suite entière100/100 ; build statique6/6 sans routes locales ;295ressources
+préparées (45,6MiB). npm run check final réussi :949tests/147fichiers, couverture
+94,98/90,87/96,44/95,52%. Log : /tmp/tower-mechanisms-final-check.log.
+Aucun déploiement.
+
+La première fixture de traversée téléportait la bille depuis le début du niveau
+au travers de LIMIT, provoquant un shatter artificiel. Corrigée pour démarrer
+près des mécanismes ; aucune règle de chute modifiée. Chomper, tourelles et
+certains triggers restent à porter ; Tower reste un aperçu, sans traversée
+complète certifiée ni nouvelle comparaison jouée sous Windows.
+
+## 1er décembre 2026 — Aperçu Tower dans les menus
+
+Tower sélectionnable directement dans les deux menus,1P/2P, explicitement marqué
+« aperçu en cours ». Terrain, catapulte et musique5 chargés. La campagne de quatre
+parcours et son retour titre restent inchangés. Inspection des captures réelles
+Chrome1P/2P : tours jaunes, départs, HUD et numéro5 lisibles. Les autres mécanismes
+restent à porter ; pas de parcours complet certifié et pas de nouveau déploiement.
+
+npm run check réussi :935tests/146fichiers ; couverture94,68/90,71/95,96/95,22%.
+Build --with-chachaball réussi :286ressources/45,5MiB ; prévisualisation statique
+6/6, dont Tower avec assets et musique sans routes locales. Chrome ciblé4/4 pour
+Tower1P/2P et campagnes ; suite entière98/99, seul échec = liste de titres du test
+Cascade restée à quatre entrées. Liste mise à jour, test Cascade repassé1/1.
+La suite entière n'a pas été répétée après cette correction d'assertion.
+Logs /tmp/tower-menu-check.log, /tmp/tower-menu-full-browser.log,
+/tmp/tower-menu-cascade-rerun.log, /tmp/tower-menu-preview.log.
+
+## 1er décembre 2026 — Durées natives et catapulte Tower
+
+Audit XML/code natif : quinze allocations des cinq premiers parcours corrigées,
+compteur en centièmes par update11ms et réserve conservée après Cascade.
+Voir docs/remaster/hamsterball-times-audit.md : preuves, tableau et limites.
+Pas de nouvelle partie Windows chronométrée. L'animation TIME POOL reste absente.
+
+Catapulte : tests purs du cycle/transport/impulsion, test de simulation P1/P2,
+et Chrome avec vrais meshes/Havok : capture, maintien sans dérive, sons uniques,
+libération, angle et reset. Tower reste hors menu ; parcours complet et rendu
+jouable encore à valider. Aucun nouveau déploiement.
+
+Validation finale : npm run check **934tests/146fichiers**, couverture
+94,68% instructions,90,71% branches,95,96% fonctions,95,21% lignes.
+Format/lint/types/build réussis ; avertissement habituel de gros chunks.
+Suite Chrome complète **97/97**, dont campagnes1P/2P et durée Pipsqueak.
+Logs /tmp/hb-timers-catapult-check.log et /tmp/hb-timers-catapult-browser.log.
+
 ## 1er décembre 2026 — Publication vérifiée et début Tower
 
 Publication source9812b44/déploiement1bd982b : npm run check925tests, Chrome96/96,

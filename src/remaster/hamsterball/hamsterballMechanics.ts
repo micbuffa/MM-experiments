@@ -8,6 +8,7 @@ export interface HamsterballEnemyPhysics {
   resetBadBalls(): void;
   setBadBallsActive(active: boolean): void;
   resetHamsterballProps?(): void;
+  setHamsterballPropAngle?(index: number, radians: number): void;
 }
 
 // Original PE: trap update 0x43c190; contact handler 0x413a53..0x413d60.

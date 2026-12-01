@@ -1,3 +1,41 @@
+import {
+  HAMSTERBALL_RESPAWN_SECONDS,
+  stepHamsterballRespawnScale,
+} from './hamsterballRespawn';
+import {
+  parseTowerTrigger,
+  collectHamsterballSafeGroups,
+  towerActionPoints,
+} from './hamsterballTowerTriggers';
+import {
+  initialTowerChomper,
+  biteTowerChomper,
+  stepTowerChomper,
+  towerChomperPose,
+} from './hamsterballTowerChomper';
+import {
+  initialTowerMace,
+  activateTowerMace,
+  stepTowerMace,
+  towerMaceDeadly,
+  initialTowerDrawbridge,
+  triggerTowerDrawbridge,
+  stepTowerDrawbridge,
+  towerDrawbridgeAngle,
+  initialTowerTrapdoor,
+  touchTowerTrapdoor,
+  stepTowerTrapdoor,
+  stepTowerWindmill,
+  towerPropLocal,
+} from './hamsterballTowerMechanisms';
+import {
+  initialTowerCatapult,
+  armTowerCatapult,
+  stepTowerCatapult,
+  carryTowerCatapultMarble,
+  towerCatapultLaunchVelocity,
+} from './hamsterballTowerCatapult';
+import { hamsterballCountdown } from './hamsterballTimer';
 import { createHamsterballTar } from './hamsterballTar';
 import {
   arenaSpinnyPose,
@@ -61,10 +99,14 @@ interface MutableHamsterPlayer {
   readonly id: 1 | 2;
   life: MarbleLifeState;
   stateTimer: number;
+  respawnScale: number;
   position: Vec3;
   velocity: Vec3;
   grounded: boolean;
   lastSafe: Vec3;
+  safeGroup: string;
+  jumpCooldownUpdates: number;
+  readonly completedActions: Set<number>;
   score: number;
   remainingTime: number;
   maxDistFromStart: number;
@@ -85,7 +127,7 @@ interface MutableHamsterPlayer {
 
 const OPENING_DURATION = HAMSTERBALL_OPENING_SECONDS;
 const FALL_RESPAWN_DELAY = 0.85;
-const RESPAWN_DURATION = 0.55;
+const ARENA_RESPAWN_DURATION = 0.55;
 
 function isInsideBounds(pos: Vec3, b: MeshWorldBounds, padY = 1.2): boolean {
   return (
@@ -111,11 +153,33 @@ export function createHamsterballSimulation(
   initialScores: readonly [number, number] = [0, 0],
   random: () => number = Math.random,
   movingProps: readonly HamsterballNativeProp[] = [],
+  carryTimes: readonly [number, number] = [0, 0],
 ): RemasterSimulationLike {
+  const safeGroups = collectHamsterballSafeGroups(world.markers);
+  const towerContacts =
+    course.index === 5
+      ? world.batches.flatMap((batch, index) => {
+          const trigger = parseTowerTrigger(batch.name);
+          return trigger
+            ? [
+                {
+                  index,
+                  trigger,
+                  mesh: { ...world, batches: [{ ...batch, noCollide: false }] },
+                },
+              ]
+            : [];
+        })
+      : [];
   const bridgeDecks = movingProps.flatMap((prop, index) => {
-    if (prop.motion !== 'drawbridge') return [];
+    if (prop.motion !== 'drawbridge' && prop.motion !== 'towerDrawbridge')
+      return [];
     const indices = prop.world.batches
-      .filter((b) => b.name.startsWith('N:BRIDGE'))
+      .filter((b) =>
+        prop.motion === 'towerDrawbridge'
+          ? b.indices.length === 6 && !b.noCollide
+          : b.name.startsWith('N:BRIDGE'),
+      )
       .flatMap((b) => [...b.indices]);
     const coordinate = (axis: number) =>
       indices.map((i) => prop.world.positions[i * 3 + axis]!);
@@ -133,6 +197,68 @@ export function createHamsterballSimulation(
       },
     ];
   });
+  const propAngles = movingProps.map(() => 0);
+  const towerProps = movingProps
+    .map((prop, index) => ({ prop, index }))
+    .filter(({ prop }) => prop.motion.startsWith('tower'));
+  const maces = movingProps
+    .map((prop, index) => ({
+      prop,
+      index,
+      state: initialTowerMace(
+        prop.origin.z ===
+          world.markers.find((m) => m.name === 'MACE01')?.position.z,
+      ),
+    }))
+    .filter(({ prop }) => prop.motion === 'towerMace');
+  const maceTrigger = {
+    ...world,
+    batches: world.batches
+      .filter((b) => b.name === 'E:MACETRIGGER')
+      .map((b) => ({ ...b, noCollide: false })),
+  };
+  const chomperOrigin = world.markers.find(
+    (m) => m.name.toUpperCase() === 'CHOMPER',
+  )?.position;
+  let chomper = initialTowerChomper();
+  const biteTrigger = {
+    ...world,
+    batches: world.batches
+      .filter((b) => b.name.toUpperCase() === 'E:BITE')
+      .map((b) => ({ ...b, noCollide: false })),
+  };
+  let towerBridge = initialTowerDrawbridge();
+  let towerTrapdoor = initialTowerTrapdoor();
+  const windmillInitial = movingProps.map((p) =>
+    p.motion === 'towerWindmill' ? Math.floor(random() * 360) : 0,
+  );
+  const windmillDegrees = [...windmillInitial];
+  const sesame = {
+    ...world,
+    batches: world.batches
+      .filter((b) => b.name.toUpperCase() === 'E:OPENSESAME')
+      .map((b) => ({ ...b, noCollide: false })),
+  };
+
+  const catapults = movingProps.flatMap((prop, index) =>
+    prop.motion !== 'towerCatapult'
+      ? []
+      : [
+          {
+            prop,
+            index,
+            state: initialTowerCatapult(),
+            carrier: undefined as 0 | 1 | undefined,
+            trigger: {
+              ...prop.world,
+              // Trigger triangles participate in this contact query only.
+              batches: prop.world.batches
+                .filter((b) => b.name.toUpperCase() === 'E:CATAPULTBOTTOM')
+                .map((b) => ({ ...b, noCollide: false })),
+            },
+          },
+        ],
+  );
   const bridgeSupported = [-1, -1];
   const isArena = course.kind === 'arena';
   let arena = createHamsterballArenaState(course.timerSeconds);
@@ -162,12 +288,16 @@ export function createHamsterballSimulation(
       id: (idx + 1) as 1 | 2,
       life: 'active',
       stateTimer: 0,
+      respawnScale: 1,
       position: { ...s },
       velocity: { x: 0, y: 0, z: 0 },
       grounded: true,
       lastSafe: { ...s },
+      safeGroup: '',
+      jumpCooldownUpdates: 0,
+      completedActions: new Set<number>(),
       score: initialScores[idx] ?? 0,
-      remainingTime: course.timerSeconds,
+      remainingTime: course.timerSeconds + (isArena ? 0 : carryTimes[idx]),
       maxDistFromStart: 0,
       airPeakY: s.y,
       crossedFallLimit: false,
@@ -265,11 +395,15 @@ export function createHamsterballSimulation(
       p.life = 'active';
       tar[idx]!.reset();
       p.stateTimer = 0;
+      p.respawnScale = 1;
       p.position = { ...s };
       p.velocity = { x: 0, y: 0, z: 0 };
       p.grounded = true;
       p.lastSafe = { ...s };
-      p.remainingTime = course.timerSeconds;
+      p.safeGroup = '';
+      p.jumpCooldownUpdates = 0;
+      p.completedActions.clear();
+      p.remainingTime = course.timerSeconds + (isArena ? 0 : carryTimes[idx]);
       if (isArena) p.score = 0;
       p.maxDistFromStart = 0;
       p.airPeakY = s.y;
@@ -290,6 +424,28 @@ export function createHamsterballSimulation(
     mousetrapCooldowns.fill(0);
     physics.resetBadBalls?.();
     physics.resetHamsterballProps?.();
+    for (const mace of maces)
+      mace.state = initialTowerMace(
+        mace.prop.origin.z ===
+          world.markers.find((m) => m.name === 'MACE01')?.position.z,
+      );
+    chomper = initialTowerChomper();
+    towerBridge = initialTowerDrawbridge();
+    towerTrapdoor = initialTowerTrapdoor();
+    windmillDegrees.splice(0, windmillDegrees.length, ...windmillInitial);
+    for (const { prop, index } of towerProps) {
+      propAngles[index] =
+        prop.motion === 'towerDrawbridge' || prop.motion === 'towerMace'
+          ? prop.motion === 'towerMace'
+            ? ((90 - maces.find((m) => m.index === index)!.state.progress) *
+                Math.PI) /
+              180
+            : Math.PI / 2
+          : prop.motion === 'towerWindmill'
+            ? (windmillDegrees[index]! * Math.PI) / 180
+            : 0;
+      physics.setHamsterballPropAngle?.(index, propAngles[index]!);
+    }
     actors.reset();
     actorPoses = actors.snapshot();
     tipperStarts.fill(-1);
@@ -319,6 +475,7 @@ export function createHamsterballSimulation(
       catchUpTimer: 0,
       timeBonusTimer: 0,
       dizzyTimer: p.dizzySeconds,
+      hamsterballRespawnScale: p.respawnScale,
       hamsterballSticky: p.glueContact || p.life === 'melting',
       hamsterballTarPatches: tar[index]!.patches.map((patch) => ({
         normal: { ...patch.normal },
@@ -343,6 +500,10 @@ export function createHamsterballSimulation(
       startLiftPhase: undefined,
       bridgePhase: playElapsed,
       hamsterballActors: actorPoses,
+      ...(chomperOrigin
+        ? { hamsterballChomper: towerChomperPose(chomper) }
+        : {}),
+      ...(towerProps.length ? { hamsterballPropAngles: [...propAngles] } : {}),
       ...(bumpers.length
         ? { hamsterballBumperFlashes: { ...bumperFlashes } }
         : {}),
@@ -412,6 +573,11 @@ export function createHamsterballSimulation(
       openingElapsed = 0;
       playElapsed = 0;
       bridgeSupported.fill(-1);
+      propAngles.fill(0);
+      for (const catapult of catapults) {
+        catapult.state = initialTowerCatapult();
+        catapult.carrier = undefined;
+      }
       secretAnnounced = false;
       for (const contacts of bumperContacts) contacts.clear();
       for (const name of Object.keys(bumperFlashes)) bumperFlashes[name] = 0;
@@ -461,6 +627,7 @@ export function createHamsterballSimulation(
         return buildSnapshot(events);
       }
 
+      let chomperBitten = false;
       const previousPlayElapsed = playElapsed;
       playElapsed += dt;
       const nativeUpdates =
@@ -471,6 +638,112 @@ export function createHamsterballSimulation(
           0,
           bumperFlashes[name]! - nativeUpdates * 0.05,
         );
+      for (let n = 0; n < nativeUpdates; n++) {
+        const bridgeStep = stepTowerDrawbridge(towerBridge);
+        towerBridge = bridgeStep.state;
+        towerTrapdoor = stepTowerTrapdoor(towerTrapdoor);
+        for (const mace of maces) {
+          const next = stepTowerMace(mace.state, random);
+          mace.state = next.state;
+          propAngles[mace.index] = ((90 - next.state.progress) * Math.PI) / 180;
+          if (next.clink)
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound: 'Clink',
+              gain: hamsterballSoundGain(
+                mace.prop.origin,
+                players.map((p) => p.position),
+              ),
+            });
+        }
+        for (const { prop, index } of towerProps) {
+          let sound: 'BridgeSlam' | 'Whoosh' | undefined;
+          if (prop.motion === 'towerDrawbridge') {
+            propAngles[index] = towerDrawbridgeAngle(towerBridge);
+            if (bridgeStep.slam) sound = 'BridgeSlam';
+          }
+          if (
+            prop.motion === 'towerTrapdoor' ||
+            prop.motion === 'towerTrapdoorReverse'
+          )
+            propAngles[index] =
+              ((towerTrapdoor.degrees * Math.PI) / 180) *
+              (prop.motion === 'towerTrapdoor' ? 1 : -1);
+          if (prop.motion === 'towerWindmill') {
+            const next = stepTowerWindmill(
+              windmillDegrees[index]!,
+              course.difficulty === 'pipsqueak',
+            );
+            windmillDegrees[index] = next.degrees;
+            propAngles[index] = (next.degrees * Math.PI) / 180;
+            if (next.whoosh) sound = 'Whoosh';
+          }
+          if (sound)
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound,
+              gain: hamsterballSoundGain(
+                prop.origin,
+                players.map((p) => p.position),
+              ),
+            });
+          physics.setHamsterballPropAngle?.(index, propAngles[index]!);
+        }
+      }
+      for (const catapult of catapults) {
+        for (let n = 0; n < nativeUpdates; n++) {
+          const previousAngle = catapult.state.angleDegrees;
+          const result = stepTowerCatapult(catapult.state);
+          catapult.state = result.state;
+          const owner = catapult.carrier;
+          if (owner !== undefined) {
+            const player = players[owner]!;
+            if (player.life !== 'active') {
+              physics.setMarbleKinematic(owner, false);
+              catapult.carrier = undefined;
+              continue;
+            }
+            player.position = carryTowerCatapultMarble(
+              player.position,
+              catapult.prop.origin,
+              previousAngle,
+              result.state.angleDegrees,
+              REMASTER_PHYSICS.marbleRadius,
+              catapult.prop.yaw,
+            );
+            physics.setMarblePosition(owner, player.position);
+            if (result.snap)
+              events.push({
+                type: 'hamsterballSfx',
+                player: player.id,
+                sound: 'Catapult',
+                gain: hamsterballSoundGain(
+                  catapult.prop.origin,
+                  players.map((p) => p.position),
+                ),
+              });
+            if (result.launch) {
+              player.velocity = towerCatapultLaunchVelocity(
+                false,
+                catapult.prop.yaw,
+              );
+              player.grounded = false;
+              player.wasGrounded = false;
+              player.airPhysicsSeconds = 0;
+              player.crossedFallLimit = false;
+              player.noControl = 10 * HAMSTERBALL_TICK_SECONDS;
+              physics.setMarbleKinematic(owner, false);
+              physics.setMarbleVelocity?.(owner, player.velocity);
+              catapult.carrier = undefined;
+            }
+          }
+        }
+        const angle = (catapult.state.angleDegrees * Math.PI) / 180;
+        propAngles[catapult.index] = angle;
+        physics.setHamsterballPropAngle?.(catapult.index, angle);
+      }
       for (const lift of arenaLifts) {
         const wasReleased = lift.state.released;
         for (let n = 0; n < nativeUpdates; n++)
@@ -566,10 +839,16 @@ export function createHamsterballSimulation(
         const idx = i as 0 | 1;
         const p = players[idx]!;
         if (!timerFrozen && p.life !== 'goal')
-          p.remainingTime = Math.max(0, p.remainingTime - dt);
+          p.remainingTime = isArena
+            ? Math.max(0, p.remainingTime - dt)
+            : hamsterballCountdown(p.remainingTime, nativeUpdates);
         p.dizzySeconds = Math.max(0, p.dizzySeconds - dt);
         p.noControl = Math.max(0, p.noControl - dt);
         p.noDizzy = Math.max(0, p.noDizzy - dt);
+        p.jumpCooldownUpdates = Math.max(
+          0,
+          p.jumpCooldownUpdates - nativeUpdates,
+        );
         if (p.bounceCooldown > 0)
           p.bounceCooldown = Math.max(0, p.bounceCooldown - dt);
         if (p.scoreAward) {
@@ -580,6 +859,7 @@ export function createHamsterballSimulation(
           const inp = inputs[idx];
           if (
             inp &&
+            !catapults.some((c) => c.carrier === idx) &&
             p.noControl <= 0 &&
             !p.crossedFallLimit &&
             p.dizzySeconds <= 80 * HAMSTERBALL_TICK_SECONDS
@@ -614,7 +894,9 @@ export function createHamsterballSimulation(
           if (p.stateTimer <= 0) {
             p.life = 'respawning';
             tar[idx]!.clearShell();
-            p.stateTimer = RESPAWN_DURATION;
+            p.stateTimer = isArena
+              ? ARENA_RESPAWN_DURATION
+              : HAMSTERBALL_RESPAWN_SECONDS;
             if (isArena && arenaLiftHomes.length) {
               const spawn = world.spawn2P[idx];
               const home = arenaLiftHomes.reduce((best, candidate) =>
@@ -644,6 +926,7 @@ export function createHamsterballSimulation(
               physics.teleportMarble(idx, p.position);
               physics.setMarbleKinematic(idx, true);
             } else {
+              p.respawnScale = 0;
               const respawnPos = {
                 x: p.lastSafe.x,
                 y: p.lastSafe.y + 0.45,
@@ -657,8 +940,13 @@ export function createHamsterballSimulation(
             events.push({ type: 'respawn', player: p.id });
           }
         } else if (p.life === 'respawning') {
-          p.stateTimer -= dt;
-          if (p.stateTimer <= 0) {
+          p.stateTimer = Math.max(0, p.stateTimer - dt);
+          if (!isArena)
+            p.respawnScale = stepHamsterballRespawnScale(
+              p.respawnScale,
+              nativeUpdates,
+            );
+          if (isArena ? p.stateTimer <= 0 : p.respawnScale >= 1) {
             p.life = 'active';
             p.airPeakY = p.position.y;
             p.crossedFallLimit = false;
@@ -684,9 +972,10 @@ export function createHamsterballSimulation(
           const previousPosition = p.position;
           p.position = { ...snap.position };
           p.velocity = { ...snap.velocity };
-          p.grounded = snap.grounded;
+          const heldByCatapult = catapults.some((c) => c.carrier === idx);
+          p.grounded = heldByCatapult || snap.grounded;
 
-          let bridgeContact = false;
+          let bridgeContact = heldByCatapult;
           const previousBridge = bridgeSupported[idx];
           bridgeSupported[idx] = -1;
           for (const { prop, index, bounds } of bridgeDecks) {
@@ -702,18 +991,30 @@ export function createHamsterballSimulation(
             };
             const vx = c * p.velocity.x - s * p.velocity.z;
             const vz = s * p.velocity.x + c * p.velocity.z;
+            if (
+              prop.motion === 'towerDrawbridge' &&
+              propAngles[index]! > Math.PI / 3
+            )
+              continue;
             const result = resolveBridgeSupport(
               local,
               { x: vx, y: p.velocity.y, z: vz },
               bounds,
-              nativeBridgePose(playElapsed).angle,
+              prop.motion === 'towerDrawbridge'
+                ? propAngles[index]!
+                : nativeBridgePose(playElapsed).angle,
               previousBridge === index,
               dt,
             );
             if (!result) continue;
             if (result.blocked)
               local.x =
-                bounds.minX * Math.cos(nativeBridgePose(playElapsed).angle) -
+                bounds.minX *
+                  Math.cos(
+                    prop.motion === 'towerDrawbridge'
+                      ? propAngles[index]!
+                      : nativeBridgePose(playElapsed).angle,
+                  ) -
                 REMASTER_PHYSICS.marbleRadius -
                 0.02;
             p.position = {
@@ -744,6 +1045,60 @@ export function createHamsterballSimulation(
             y: p.position.y + radius,
             z: p.position.z,
           };
+          for (const contact of towerContacts) {
+            if (
+              !touchesMousetrap(
+                center,
+                radius + 0.03,
+                { x: 0, y: 0, z: 0 },
+                0,
+                contact.mesh,
+              )
+            )
+              continue;
+            const trigger = contact.trigger;
+            if (trigger.kind === 'safe') {
+              p.safeGroup = trigger.group;
+              const candidates = safeGroups.get(p.safeGroup);
+              if (candidates?.length)
+                p.lastSafe = {
+                  ...findNearestSafeSpot(p.position, candidates, p.lastSafe),
+                };
+            }
+            if (trigger.kind === 'trajectory') {
+              p.velocity = { ...trigger.velocity };
+              physics.setMarbleVelocity?.(idx, p.velocity);
+            }
+            if (trigger.kind === 'score') {
+              const points = towerActionPoints(
+                trigger,
+                course.difficulty,
+                p.completedActions.has(contact.index),
+              );
+              if (points !== 0) {
+                p.score += points;
+                p.scoreAward = {
+                  points,
+                  timer: 200 * HAMSTERBALL_TICK_SECONDS,
+                };
+              }
+              if (trigger.once) p.completedActions.add(contact.index);
+            }
+            if (trigger.kind === 'jump' && p.jumpCooldownUpdates === 0) {
+              p.jumpCooldownUpdates = 10;
+              p.noControl = 10 * HAMSTERBALL_TICK_SECONDS;
+              p.noDizzy = Math.max(p.noDizzy, 200 * HAMSTERBALL_TICK_SECONDS);
+              events.push({
+                type: 'hamsterballSfx',
+                player: p.id,
+                sound: 'Fwing',
+                gain: hamsterballSoundGain(
+                  p.position,
+                  players.map((p) => p.position),
+                ),
+              });
+            }
+          }
           for (const trigger of contactTriggers)
             if (
               trigger.kind === 'nodizzy' &&
@@ -765,6 +1120,23 @@ export function createHamsterballSimulation(
           // LIMIT marks an invalid fall; it does not shatter the sphere at the
           // instant of a short airborne crossing. Native contact path 0x404dd5.
           if (
+            maces.some(
+              (m) =>
+                towerMaceDeadly(m.state) &&
+                touchesMousetrap(
+                  towerPropLocal(
+                    center,
+                    m.prop.origin,
+                    m.prop.yaw ?? 0,
+                    propAngles[m.index]!,
+                    'z',
+                  ),
+                  radius,
+                  { x: 0, y: 0, z: 0 },
+                  0,
+                  m.prop.world,
+                ),
+            ) ||
             p.airPhysicsSeconds >= 1 ||
             (p.crossedFallLimit && p.grounded && !p.wasGrounded) ||
             crossesHamsterballDeathSurface(
@@ -933,6 +1305,104 @@ export function createHamsterballSimulation(
               physics.setMarbleKinematic(idx, true);
               p.velocity = { x: 0, y: 0, z: 0 };
             }
+          for (const catapult of catapults) {
+            if (
+              catapult.state.phase !== 'idle' ||
+              catapult.carrier !== undefined
+            )
+              continue;
+            if (
+              touchesMousetrap(
+                center,
+                radius + 0.03,
+                catapult.prop.origin,
+                catapult.prop.yaw ?? 0,
+                catapult.trigger,
+              )
+            ) {
+              catapult.state = armTowerCatapult(catapult.state);
+              catapult.carrier = idx;
+              p.velocity = { x: 0, y: 0, z: 0 };
+              p.grounded = true;
+              p.wasGrounded = true;
+              p.airPhysicsSeconds = 0;
+              p.dizzySeconds = 0;
+              p.crossedFallLimit = false;
+              physics.setMarbleVelocity?.(idx, p.velocity);
+              physics.setMarbleKinematic(idx, true);
+              events.push({
+                type: 'hamsterballSfx',
+                player: p.id,
+                sound: 'DropInShort',
+                gain: 1,
+              });
+            }
+          }
+          if (
+            towerProps.some(({ prop }) => prop.motion === 'towerDrawbridge') &&
+            touchesMousetrap(center, radius, { x: 0, y: 0, z: 0 }, 0, sesame)
+          )
+            towerBridge = triggerTowerDrawbridge(towerBridge);
+          for (const { prop, index } of towerProps) {
+            if (
+              prop.motion !== 'towerTrapdoor' &&
+              prop.motion !== 'towerTrapdoorReverse'
+            )
+              continue;
+            const local = towerPropLocal(
+              center,
+              prop.origin,
+              prop.yaw ?? 0,
+              propAngles[index]!,
+              'x',
+            );
+            if (
+              touchesMousetrap(
+                local,
+                radius + 0.03,
+                { x: 0, y: 0, z: 0 },
+                0,
+                prop.world,
+              )
+            ) {
+              const contact = touchTowerTrapdoor(towerTrapdoor);
+              towerTrapdoor = contact.state;
+              if (contact.sound)
+                events.push({
+                  type: 'hamsterballSfx',
+                  player: p.id,
+                  sound: 'Trapdoor',
+                  gain: hamsterballSoundGain(
+                    prop.origin,
+                    players.map((p) => p.position),
+                  ),
+                });
+            }
+          }
+          if (
+            maces.length &&
+            touchesMousetrap(
+              center,
+              radius,
+              { x: 0, y: 0, z: 0 },
+              0,
+              maceTrigger,
+            )
+          )
+            for (const mace of maces)
+              mace.state = activateTowerMace(mace.state);
+          if (
+            chomperOrigin &&
+            touchesMousetrap(
+              center,
+              // Match the native contact despite Havok’s resting margin.
+              radius + 0.03,
+              { x: 0, y: 0, z: 0 },
+              0,
+              biteTrigger,
+            )
+          )
+            chomperBitten = true;
           let onSwirl = false;
           for (const [index, prop] of movingProps.entries()) {
             if (
@@ -1100,9 +1570,10 @@ export function createHamsterballSimulation(
             p.maxDistFromStart = dist;
           }
           if (!isArena && p.grounded && world.safeSpots.length > 0) {
+            if (p.safeGroup && !safeGroups.has(p.safeGroup)) p.safeGroup = '';
             const nearest = findNearestSafeSpot(
               p.position,
-              world.safeSpots,
+              p.safeGroup ? safeGroups.get(p.safeGroup)! : world.safeSpots,
               p.lastSafe,
             );
             if (
@@ -1248,6 +1719,22 @@ export function createHamsterballSimulation(
         }
       }
 
+      if (chomperOrigin)
+        for (let n = 0; n < nativeUpdates; n++) {
+          if (chomperBitten) chomper = biteTowerChomper(chomper);
+          const next = stepTowerChomper(chomper, random);
+          chomper = next.state;
+          if (next.chomp)
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound: 'Chomp',
+              gain: hamsterballSoundGain(
+                chomperOrigin,
+                players.map((p) => p.position),
+              ),
+            });
+        }
       remainingTime = Math.max(...players.map((pl) => pl.remainingTime));
 
       // Low-time countdown ticks

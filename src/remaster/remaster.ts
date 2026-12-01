@@ -1,3 +1,4 @@
+import { hamsterballTimeCarry } from './hamsterball/hamsterballTimer';
 import {
   HAMSTERBALL_ASSET_BASE,
   HAMSTERBALL_AVAILABLE,
@@ -5,6 +6,8 @@ import {
 import { themeArenaModel } from './hamsterball/hamsterballArena';
 import {
   loadHamsterballProgress,
+  hamsterballSecretIsUnlocked,
+  unlockHamsterballSecret,
   saveHamsterballProgress,
   withHamsterballDifficulty,
   worldForHamsterballDifficulty,
@@ -49,7 +52,8 @@ import {
   type PlayerInput,
 } from './engine/remasterSimulation';
 import {
-  HAMSTERBALL_COURSES,
+  HAMSTERBALL_MENU_COURSES,
+  matchesHamsterballMarker,
   getHamsterballCourseNumber,
   getHamsterballCourse,
   getNextHamsterballCourse,
@@ -304,6 +308,7 @@ async function bootRemaster() {
 
   let currentCourse: RemasterCourseIndex = 1;
   let activeHamsterballCourse: number | null = null;
+  let activeHamsterballCarryTimes: readonly [number, number] = [0, 0];
   let activeHamsterballMeta: ReturnType<typeof getHamsterballCourse>;
   let activeHamsterballWorld: ParsedMeshWorld | null = null;
   let activeHamsterballProps: HamsterballMovingProp[] = [];
@@ -518,7 +523,7 @@ async function bootRemaster() {
     if (activeHamsterballCourse !== null) {
       const hbMeta = getHamsterballCourse(activeHamsterballCourse);
       levelSelect.value = `hb-${activeHamsterballCourse}`;
-      levelLabelEl.textContent = `CHACHABALL ${hbMeta?.kind === 'arena' ? 'ARENA' : getHamsterballCourseNumber(activeHamsterballCourse)} · ${(hbMeta?.name ?? 'RACE').toUpperCase()}`;
+      levelLabelEl.textContent = `CHACHABALL ${hbMeta?.kind === 'arena' ? 'ARENA' : getHamsterballCourseNumber(activeHamsterballCourse)} · ${(hbMeta?.name ?? 'RACE').toUpperCase()}${hbMeta?.preview ? ' · APERÇU EN COURS' : ''}`;
     } else {
       levelSelect.value = String(currentCourse);
       levelLabelEl.textContent = `LEVEL ${currentCourse} · ${level.name.toUpperCase()}`;
@@ -591,6 +596,7 @@ async function bootRemaster() {
     hbIndex: number,
     multiplayer = twoPlayers,
     carryScores: readonly [number, number] = [0, 0],
+    carryTimes: readonly [number, number] = [0, 0],
   ) {
     const base = getHamsterballCourse(hbIndex);
     if (!base) return;
@@ -599,7 +605,10 @@ async function bootRemaster() {
         base,
         base.kind === 'arena' ? 'normal' : hbProgress.difficulty,
       ),
-      secretAlreadyUnlocked: hbProgress.dizzyArenaUnlocked,
+      secretAlreadyUnlocked: hamsterballSecretIsUnlocked(
+        hbProgress,
+        base.index,
+      ),
     };
     if (base.kind === 'arena') {
       if (!hbProgress.dizzyArenaUnlocked) {
@@ -740,10 +749,34 @@ async function bootRemaster() {
         );
         world = { ...world, tarBubbleMesh: bubble!, tarCoatingMesh: coating! };
       }
+      if (meta.subMeshes?.some((ref) => ref.motion === 'towerDrawbridge')) {
+        const response = await fetch(
+          `${HAMSTERBALL_ASSET_BASE}Meshes/YellowLink.MESH`,
+        );
+        if (!response.ok) throw new Error('Unable to load YellowLink.MESH');
+        world = {
+          ...world,
+          bridgeChainMesh: parseNativeMesh(
+            new Uint8Array(await response.arrayBuffer()),
+          ),
+        };
+      }
+      if (world.markers.some((m) => m.name.toUpperCase() === 'CHOMPER')) {
+        const response = await fetch(
+          `${HAMSTERBALL_ASSET_BASE}Meshes/Chomper.MESH`,
+        );
+        if (!response.ok) throw new Error('Unable to load Chomper.MESH');
+        world = {
+          ...world,
+          chomperMesh: parseNativeMesh(
+            new Uint8Array(await response.arrayBuffer()),
+          ),
+        };
+      }
       const movingProps: HamsterballMovingProp[] = [];
       for (const ref of meta.subMeshes ?? []) {
-        const markers = world.markers.filter(
-          (m) => m.name.trim().toUpperCase() === ref.markerName.toUpperCase(),
+        const markers = world.markers.filter((m) =>
+          matchesHamsterballMarker(m.name, ref),
         );
         if (!markers.length) continue;
         const response = await fetch(
@@ -779,7 +812,11 @@ async function bootRemaster() {
           if (ref.motion && ref.motion !== 'static')
             movingProps.push({
               world: subWorld,
-              origin: marker.position,
+              origin: {
+                x: marker.position.x + (ref.offset?.x ?? 0),
+                y: marker.position.y + (ref.offset?.y ?? 0),
+                z: marker.position.z + (ref.offset?.z ?? 0),
+              },
               motion: ref.motion,
               yaw: (-marker.rotation.y * Math.PI) / 180,
               swirlDegreesPerTick:
@@ -817,7 +854,9 @@ async function bootRemaster() {
         carryScores,
         Math.random,
         movingProps,
+        carryTimes,
       );
+      activeHamsterballCarryTimes = carryTimes;
       sim.setTimerFrozen(timerFrozen);
       accumulator = 0;
       autoAdvanceTimer = -1;
@@ -851,6 +890,7 @@ async function bootRemaster() {
           carryScores,
           Math.random,
           activeHamsterballProps,
+          activeHamsterballCarryTimes,
         );
         sim.setTimerFrozen(timerFrozen);
         accumulator = 0;
@@ -1025,7 +1065,10 @@ async function bootRemaster() {
     ) {
       bannerEl.hidden = false;
       bannerTitle.textContent = 'ARENA UNLOCKED!';
-      bannerSub.textContent = 'Secret route discovered';
+      bannerSub.textContent =
+        activeHamsterballCourse === 5
+          ? 'Tower Arena saved · arena coming later'
+          : 'Secret route discovered';
     } else if (snap.phase === 'opening' && activeHamsterballCourse !== null) {
       statusEl.textContent =
         snap.openingProgress >= 0.6
@@ -1247,11 +1290,14 @@ async function bootRemaster() {
     while (accumulator >= fixed) {
       latestSnap = sim.step(fixed, sampleInputs());
       if (
-        activeHamsterballCourse === 3 &&
+        activeHamsterballCourse !== null &&
         latestSnap.hamsterballSecretUnlocked &&
-        !hbProgress.dizzyArenaUnlocked
+        !hamsterballSecretIsUnlocked(hbProgress, activeHamsterballCourse)
       ) {
-        hbProgress = { ...hbProgress, dizzyArenaUnlocked: true };
+        hbProgress = unlockHamsterballSecret(
+          hbProgress,
+          activeHamsterballCourse,
+        );
         saveHamsterballProgress(window.localStorage, hbProgress);
         updateHbProgressUi();
       }
@@ -1269,11 +1315,13 @@ async function bootRemaster() {
       // Async level transition in flight: never re-evaluate gameOver / victory
       // against the outgoing simulation.
     } else if (latestSnap.phase === 'gameOver' && !victoryShownForRun) {
-      openVictory3D(
-        latestSnap.players[0]?.score ?? 0,
-        latestSnap.players[1]?.score,
-        true,
-      );
+      if (activeHamsterballCourse !== null) enterAttractMode();
+      else
+        openVictory3D(
+          latestSnap.players[0]?.score ?? 0,
+          latestSnap.players[1]?.score,
+          true,
+        );
     } else if (latestSnap.phase === 'finished') {
       if (activeHamsterballCourse !== null) {
         if (!victoryShownForRun) {
@@ -1289,11 +1337,16 @@ async function bootRemaster() {
                   latestSnap.players[0]?.score ?? 0,
                   latestSnap.players[1]?.score ?? 0,
                 ];
-                void loadHamsterballLevel(
-                  next.index,
-                  twoPlayers,
-                  scores,
-                ).finally(() => {
+                void loadHamsterballLevel(next.index, twoPlayers, scores, [
+                  hamsterballTimeCarry(
+                    getHamsterballCourseNumber(next.index),
+                    latestSnap.players[0]?.remainingTime ?? 0,
+                  ),
+                  hamsterballTimeCarry(
+                    getHamsterballCourseNumber(next.index),
+                    latestSnap.players[1]?.remainingTime ?? 0,
+                  ),
+                ]).finally(() => {
                   autoAdvancing = false;
                 });
               } else if (
@@ -1740,10 +1793,10 @@ async function bootRemaster() {
   );
   if (hbOptions) {
     hbOptions.replaceChildren();
-    for (const course of HAMSTERBALL_COURSES) {
+    for (const course of HAMSTERBALL_MENU_COURSES) {
       const option = document.createElement('option');
       option.value = `hb-${course.index}`;
-      option.textContent = `CB ${getHamsterballCourseNumber(course.index)} · ${course.name}`;
+      option.textContent = `CB ${getHamsterballCourseNumber(course.index)} · ${course.name}${course.preview ? ' — aperçu en cours' : ''}`;
       hbOptions.append(option);
     }
   }
@@ -1753,7 +1806,7 @@ async function bootRemaster() {
   // Populate separate Hamsterball Attract Mode menu
   if (hbCourseList) {
     hbCourseList.innerHTML = '';
-    for (const hbCourse of HAMSTERBALL_COURSES) {
+    for (const hbCourse of HAMSTERBALL_MENU_COURSES) {
       const row = document.createElement('div');
       row.className = 'hb-course-row';
       row.dataset.hbCourse = String(hbCourse.index);
@@ -1761,7 +1814,7 @@ async function bootRemaster() {
       info.className = 'hb-course-info';
       const title = document.createElement('span');
       title.className = 'hb-course-name';
-      title.textContent = `Level ${getHamsterballCourseNumber(hbCourse.index)} · ${hbCourse.name}`;
+      title.textContent = `Level ${getHamsterballCourseNumber(hbCourse.index)} · ${hbCourse.name}${hbCourse.preview ? ' — aperçu en cours' : ''}`;
       const meta = document.createElement('span');
       meta.className = 'hb-course-meta';
       meta.textContent = `${hbCourse.timerSeconds}s · Par ${hbCourse.parSeconds}s`;

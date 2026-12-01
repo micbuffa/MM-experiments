@@ -3,6 +3,12 @@ import { nativeBridgePose } from './hamsterballBridge';
 export type HamsterballPropMotion =
   | 'static'
   | 'drawbridge'
+  | 'towerCatapult'
+  | 'towerDrawbridge'
+  | 'towerMace'
+  | 'towerTrapdoor'
+  | 'towerTrapdoorReverse'
+  | 'towerWindmill'
   | 'tipper'
   | 'waterwheel'
   | 'arenaSwirl'
@@ -11,6 +17,12 @@ export type HamsterballPropMotion =
   | 'secretUnlock';
 
 export interface HamsterballSubMeshRef {
+  readonly markerMatch?: 'prefix';
+  readonly offset?: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+  };
   readonly markerName: string;
   readonly meshWorldFile: string;
   readonly motion?: HamsterballPropMotion;
@@ -22,6 +34,7 @@ export function computeDrawbridgeAngle(timeSeconds: number): number {
 }
 
 export interface HamsterballCourseMeta {
+  readonly preview?: boolean;
   readonly secretAlreadyUnlocked?: boolean;
   readonly musicIndex?: number;
   readonly difficulty?: HamsterballDifficulty;
@@ -41,6 +54,69 @@ export interface HamsterballCourseMeta {
   };
   readonly camAngle: number;
 }
+
+/** Tower Race, validated for inclusion in the campaign. */
+export const HAMSTERBALL_TOWER_RACE: HamsterballCourseMeta = {
+  id: 'hamsterball-tower',
+  index: 5,
+  musicIndex: 5,
+  name: 'Tower Race',
+  meshWorldFile: 'Level4.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'SECRET',
+      meshWorldFile: 'Secret.MESHWORLD',
+      motion: 'secret',
+    },
+    {
+      markerName: 'SECRETUNLOCK',
+      meshWorldFile: 'Secret-Unlock.MESHWORLD',
+      motion: 'secretUnlock',
+    },
+    {
+      markerName: 'TURRET',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Level4-Turret.MESHWORLD',
+      motion: 'static',
+    },
+    ...['MACE', 'MACE01', 'MACE02'].map((markerName) => ({
+      markerName,
+      meshWorldFile: 'Level4-Mace.MESHWORLD',
+      motion: 'towerMace' as const,
+    })),
+    {
+      markerName: 'DRAWBRIDGE',
+      meshWorldFile: 'Level4-Drawbridge.MESHWORLD',
+      motion: 'towerDrawbridge',
+    },
+    {
+      markerName: 'TRAPDOOR',
+      meshWorldFile: 'Level4-Trapdoor1.MESHWORLD',
+      motion: 'towerTrapdoor',
+      offset: { x: 0, y: 0, z: -1.1875 },
+    },
+    {
+      markerName: 'TRAPDOOR',
+      meshWorldFile: 'Level4-Trapdoor2.MESHWORLD',
+      motion: 'towerTrapdoorReverse',
+      offset: { x: 0, y: 0, z: 1.1875 },
+    },
+    {
+      markerName: 'WINDMILL',
+      meshWorldFile: 'Level4-Windmill.MESHWORLD',
+      motion: 'towerWindmill',
+    },
+    {
+      markerName: 'Catapult',
+      meshWorldFile: 'Level4-Catapult.MESHWORLD',
+      motion: 'towerCatapult',
+    },
+  ],
+  timerSeconds: 35,
+  parSeconds: 35,
+  medals: { bronze: 59.2, silver: 47.8, gold: 40, weasel: 36.5 },
+  camAngle: 0.03,
+};
 
 /**
  * Playable Hamsterball courses decoded from `Hamsterball/RaceData.xml`.
@@ -121,7 +197,10 @@ export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
     medals: { bronze: 58.8, silver: 48, gold: 41.4, weasel: 37.2 },
     camAngle: 0.88,
   },
+  HAMSTERBALL_TOWER_RACE,
 ];
+
+export const HAMSTERBALL_MENU_COURSES = HAMSTERBALL_COURSES;
 
 export const HAMSTERBALL_DIZZY_ARENA: HamsterballCourseMeta = {
   id: 'hamsterball-arena-dizzy',
@@ -147,7 +226,7 @@ export function getHamsterballCourse(
   index: number,
 ): HamsterballCourseMeta | undefined {
   return (
-    HAMSTERBALL_COURSES.find((c) => c.index === index) ??
+    HAMSTERBALL_MENU_COURSES.find((c) => c.index === index) ??
     (index === HAMSTERBALL_DIZZY_ARENA.index
       ? HAMSTERBALL_DIZZY_ARENA
       : undefined)
@@ -168,4 +247,16 @@ export function getNextHamsterballCourse(
 export function getHamsterballCourseNumber(index: number): number {
   const position = HAMSTERBALL_COURSES.findIndex((c) => c.index === index);
   return position < 0 ? index : position + 1;
+}
+
+/** Tower's native loader compares the TURRET prefix; XTURRET is deliberately disabled. */
+export function matchesHamsterballMarker(
+  name: string,
+  ref: HamsterballSubMeshRef,
+): boolean {
+  const marker = name.trim().toUpperCase(),
+    expected = ref.markerName.toUpperCase();
+  return ref.markerMatch === 'prefix'
+    ? marker.startsWith(expected)
+    : marker === expected;
 }

@@ -53,7 +53,7 @@ test('ChaChaBall level 2 menu starts the original Gerbil Groove intro and loop',
   const snap = page.waitForResponse(
     (response) => response.url().endsWith('/Sounds/Snap.ogg') && response.ok(),
   );
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -326,7 +326,7 @@ test('ChaChaBall level 1 introduction fits the boy in a portrait viewport', asyn
   await page.setViewportSize({ width: 430, height: 900 });
   await page.goto('/remaster.html');
   await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -384,9 +384,9 @@ test('Dizzy Race loads native mechanisms and music in the real menu', async ({
     ),
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await expect(
     page.locator('.hb-course-row').filter({ hasText: 'Dizzy Race' }),
   ).toBeVisible();
@@ -683,7 +683,7 @@ test('the actual tar pool sinks the marble and returns it to a safe floor', asyn
     let minimum = Infinity;
     let capture = sim.snapshot;
     let bubbleCount = 0;
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 360; i++) {
       const snap = sim.step(1 / 60, []),
         p = snap.players[0]!;
       if (lives.at(-1) !== p.life) lives.push(p.life);
@@ -699,6 +699,8 @@ test('the actual tar pool sinks the marble and returns it to a safe floor', asyn
           (a) => a.kind === 'tarBubble',
         ).length;
       }
+      // Await the full native101-update reconstruction, rather than a fixed4s budget.
+      if (lives.includes('respawning') && p.life === 'active') break;
     }
     const last = sim.snapshot.players[0]!;
     const result = {
@@ -898,7 +900,7 @@ for (const fps of [30, 60, 120])
   });
 
 for (const mode of ['1P', '2P'] as const)
-  test(`ChaChaBall campaign includes Cascade between Beginner and Intermediate in ${mode}, preserving scores`, async ({
+  test(`ChaChaBall campaign reaches Tower after Dizzy in ${mode}, preserving scores and time`, async ({
     page,
   }) => {
     test.skip(
@@ -913,11 +915,13 @@ for (const mode of ['1P', '2P'] as const)
     page.on('pageerror', (error) => errors.push(String(error)));
     const levels: number[] = [];
     page.on('response', (response) => {
-      const match = /\/Levels\/Level([123]|Cascade)\.MESHWORLD$/.exec(
+      const match = /\/Levels\/Level([1234]|Cascade)\.MESHWORLD$/.exec(
         response.url(),
       );
       if (match && response.ok())
-        levels.push(match[1] === 'Cascade' ? 4 : Number(match[1]));
+        levels.push(
+          match[1] === 'Cascade' ? 4 : match[1] === '4' ? 5 : Number(match[1]),
+        );
     });
     // Test-only goal relocation exercises the real simulation, loader and UI.
     // It avoids making a campaign-transition test depend on an entire playthrough.
@@ -934,16 +938,19 @@ for (const mode of ['1P', '2P'] as const)
           `
       export function createHamsterballSimulation(world,...args) {
         const points=${mode === '1P' ? '[world.spawn1P]' : 'world.spawn2P'};
-        const min=axis=>Math.min(...points.map(p=>p[axis]))-3;
-        const max=axis=>Math.max(...points.map(p=>p[axis]))+3;
-        return createHamsterballSimulationForCampaignTest({...world,goalBounds:{minX:min('x'),maxX:max('x'),minY:min('y'),maxY:max('y'),minZ:min('z'),maxZ:max('z')}},...args);
+        const pad=axis=>Math.max(3,Math.max(...points.map(p=>p[axis]))-Math.min(...points.map(p=>p[axis])));
+        const min=axis=>Math.min(...points.map(p=>p[axis]))-pad(axis);
+        const max=axis=>Math.max(...points.map(p=>p[axis]))+pad(axis);
+        const sim=createHamsterballSimulationForCampaignTest({...world,goalBounds:{minX:min('x'),maxX:max('x'),minY:min('y'),maxY:max('y'),minZ:min('z'),maxZ:max('z')}},...args);
+        (window.campaignTimers??=[]).push(sim.snapshot.players.map(p=>p.remainingTime));
+        return sim;
       }
     `;
         await route.fulfill({ response, body });
       },
     );
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(4);
+    await expect(page.locator('.hb-course-row')).toHaveCount(5);
     await page.locator('#btn-hamsterball-menu').click();
     await page
       .locator('.hb-course-row')
@@ -1005,13 +1012,56 @@ for (const mode of ['1P', '2P'] as const)
     await expect(page.locator('#btn-players')).toHaveText(`Mode: ${mode}`);
     await page.keyboard.press('Space');
     await expect(page.locator('#hud-status')).toHaveText('GOAL!');
+    await expect(page.locator('#banner-sub')).toContainText('Tower Race');
+    const dizzyScore1 = Number(await page.locator('#hud-score').textContent());
+    const dizzyScore2 = Number.parseInt(
+      (await page.locator('#hud-score-p2').textContent())!,
+      10,
+    );
+    // Dizzy must advance automatically into Tower too, preserving each player.
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'CHACHABALL 5',
+      { timeout: 10000 },
+    );
+    await expect(page.locator('#hud-score')).toHaveText(String(dizzyScore1));
+    if (mode === '2P')
+      await expect(page.locator('#hud-score-p2')).toContainText(
+        `${dizzyScore2} ·`,
+      );
+    await expect(page.locator('#btn-players')).toHaveText(`Mode: ${mode}`);
+    await expect(page.locator('#level-select')).toHaveValue('hb-5');
+    await expect(page.locator('#hud-level-label')).not.toContainText('APERÇU');
+    await page.keyboard.press('Space');
+    await expect(page.locator('#hud-status')).toHaveText('GOAL!');
+    expect(
+      Number(await page.locator('#hud-score').textContent()),
+    ).toBeGreaterThan(dizzyScore1);
+    if (mode === '2P')
+      expect(
+        Number.parseInt(
+          (await page.locator('#hud-score-p2').textContent())!,
+          10,
+        ),
+      ).toBeGreaterThan(dizzyScore2);
     await expect(page.locator('#banner-sub')).toContainText(
       'All available ChaChaBall',
     );
-    await page.keyboard.press('Space');
-    await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
+    if (mode === '2P') await page.keyboard.press('Space');
+    await expect(page.locator('#hud-status')).toHaveText('ATTRACT', {
+      timeout: 10000,
+    });
 
-    expect(levels).toEqual([1, 4, 2, 3]);
+    const times = await page.evaluate(
+      () =>
+        (window as unknown as { campaignTimers: number[][] }).campaignTimers,
+    );
+    expect(times[0]).toEqual(mode === '1P' ? [65] : [65, 65]);
+    expect(times[1]).toEqual(mode === '1P' ? [55] : [55, 55]);
+    for (const t of times[2]!) expect(t).toBeGreaterThan(100);
+    for (const t of times[3]!) expect(t).toBeGreaterThan(140);
+    expect(times).toHaveLength(5);
+    for (const t of times[4]!) expect(t).toBeGreaterThan(170);
+    expect(levels).toEqual([1, 4, 2, 3, 5]);
     expect(errors).toEqual([]);
   });
 
@@ -1049,14 +1099,14 @@ test('Pipsqueak persists and loads the native easy Dizzy variants and original t
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page.getByLabel('ChaChaBall difficulty').selectOption('pipsqueak');
   await expect(
     page.locator('.hb-course-row').filter({ hasText: 'Dizzy Race' }),
-  ).toContainText('45s');
+  ).toContainText('50s');
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.getByLabel('ChaChaBall difficulty')).toHaveValue(
     'pipsqueak',
@@ -1067,7 +1117,7 @@ test('Pipsqueak persists and loads the native easy Dizzy variants and original t
     .getByRole('button', { name: '1P', exact: true })
     .click();
   await expect(page.locator('#hud-level-label')).toContainText('DIZZY RACE');
-  await expect(page.locator('#hud-timer')).toContainText('45');
+  await expect(page.locator('#hud-timer')).toContainText('50');
   const world = await page.evaluate(
     () => (window as unknown as { easyWorld: unknown }).easyWorld,
   );
@@ -1143,7 +1193,7 @@ test('GlueStuck really loops during tar sinking and stops on leaving the course'
     await context.close();
     return buffer.duration;
   });
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -1229,7 +1279,7 @@ test('the original secret persists after reload and opens a playable two-player 
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
   await page
@@ -1290,7 +1340,7 @@ test('the original secret persists after reload and opens a playable two-player 
   });
   await page.screenshot({ path: '/tmp/chachaball-secret-unlocked.png' });
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeEnabled();
   // Revisit the lock with an already persisted unlock: announcement is per run.
@@ -1304,7 +1354,7 @@ test('the original secret persists after reload and opens a playable two-player 
   await expect(page.locator('#banner-title')).toHaveText('ARENA UNLOCKED!');
   await expect(page.locator('#remaster-banner')).toBeVisible();
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await expect(page.locator('#hud-level-label')).toContainText('DIZZY ARENA');
@@ -1549,7 +1599,7 @@ test('native Dizzy Arena has a rotating solid center, themed stands, elimination
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await page.keyboard.press('Space');
@@ -1688,7 +1738,7 @@ test('ChaCha and brown-haired Dédé cheer in the forward-only two-player introd
     );
   }
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -1770,7 +1820,7 @@ test('the native-width secret platforms can be crossed without bouncing off and 
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -2109,13 +2159,14 @@ test('Cascade Race uses its orange original course, bumper response and native m
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('.hb-course-name')).toHaveText([
     'Level 1 · Beginner Race',
     'Level 2 · Cascade Race',
     'Level 3 · Intermediate Race',
     'Level 4 · Dizzy Race',
+    'Level 5 · Tower Race',
   ]);
   await page
     .locator('.hb-course-row')
@@ -2278,7 +2329,7 @@ test('Cascade Race uses its orange original course, bumper response and native m
   await page.screenshot({ path: '/tmp/chachaball-cascade-start.png' });
 });
 
-test('pipe openings preserve the surrounding Cascade and Dizzy walls in real Havok', async ({
+test('pipe openings preserve Cascade, Dizzy and the Tower windmill wall in real Havok', async ({
   page,
 }) => {
   test.skip(
@@ -2313,6 +2364,7 @@ test('pipe openings preserve the surrounding Cascade and Dizzy walls in real Hav
     for (const [file, x, y, z, nx, nz] of [
       ['LevelCascade.MESHWORLD', 49.012268, -24.865058, -12.384503, 1, 0],
       ['Level3.MESHWORLD', 25.578014, -48.7, 4.310271, 1, 0],
+      ['Level4.MESHWORLD', 101.2927, -41.0163, -77.3103, 0.863, -0.505],
     ] as const) {
       const world = parseMeshWorld(
         new Uint8Array(
@@ -2353,7 +2405,7 @@ test('pipe openings preserve the surrounding Cascade and Dizzy walls in real Hav
     }
     return results;
   });
-  expect(results).toHaveLength(4);
+  expect(results).toHaveLength(6);
   for (const distance of results) expect(distance).toBeGreaterThan(0.5);
 });
 
@@ -2602,6 +2654,7 @@ test('native goals support the marble and every authored GOAL image changes colo
       ['LevelCascade', 4],
       ['Level2', 2],
       ['Level3', 3],
+      ['Level4', 5],
     ] as const) {
       const source = parseMeshWorld(
         new Uint8Array(
@@ -2728,6 +2781,81 @@ test('the first Intermediate pipe carries a marble from its real inlet through t
         const p = phys.readMarble(0).position;
         inside ||= p.z < -62 && p.y < -10;
         exited ||= p.x > 35 && p.z < -70;
+      }
+      results.push({
+        dt,
+        inside,
+        exited,
+        position: phys.readMarble(0).position,
+      });
+    }
+    phys.dispose();
+    view.dispose();
+    engine.dispose();
+    return results;
+  });
+  for (const r of result) {
+    expect(r.inside, JSON.stringify(r)).toBe(true);
+    expect(r.exited, JSON.stringify(r)).toBe(true);
+  }
+});
+
+test('the Tower vertical pipe carries a marble through its lower bend without player input', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level4.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Hamsterball assets',
+  );
+  await page.route('**/hamsterball-pipe-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="960" height="720"></canvas>',
+    }),
+  );
+  await page.goto('/hamsterball-pipe-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const world = parseMeshWorld(
+      new Uint8Array(
+        await (
+          await fetch('/__local-roms/hamsterball/Levels/Level4.MESHWORLD')
+        ).arrayBuffer(),
+      ),
+    );
+    const engine = new Engine(document.querySelector('canvas')!, true);
+    const view = createHamsterballScene(
+      engine,
+      world,
+      '/__local-roms/hamsterball/Textures/',
+    );
+    const phys = await createHamsterballPhysics(view.scene, world, false);
+    const results = [];
+    for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
+      phys.teleportMarble(0, { x: 108.54237, y: -31.61862, z: -50.44142 });
+      phys.setMarbleKinematic!(0, false);
+      let inside = false,
+        exited = false;
+      for (let n = 0; n < Math.ceil(8 / dt); n++) {
+        phys.step(dt);
+        const p = phys.readMarble(0).position;
+        inside ||= p.y < -38 && p.z > -53;
+        exited ||= p.z < -55 && p.y < -41;
       }
       results.push({
         dt,
@@ -3040,3 +3168,1384 @@ test('tar patches accumulate, roll with the shell, persist off tar, and leave te
   }, result.captureData);
   await page.screenshot({ path: '/tmp/chachaball-tar-regression.png' });
 });
+
+test('Tower catapult carries the native marble before launching with Havok', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level4-Catapult.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Tower assets',
+  );
+  await page.route('**/hamsterball-catapult-regression', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="960" height="720"></canvas>',
+    }),
+  );
+  await page.goto('/hamsterball-catapult-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { HAMSTERBALL_TOWER_RACE } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const load = async (name: string) =>
+      parseMeshWorld(
+        new Uint8Array(
+          await (
+            await fetch(
+              '/__local-roms/hamsterball/Levels/' + name + '.MESHWORLD',
+            )
+          ).arrayBuffer(),
+        ),
+      );
+    const source = await load('Level4'),
+      cup = await load('Level4-Catapult');
+    const marker = source.markers.find((m) => m.name === 'Catapult')!;
+    const prop = {
+      origin: marker.position,
+      motion: 'towerCatapult' as const,
+      world: cup,
+    };
+    const world = {
+      ...source,
+      spawn1P: {
+        x: marker.position.x,
+        y: marker.position.y - 0.47,
+        z: marker.position.z + 2.4,
+      },
+    };
+    const engine = new Engine(document.querySelector('canvas')!, true);
+    const view = createHamsterballScene(
+      engine,
+      world,
+      '/__local-roms/hamsterball/Textures/',
+      [prop],
+    );
+    const physics = await createHamsterballPhysics(view.scene, world, false, [
+      prop,
+    ]);
+    const sim = createHamsterballSimulation(
+      world,
+      HAMSTERBALL_TOWER_RACE,
+      physics,
+      false,
+      [0, 0],
+      () => 0.5,
+      [prop],
+    );
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    const sounds: string[] = [];
+    let launch = { x: 0, y: 0, z: 0 },
+      heldY = 0,
+      capturedY: number | undefined,
+      heldDrift = 0,
+      fired = false;
+    for (let i = 0; i < 160; i++) {
+      const snap = sim.step(0.011, []);
+      for (const e of snap.events)
+        if (e.type === 'hamsterballSfx') {
+          sounds.push(e.sound);
+          if (e.sound === 'DropInShort')
+            capturedY = snap.players[0]!.position.y;
+        }
+      if (capturedY !== undefined && snap.hamsterballPropAngles?.[0] === 0) {
+        heldY = snap.players[0]!.position.y;
+        heldDrift = Math.max(heldDrift, Math.abs(heldY - capturedY));
+      }
+      if (snap.players[0]!.velocity.y > 20) {
+        launch = { ...snap.players[0]!.velocity };
+        fired = true;
+      }
+      view.sync(snap, 0.011);
+      if (fired) break;
+    }
+    await view.scene.whenReadyAsync();
+    view.scene.render();
+    const angle = sim.snapshot.hamsterballPropAngles?.[0];
+    const state = sim.snapshot.players[0]!.life;
+    sim.reset();
+    const resetAngle = sim.snapshot.hamsterballPropAngles?.[0];
+    physics.dispose();
+    view.dispose();
+    engine.dispose();
+    return {
+      sounds,
+      launch,
+      heldY,
+      heldDrift,
+      fired,
+      angle,
+      resetAngle,
+      state,
+      originY: marker.position.y,
+    };
+  });
+  expect(result.sounds.filter((s) => s === 'DropInShort')).toHaveLength(1);
+  expect(result.sounds.filter((s) => s === 'Catapult')).toHaveLength(1);
+  expect(result.heldDrift).toBeLessThan(0.01);
+  expect(result.fired).toBe(true);
+  expect(result.launch.y).toBeGreaterThan(26);
+  expect(result.launch.z).toBeLessThan(-26);
+  expect(result.angle).toBeCloseTo(-Math.PI / 4);
+  expect(result.resetAngle).toBe(0);
+  expect(result.state).toBe('active');
+});
+
+for (const mode of ['1P', '2P'] as const)
+  test(`Tower is reachable from the ChaChaBall menu in ${mode}`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get('/__local-roms/hamsterball/Music/level5.wav')
+      ).ok(),
+      'Requires local Tower assets and prepared music',
+    );
+    const errors: string[] = [],
+      failures: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('response', (r) => {
+      if (r.url().includes('/__local-roms/hamsterball/') && r.status() >= 400)
+        failures.push(r.url());
+    });
+    await page.goto('/remaster.html');
+    await expect(page.locator('.hb-course-row')).toHaveCount(5);
+    await page.locator('#btn-hamsterball-menu').click();
+    const tower = page
+      .locator('.hb-course-row')
+      .filter({ hasText: 'Tower Race' });
+    await expect(tower).not.toContainText('aperçu en cours');
+    await expect(tower).toContainText('40s');
+    const assets = [
+      'Levels/Level4.MESHWORLD',
+      'Levels/Level4-Catapult.MESHWORLD',
+      'Music/level5.wav',
+    ].map((name) =>
+      page.waitForResponse((r) => r.url().endsWith(name) && r.ok()),
+    );
+    await tower.getByRole('button', { name: mode, exact: true }).click();
+    await Promise.all(assets);
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'CHACHABALL 5 · TOWER RACE',
+    );
+    await expect(page.locator('#level-select')).toHaveValue('hb-5');
+    await expect(
+      page.locator('#level-select option[value="hb-5"]'),
+    ).not.toContainText('aperçu en cours');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('t');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `/tmp/chachaball-tower-menu-${mode}.png` });
+    await page.waitForLoadState('networkidle');
+    expect(failures).toEqual([]);
+    expect(errors).toEqual([]);
+    // The toolbar must also load the same campaign course after leaving it.
+    await page.locator('#level-select').selectOption('hb-1');
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'BEGINNER RACE',
+    );
+    await page.locator('#level-select').selectOption('hb-5');
+    await expect(page.locator('#hud-level-label')).toContainText('TOWER RACE');
+  });
+
+test('Tower original drawbridge, chains, trapdoor pair and windmill share real Havok poses', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level4-Drawbridge.MESHWORLD',
+      )
+    ).ok(),
+    'Requires original Tower assets',
+  );
+  await page.route('**/tower-mechanism-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="1200" height="900"></canvas>',
+    }),
+  );
+  await page.goto('/tower-mechanism-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { parseNativeMesh } = (await import(
+      '/src/remaster/hamsterball/parseNativeMesh.ts'.toString()
+    )) as typeof NativeMeshModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { HAMSTERBALL_TOWER_RACE } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const load = async (name: string) =>
+      new Uint8Array(
+        await (await fetch('/__local-roms/hamsterball/' + name)).arrayBuffer(),
+      );
+    const source = parseMeshWorld(await load('Levels/Level4.MESHWORLD'));
+    const world = {
+      ...source,
+      bridgeChainMesh: parseNativeMesh(await load('Meshes/YellowLink.MESH')),
+    };
+    const props: PhysicsModule.HamsterballMovingProp[] = [];
+    for (const ref of HAMSTERBALL_TOWER_RACE.subMeshes ?? []) {
+      const marker = world.markers.find(
+        (m) => m.name.toUpperCase() === ref.markerName.toUpperCase(),
+      )!;
+      props.push({
+        world: parseMeshWorld(await load('Levels/' + ref.meshWorldFile)),
+        origin: {
+          x: marker.position.x + (ref.offset?.x ?? 0),
+          y: marker.position.y + (ref.offset?.y ?? 0),
+          z: marker.position.z + (ref.offset?.z ?? 0),
+        },
+        motion: ref.motion!,
+        yaw: 0,
+      });
+    }
+    const bridgeRef = props.find((p) => p.motion === 'towerDrawbridge')!;
+    const trigger = world.batches.find((b) => b.name === 'E:OPENSESAME')!,
+      ids = trigger.indices.slice(0, 3);
+    const center = [0, 1, 2].map(
+      (a) => ids.reduce((sum, i) => sum + world.positions[i * 3 + a]!, 0) / 3,
+    );
+    const testWorld = {
+      ...world,
+      spawn2P: [
+        {
+          x: bridgeRef.origin.x + 0.8,
+          y: bridgeRef.origin.y + 0.03,
+          z: bridgeRef.origin.z,
+        },
+        { x: center[0]!, y: center[1]! - 0.675, z: center[2]! },
+      ] as const,
+    };
+    const engine = new Engine(document.querySelector('canvas')!, true),
+      view = createHamsterballScene(
+        engine,
+        testWorld,
+        '/__local-roms/hamsterball/Textures/',
+        props,
+      );
+    const physics = await createHamsterballPhysics(
+      view.scene,
+      testWorld,
+      true,
+      props,
+    );
+    const sim = createHamsterballSimulation(
+      testWorld,
+      { ...HAMSTERBALL_TOWER_RACE, difficulty: 'normal' },
+      physics,
+      true,
+      [0, 0],
+      () => 0,
+      props,
+    );
+    const bridge = props.findIndex((p) => p.motion === 'towerDrawbridge'),
+      trap = props.findIndex((p) => p.motion === 'towerTrapdoor'),
+      reverse = props.findIndex((p) => p.motion === 'towerTrapdoorReverse'),
+      wind = props.findIndex((p) => p.motion === 'towerWindmill');
+    const bridgeOrigin = props[bridge]!.origin;
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    view.sync(sim.snapshot, 0);
+    const initial = sim.snapshot.hamsterballPropAngles![bridge];
+    // Player two crosses OPENSESAME while player one waits at the bridge.
+    physics.setMarbleKinematic(0, true);
+    const events: string[] = [];
+    for (let i = 0; i < 24; i++) {
+      const snap = sim.step(0.011, []);
+      view.sync(snap, 0.011);
+      for (const e of snap.events)
+        if (e.type === 'hamsterballSfx') events.push(e.sound);
+    }
+    const lowered = sim.snapshot.hamsterballPropAngles![bridge];
+    const bridgeNode = view.scene.getTransformNodeByName(`hb-prop-${bridge}`)!;
+    const bridgeRotation = bridgeNode.rotation.asArray();
+    const links = view.scene.meshes.filter(
+      (m) =>
+        m.name.startsWith('hb-tower-chain-') &&
+        !m.name.includes('source') &&
+        m.isEnabled(),
+    );
+    const chainEnds = links
+      .filter((m) => m.name.includes(`-${bridge}-1-0-`))
+      .map((m) => m.position.asArray());
+    physics.setMarbleKinematic(0, false);
+    physics.setMarbleVelocity?.(0, { x: 5, y: 0, z: 0 });
+    let maxUp = 0,
+      grounded = 0;
+    for (let i = 0; i < 100; i++) {
+      const snap = sim.step(0.011, [{ x: 1, z: 0, boost: false, agility: 1 }]);
+      view.sync(snap, 0.011);
+      maxUp = Math.max(maxUp, snap.players[0]!.velocity.y);
+      grounded += Number(snap.players[0]!.grounded);
+      if (snap.players[0]!.position.x > bridgeOrigin.x + 4) break;
+    }
+    const onBridge = { ...sim.snapshot.players[0]!.position };
+    const trapOrigin = props[trap]!.origin;
+    const trapSim = createHamsterballSimulation(
+      {
+        ...world,
+        spawn1P: {
+          x: trapOrigin.x,
+          y: trapOrigin.y + 0.03,
+          z: trapOrigin.z + 1.1875,
+        },
+      },
+      { ...HAMSTERBALL_TOWER_RACE, difficulty: 'normal' },
+      physics,
+      false,
+      [0, 0],
+      () => 0,
+      props,
+    );
+    trapSim.skipOpening();
+    trapSim.setTimerFrozen(true);
+    let maxTrap = 0,
+      dropY = Infinity,
+      paired = true;
+    for (let i = 0; i < 80; i++) {
+      const snap = trapSim.step(0.011, []);
+      view.sync(snap, 0.011);
+      maxTrap = Math.max(maxTrap, snap.hamsterballPropAngles![trap]!);
+      paired &&=
+        Math.abs(
+          snap.hamsterballPropAngles![trap]! +
+            snap.hamsterballPropAngles![reverse]!,
+        ) < 1e-8;
+      dropY = Math.min(dropY, snap.players[0]!.position.y);
+      for (const e of snap.events)
+        if (e.type === 'hamsterballSfx') events.push(e.sound);
+    }
+    const windAngle = trapSim.snapshot.hamsterballPropAngles![wind];
+    trapSim.reset();
+    view.sync(trapSim.snapshot, 0);
+    const resetAngles = trapSim.snapshot.hamsterballPropAngles!;
+    const maceIndices = props
+      .map((p, index) => ({ p, index }))
+      .filter(({ p }) => p.motion === 'towerMace');
+    const firstMace = maceIndices[0]!.p.origin;
+    const macePortal = world.batches.find((b) => b.name === 'E:MACETRIGGER')!;
+    const portalX =
+      macePortal.indices.reduce(
+        (sum, id) => sum + world.positions[id * 3]!,
+        0,
+      ) / macePortal.indices.length;
+    const portalZ = world.positions[macePortal.indices[0]! * 3 + 2]!;
+    const maceWorld = {
+      ...world,
+      spawn2P: [
+        { x: firstMace.x - 1.3, y: firstMace.y + 2, z: firstMace.z },
+        { x: portalX, y: firstMace.y + 0.03, z: portalZ },
+      ] as const,
+    };
+    const maceSim = createHamsterballSimulation(
+      maceWorld,
+      { ...HAMSTERBALL_TOWER_RACE, difficulty: 'normal' },
+      physics,
+      true,
+      [0, 0],
+      () => 0,
+      props,
+    );
+    maceSim.skipOpening();
+    maceSim.setTimerFrozen(true);
+    physics.setMarbleKinematic(0, true);
+    const maceEvents: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const snap = maceSim.step(0.011, []);
+      view.sync(snap, 0.011);
+      for (const e of snap.events) {
+        if (e.type === 'shatter') maceEvents.push('shatter');
+        if (e.type === 'hamsterballSfx') maceEvents.push(e.sound);
+      }
+    }
+    const maceAngles = maceIndices.map(
+      ({ index }) => maceSim.snapshot.hamsterballPropAngles![index],
+    );
+    const maceRotations = maceIndices.map(({ index }) =>
+      view.scene.getTransformNodeByName(`hb-prop-${index}`)!.rotation.asArray(),
+    );
+    maceSim.reset();
+    await view.scene.whenReadyAsync();
+    const renderBridge = (angle: number) => {
+      const angles = [...maceSim.snapshot.hamsterballPropAngles!];
+      angles[bridge] = angle;
+      view.sync({ ...maceSim.snapshot, hamsterballPropAngles: angles }, 0);
+      const camera = view.scene.activeCamera as FreeCamera;
+      camera.position.set(
+        bridgeOrigin.x + 14,
+        bridgeOrigin.y + 12,
+        bridgeOrigin.z - 20,
+      );
+      camera.setTarget(
+        camera.position
+          .clone()
+          .set(bridgeOrigin.x + 2, bridgeOrigin.y + 2, bridgeOrigin.z),
+      );
+      view.scene.render();
+    };
+    renderBridge(Math.PI / 2);
+    Object.assign(window, {
+      towerMechanismCapture: {
+        renderBridge,
+        dispose() {
+          physics.dispose();
+          view.dispose();
+          engine.dispose();
+        },
+      },
+    });
+    return {
+      maceAngles,
+      maceRotations,
+      maceEvents,
+      initial,
+      lowered,
+      bridgeRotation,
+      links: links.length,
+      chainEnds,
+      bridgeOrigin,
+      onBridge,
+      maxUp,
+      grounded,
+      maxTrap,
+      dropY,
+      trapY: trapOrigin.y,
+      paired,
+      windAngle,
+      resetBridge: resetAngles[bridge],
+      resetTrap: resetAngles[trap],
+      events,
+    };
+  });
+  await page.screenshot({ path: '/tmp/tower-drawbridge-raised.png' });
+  await page.evaluate(() =>
+    (
+      window as unknown as {
+        towerMechanismCapture: { renderBridge: (angle: number) => void };
+      }
+    ).towerMechanismCapture.renderBridge(0),
+  );
+  await page.screenshot({ path: '/tmp/tower-drawbridge-lowered.png' });
+  await page.evaluate(() =>
+    (
+      window as unknown as { towerMechanismCapture: { dispose: () => void } }
+    ).towerMechanismCapture.dispose(),
+  );
+  expect(result.maceEvents).toContain('shatter');
+  expect(result.maceEvents.filter((e) => e === 'Clink')).toHaveLength(2);
+  expect(result.maceAngles[0]).toBeCloseTo((10 * Math.PI) / 180);
+  expect(result.maceAngles[1]).toBeGreaterThan(result.maceAngles[0]!);
+  for (let i = 0; i < result.maceAngles.length; i++) {
+    expect(result.maceRotations[i]![0]).toBe(0);
+    expect(result.maceRotations[i]![2]).toBeCloseTo(result.maceAngles[i]!);
+  }
+  expect(result.initial).toBeCloseTo(Math.PI / 2);
+  expect(result.lowered).toBe(0);
+  expect(result.bridgeRotation).toEqual([0, 0, 0]);
+  expect(result.events.filter((s) => s === 'BridgeSlam')).toHaveLength(1);
+  expect(result.links).toBeGreaterThan(20);
+  expect(result.chainEnds[0]![0]).toBeCloseTo(
+    result.bridgeOrigin.x - 0.59566345,
+  );
+  expect(result.chainEnds[0]![1]).toBeCloseTo(
+    result.bridgeOrigin.y + 6.0215893,
+  );
+  expect(result.onBridge.x).toBeGreaterThan(result.bridgeOrigin.x + 2);
+  expect(result.onBridge.y).toBeCloseTo(result.bridgeOrigin.y, 1);
+  expect(result.maxUp).toBeLessThan(1);
+  expect(result.grounded).toBeGreaterThan(10);
+  expect(result.maxTrap).toBeGreaterThan(0.1);
+  expect(result.paired).toBe(true);
+  expect(result.dropY).toBeLessThan(result.trapY - 1);
+  expect(result.events).toContain('Trapdoor');
+  expect(result.windAngle).toBeCloseTo((80 * Math.PI) / 180);
+  expect(result.resetBridge).toBeCloseTo(Math.PI / 2);
+  expect(result.resetTrap).toBe(0);
+});
+
+test('Tower native Chomper opens for BITE, resumes chewing, and turrets remain solid architecture', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get('/__local-roms/hamsterball/Meshes/Chomper.MESH')
+    ).ok(),
+    'Requires original Tower assets',
+  );
+  await page.route('**/tower-chomper-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="1200" height="900"></canvas>',
+    }),
+  );
+  await page.goto('/tower-chomper-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld, mergeSubMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { parseNativeMesh } = (await import(
+      '/src/remaster/hamsterball/parseNativeMesh.ts'.toString()
+    )) as typeof NativeMeshModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { HAMSTERBALL_TOWER_RACE, matchesHamsterballMarker } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const load = async (name: string) =>
+      new Uint8Array(
+        await (await fetch('/__local-roms/hamsterball/' + name)).arrayBuffer(),
+      );
+    const source = parseMeshWorld(await load('Levels/Level4.MESHWORLD'));
+    const turret = parseMeshWorld(await load('Levels/Level4-Turret.MESHWORLD'));
+    const ref = HAMSTERBALL_TOWER_RACE.subMeshes!.find(
+      (r) => r.markerName === 'TURRET',
+    )!;
+    const markers = source.markers.filter((m) =>
+      matchesHamsterballMarker(m.name, ref),
+    );
+    let world = {
+      ...source,
+      chomperMesh: parseNativeMesh(await load('Meshes/Chomper.MESH')),
+    };
+    for (const marker of markers)
+      world = mergeSubMeshWorld(world, turret, marker.position) as typeof world;
+    const bite = world.batches.find((b) => b.name === 'E:BITE')!,
+      ids = bite.indices;
+    const x =
+        ids.reduce((sum, id) => sum + world.positions[id * 3]!, 0) / ids.length,
+      z =
+        ids.reduce((sum, id) => sum + world.positions[id * 3 + 2]!, 0) /
+        ids.length,
+      y = world.positions[ids[0]! * 3 + 1]!;
+    const testWorld = {
+      ...world,
+      spawn2P: [
+        // Simulation applies its normal0.35 spawn lift. Rest on the BITE plane.
+        { x: x - 5, y: y - 0.35, z },
+        { x, y: y - 0.35, z },
+      ] as const,
+    };
+    const origin = world.markers.find((m) => m.name === 'CHOMPER')!.position;
+    const engine = new Engine(document.querySelector('canvas')!, true),
+      view = createHamsterballScene(
+        engine,
+        testWorld,
+        '/__local-roms/hamsterball/Textures/',
+      );
+    const physics = await createHamsterballPhysics(view.scene, testWorld, true);
+    const sim = createHamsterballSimulation(
+      testWorld,
+      { ...HAMSTERBALL_TOWER_RACE, difficulty: 'normal' },
+      physics,
+      true,
+      [0, 0],
+      () => 0,
+    );
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    physics.setMarbleKinematic(0, true);
+    physics.setMarbleKinematic(1, true);
+    const events: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const snap = sim.step(0.011, []);
+      view.sync(snap, 0.011);
+      for (const e of snap.events)
+        if (e.type === 'hamsterballSfx') events.push(e.sound);
+    }
+    const open = sim.snapshot.hamsterballChomper!;
+    const left = view.scene.getTransformNodeByName('hb-chomper-left')!,
+      right = view.scene.getTransformNodeByName('hb-chomper-right')!;
+    const jaw = view.scene.getMeshByName('hb-chomper-left-0')!;
+    const openTransform = {
+      left: left.position.asArray(),
+      right: right.position.asArray(),
+      yaw: right.rotation.y,
+      roll: jaw.rotation.z,
+      scale: jaw.scaling.asArray(),
+    };
+    const render = () => {
+      const cam = view.scene.activeCamera as FreeCamera;
+      cam.position.set(origin.x + 11, origin.y + 7, origin.z - 12);
+      cam.setTarget(cam.position.clone().set(origin.x, origin.y + 1, origin.z));
+      view.scene.render();
+    };
+    await view.scene.whenReadyAsync();
+    render();
+    physics.teleportMarble(1, { x: x + 6, y, z });
+    for (let i = 0; i < 30; i++) {
+      const snap = sim.step(0.011, []);
+      view.sync(snap, 0.011);
+      for (const e of snap.events)
+        if (e.type === 'hamsterballSfx') events.push(e.sound);
+    }
+    const shut = sim.snapshot.hamsterballChomper!;
+    // Reset the artificial held marble's airborne timer before the actual fall.
+    sim.reset();
+    sim.skipOpening();
+    physics.setMarbleKinematic(0, true);
+    physics.setMarbleKinematic(1, true);
+    // Release the marble into the real mouth, rather than only leaving BITE sideways.
+    physics.teleportMarble(1, { x, y, z });
+    for (let i = 0; i < 40; i++) sim.step(0.011, []);
+    physics.setMarbleKinematic(1, false);
+    let fallChomp = false,
+      closedOnFall = false,
+      fallDepth = y;
+    for (let i = 0; i < 80; i++) {
+      const snap = sim.step(0.011, []);
+      view.sync(snap, 0.011);
+      fallDepth = Math.min(fallDepth, snap.players[1]!.position.y);
+      fallChomp ||= snap.events.some(
+        (e) => e.type === 'hamsterballSfx' && e.sound === 'Chomp',
+      );
+      closedOnFall ||= fallChomp && snap.hamsterballChomper!.angle === 0;
+    }
+    const fallDebug = {
+      phase: sim.snapshot.phase,
+      player: sim.snapshot.players[1],
+      physics: physics.readMarble(1),
+    };
+    sim.reset();
+    view.sync(sim.snapshot, 0);
+    const reset = sim.snapshot.hamsterballChomper;
+    const context = new AudioContext(),
+      buffer = await context.decodeAudioData(
+        await (
+          await fetch('/__local-roms/hamsterball/Sounds/Chomp.ogg')
+        ).arrayBuffer(),
+      );
+    const duration = buffer.duration;
+    await context.close();
+    render();
+    Object.assign(window, {
+      towerChomperCapture: {
+        setPose(pose: { angle: number; height: number }) {
+          view.sync({ ...sim.snapshot, hamsterballChomper: pose }, 0);
+          render();
+        },
+        dispose() {
+          physics.dispose();
+          view.dispose();
+          engine.dispose();
+        },
+      },
+    });
+    return {
+      fallDebug,
+      fallChomp,
+      closedOnFall,
+      fallDepth,
+      bitePoint: { x, y, z },
+      markers: markers.map((m) => m.name),
+      addedVertices: (world.positions.length - source.positions.length) / 3,
+      turretVertices: turret.positions.length / 3,
+      open,
+      shut,
+      reset,
+      events,
+      origin,
+      openTransform,
+      duration,
+    };
+  });
+  await page.screenshot({ path: '/tmp/tower-chomper-reset.png' });
+  await page.evaluate(
+    (pose) =>
+      (
+        window as unknown as {
+          towerChomperCapture: {
+            setPose: (pose: { angle: number; height: number }) => void;
+          };
+        }
+      ).towerChomperCapture.setPose(pose),
+    result.open,
+  );
+  await page.screenshot({ path: '/tmp/tower-chomper-open.png' });
+  await page.evaluate(() =>
+    (
+      window as unknown as { towerChomperCapture: { dispose: () => void } }
+    ).towerChomperCapture.dispose(),
+  );
+  expect(result.fallChomp).toBe(true);
+  expect(result.closedOnFall).toBe(true);
+  expect(result.fallDepth, JSON.stringify(result.fallDebug)).toBeLessThan(
+    result.bitePoint.y - 2,
+  );
+  expect(result.markers).toHaveLength(7);
+  expect(result.markers).not.toContain('XTURRET07');
+  expect(result.addedVertices).toBe(result.turretVertices * 7);
+  expect(result.open.angle).toBeCloseTo((-25 * Math.PI) / 180);
+  expect(result.openTransform.left[1]).toBeCloseTo(
+    result.origin.y - 0.5 + result.open.height,
+  );
+  expect(result.openTransform.right[0]).toBeCloseTo(result.origin.x - 0.875);
+  expect(result.openTransform.yaw).toBe(Math.PI);
+  expect(result.openTransform.roll).toBeCloseTo(result.open.angle);
+  expect(result.openTransform.scale[0]).toBeCloseTo(1.15);
+  expect(result.shut.angle).toBeCloseTo(0);
+  expect(result.events.filter((e) => e === 'Chomp')).toHaveLength(1);
+  expect(result.reset!.angle).toBeCloseTo(0);
+  expect(result.reset!.height).toBe(0);
+  expect(result.duration).toBeGreaterThan(0.05);
+  // The native turret collision mesh is also checked in isolation, below.
+  const collision = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const turret = parseMeshWorld(
+      new Uint8Array(
+        await (
+          await fetch(
+            '/__local-roms/hamsterball/Levels/Level4-Turret.MESHWORLD',
+          )
+        ).arrayBuffer(),
+      ),
+    );
+    const world = { ...turret, spawn1P: { x: -6, y: 1, z: 0 } };
+    const engine = new Engine(document.querySelector('canvas')!, true),
+      view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+      );
+    const physics = await createHamsterballPhysics(view.scene, world, false);
+    physics.teleportMarble(0, world.spawn1P);
+    physics.setMarbleKinematic(0, false);
+    physics.setMarbleVelocity?.(0, { x: 8, y: 0, z: 0 });
+    let maxX = -6;
+    for (let i = 0; i < 50; i++) {
+      physics.step(0.011);
+      maxX = Math.max(maxX, physics.readMarble(0).position.x);
+    }
+    const end = physics.readMarble(0);
+    physics.dispose();
+    view.dispose();
+    engine.dispose();
+    return { maxX, end };
+  });
+  expect(collision.maxX).toBeLessThan(-4.75);
+  expect(collision.end.velocity.x).toBeLessThan(1);
+});
+
+test('Tower original score, trajectory and jump triggers work with real Havok', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Level4.MESHWORLD',
+      )
+    ).ok(),
+    'Requires Tower assets',
+  );
+  await page.route('**/tower-actions-regression', (r) =>
+    r.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="960" height="720"></canvas>',
+    }),
+  );
+  await page.goto('/tower-actions-regression');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { HAMSTERBALL_TOWER_RACE } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const source = parseMeshWorld(
+      new Uint8Array(
+        await (
+          await fetch('/__local-roms/hamsterball/Levels/Level4.MESHWORLD')
+        ).arrayBuffer(),
+      ),
+    );
+    const outputs = [];
+    for (const name of ['E:ACTION', 'E:TRAJECTORY', 'E:JUMP']) {
+      const batch = source.batches.find((b) => b.name.startsWith(name))!,
+        ids = batch.indices;
+      const center = [0, 1, 2].map(
+        (a) =>
+          ids.reduce((sum, id) => sum + source.positions[id * 3 + a]!, 0) /
+          ids.length,
+      );
+      const world = {
+        ...source,
+        spawn1P: { x: center[0]!, y: center[1]! - 0.675 - 0.35, z: center[2]! },
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true),
+        view = createHamsterballScene(
+          engine,
+          world,
+          '/__local-roms/hamsterball/Textures/',
+        );
+      const physics = await createHamsterballPhysics(view.scene, world, false);
+      const sim = createHamsterballSimulation(
+        world,
+        { ...HAMSTERBALL_TOWER_RACE, difficulty: 'normal' },
+        physics,
+        false,
+        [0, 0],
+        () => 0,
+      );
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      const first = sim.step(0.011, []);
+      view.sync(first, 0.011);
+      const firstVelocity = { ...first.players[0]!.velocity },
+        firstScore = first.players[0]!.score,
+        points = first.players[0]!.scoreAward?.points;
+      const sounds = first.events
+        .filter((e) => e.type === 'hamsterballSfx')
+        .map((e) => e.sound);
+      for (let i = 0; i < 15; i++) sim.step(0.011, []);
+      const finalScore = sim.snapshot.players[0]!.score;
+      physics.dispose();
+      view.dispose();
+      engine.dispose();
+      outputs.push({
+        name,
+        firstVelocity,
+        firstScore,
+        finalScore,
+        points,
+        sounds,
+      });
+    }
+    return outputs;
+  });
+  expect(result[0]!.firstScore).toBe(5000);
+  expect(result[0]!.points).toBe(5000);
+  expect(result[0]!.finalScore).toBe(5000);
+  expect(result[1]!.firstVelocity.x).toBeCloseTo((5 * 0.025) / 0.011);
+  expect(result[1]!.firstVelocity.y).toBe(0);
+  expect(result[1]!.firstVelocity.z).toBe(0);
+  expect(result[2]!.sounds).toContain('Fwing');
+  expect(result[2]!.firstVelocity.y).toBeLessThanOrEqual(0);
+});
+test('Tower secret persists separately from Dizzy and reports its arena is still pending', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Secret-Unlock.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local secret assets',
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.route(
+    '**/src/remaster/hamsterball/createHamsterballSimulation.ts*',
+    async (route) => {
+      const response = await route.fetch();
+      const original = await response.text();
+      await route.fulfill({
+        response,
+        body:
+          original.replace(
+            'export function createHamsterballSimulation(',
+            'function createHamsterballSimulationForTowerSecret(',
+          ) +
+          `\nexport function createHamsterballSimulation(world,...args){if(args[0].index===5){const marker=world.markers.find(m=>m.name==='SECRETUNLOCK');world={...world,spawn1P:marker.position};}return createHamsterballSimulationForTowerSecret(world,...args);}`,
+      });
+    },
+  );
+  await page.goto('/remaster.html');
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await page.locator('#btn-hamsterball-menu').click();
+  await page
+    .locator('.hb-course-row')
+    .filter({ hasText: 'Tower Race' })
+    .getByRole('button', { name: '1P', exact: true })
+    .click();
+  await expect(page.locator('#hud-level-label')).toContainText('TOWER RACE');
+  await page.keyboard.press('Space');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('chachaball.progress.v1') ?? '{}')
+            .towerArenaUnlocked,
+      ),
+    )
+    .toBe(true);
+  await expect(page.locator('#banner-title')).toHaveText('ARENA UNLOCKED!');
+  await expect(page.locator('#banner-sub')).toContainText('arena coming later');
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('chachaball.progress.v1') ?? '{}')
+          .dizzyArenaUnlocked,
+    ),
+  ).toBe(false);
+  await page.reload();
+  await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('chachaball.progress.v1') ?? '{}')
+          .towerArenaUnlocked,
+    ),
+  ).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+for (const mode of ['1P', '2P'] as const)
+  test(`ChaChaBall ${mode} defeat returns to the basic title screen`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/Level4.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Tower assets',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    // Expire the real native timer instead of replacing the simulation result.
+    await page.route(
+      '**/src/remaster/hamsterball/createHamsterballSimulation.ts*',
+      async (route) => {
+        const response = await route.fetch();
+        const body =
+          (await response.text()).replace(
+            'export function createHamsterballSimulation(',
+            'function createHamsterballSimulationForDefeatTest(',
+          ) +
+          `
+      export function createHamsterballSimulation(world, course, ...args) {
+        return createHamsterballSimulationForDefeatTest(world, {...course,timerSeconds: 0.1}, ...args);
+      }`;
+        await route.fulfill({ response, body });
+      },
+    );
+    await page.goto('/remaster.html');
+    await expect(page.locator('.hb-course-row')).toHaveCount(5);
+    await page.locator('#btn-hamsterball-menu').click();
+    await page
+      .locator('.hb-course-row')
+      .filter({ hasText: 'Tower Race' })
+      .getByRole('button', { name: mode, exact: true })
+      .click();
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'CHACHABALL 5',
+    );
+    await page.keyboard.press('Space');
+    await expect(page.locator('#hud-status')).toHaveText('ATTRACT', {
+      timeout: 15000,
+    });
+    expect(errors).toEqual([]);
+  });
+
+for (const hz of [30, 60, 120])
+  test(`Tower camera stays above Chomper during a real fall at ${hz} Hz, then follows respawn`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get('/__local-roms/hamsterball/Meshes/Chomper.MESH')
+      ).ok(),
+      'Requires local Tower assets',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/tower-mouth-camera', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas width="1200" height="900"></canvas>',
+      }),
+    );
+    await page.goto('/tower-mouth-camera');
+    const result = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { parseNativeMesh } = (await import(
+        '/src/remaster/hamsterball/parseNativeMesh.ts'.toString()
+      )) as typeof NativeMeshModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_TOWER_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (path: string) =>
+        new Uint8Array(
+          await (
+            await fetch('/__local-roms/hamsterball/' + path)
+          ).arrayBuffer(),
+        );
+      const source = parseMeshWorld(await load('Levels/Level4.MESHWORLD'));
+      const bite = source.batches.find((b) => b.name === 'E:BITE')!;
+      const xs = bite.indices.map((i) => source.positions[i * 3]!),
+        zs = bite.indices.map((i) => source.positions[i * 3 + 2]!);
+      const x = (Math.min(...xs) + Math.max(...xs)) / 2,
+        z = (Math.min(...zs) + Math.max(...zs)) / 2,
+        y = source.positions[bite.indices[0]! * 3 + 1]!;
+      const world = {
+        ...source,
+        spawn1P: { x, y: y - 0.35, z },
+        chomperMesh: parseNativeMesh(await load('Meshes/Chomper.MESH')),
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+      );
+      const physics = await createHamsterballPhysics(view.scene, world, false);
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_TOWER_RACE,
+        physics,
+        false,
+        [0, 0],
+        () => 0.75,
+      );
+      view.sync(sim.snapshot, 0); // Opening resets the framing owner.
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      physics.setMarbleKinematic(0, true);
+      for (let i = 0; i < hz; i++) view.sync(sim.snapshot, 1 / hz);
+      await view.scene.whenReadyAsync();
+      view.scene.render();
+      const cam = view.scene.activeCamera as FreeCamera,
+        initialCameraY = cam.position.y;
+      physics.setMarbleKinematic(0, false);
+      let minCameraY = initialCameraY,
+        minBallY = y,
+        chomp = false,
+        closed = false;
+      for (let n = 0; n < Math.ceil(hz * 1.1); n++) {
+        const snap = sim.step(1 / hz, []);
+        view.sync(snap, 1 / hz);
+        if (snap.players[0]!.life === 'respawning') break;
+        minCameraY = Math.min(minCameraY, cam.position.y);
+        minBallY = Math.min(minBallY, snap.players[0]!.position.y);
+        chomp ||= snap.events.some(
+          (e) => e.type === 'hamsterballSfx' && e.sound === 'Chomp',
+        );
+        closed ||= chomp && snap.hamsterballChomper!.angle === 0;
+        if (closed && minBallY < y - 3) break;
+      }
+      view.scene.render();
+      Object.assign(window, {
+        mouthCameraTest: {
+          release() {
+            const base = sim.snapshot,
+              p = base.players[0]!;
+            const show = (height: number, life: 'respawning' | 'active') => {
+              const snap = {
+                ...base,
+                players: [
+                  {
+                    ...p,
+                    life,
+                    position: { x: x + 8, y: height, z },
+                    velocity: { x: 0, y: 0, z: 0 },
+                  },
+                ],
+              };
+              for (let i = 0; i < hz; i++) view.sync(snap, 1 / hz);
+            };
+            show(y + 6, 'respawning');
+            const respawnCameraY = cam.position.y;
+            show(y - 12, 'active');
+            const ordinaryFallCameraY = cam.position.y;
+            physics.dispose();
+            view.dispose();
+            engine.dispose();
+            return { respawnCameraY, ordinaryFallCameraY };
+          },
+        },
+      });
+      return { initialCameraY, minCameraY, minBallY, y, chomp, closed };
+    }, hz);
+    await page.screenshot({ path: `/tmp/tower-mouth-camera-${hz}.png` });
+    const released = await page.evaluate(() =>
+      (
+        window as unknown as {
+          mouthCameraTest: {
+            release: () => {
+              respawnCameraY: number;
+              ordinaryFallCameraY: number;
+            };
+          };
+        }
+      ).mouthCameraTest.release(),
+    );
+    expect(result.minBallY, JSON.stringify(result)).toBeLessThan(result.y - 3);
+    expect(result.minCameraY, JSON.stringify(result)).toBeGreaterThan(
+      result.initialCameraY - 0.1,
+    );
+    expect(result.chomp).toBe(true);
+    expect(result.closed).toBe(true);
+    expect(released.respawnCameraY).toBeGreaterThan(result.initialCameraY + 5);
+    expect(released.ordinaryFallCameraY).toBeLessThan(
+      result.initialCameraY - 10,
+    );
+    expect(errors).toEqual([]);
+  });
+
+for (const player of [0, 1] as const)
+  test(`Tower player${player + 1} visibly reconstructs after a late void fall`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/Level4.MESHWORLD',
+        )
+      ).ok(),
+      'Requires original Tower',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/tower-void-respawn', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas width="1200" height="900"></canvas>',
+      }),
+    );
+    await page.goto('/tower-void-respawn');
+    const result = await page.evaluate(async (player) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_TOWER_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const world = parseMeshWorld(
+        new Uint8Array(
+          await (
+            await fetch('/__local-roms/hamsterball/Levels/Level4.MESHWORLD')
+          ).arrayBuffer(),
+        ),
+      );
+      const engine = new Engine(document.querySelector('canvas')!, true),
+        view = createHamsterballScene(
+          engine,
+          world,
+          '/__local-roms/hamsterball/Textures/',
+        );
+      const physics = await createHamsterballPhysics(
+          view.scene,
+          world,
+          player === 1,
+        ),
+        sim = createHamsterballSimulation(
+          world,
+          HAMSTERBALL_TOWER_RACE,
+          physics,
+          player === 1,
+        );
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      physics.setMarbleKinematic(0, true);
+      if (player === 1) physics.setMarbleKinematic(1, true);
+      // Regression: the old reconstruction effect vanished after45global seconds.
+      view.sync(sim.snapshot, 120);
+      await view.scene.whenReadyAsync();
+      view.scene.render();
+      const home = sim.snapshot.players[player]!.lastSafe;
+      physics.teleportMarble(player, {
+        x: home.x,
+        y: world.limitMinY - 3,
+        z: home.z,
+      });
+      let snap = sim.step(0.011, []);
+      view.sync(snap, 0.011);
+      const deadLife = snap.players[player]!.life;
+      let respawns = 0;
+      for (let i = 0; i < 100; i++) {
+        snap = sim.step(0.011, []);
+        view.sync(snap, 0.011);
+        respawns += snap.events.filter(
+          (e) => e.type === 'respawn' && e.player === player + 1,
+        ).length;
+        if (snap.players[player]!.life === 'respawning') break;
+      }
+      const root = view.scene.getTransformNodeByName(
+        `chachaball-${player + 1}`,
+      )!;
+      const initialScale = root.scaling.x;
+      const scales: number[] = [];
+      for (let i = 0; i < 50; i++) {
+        snap = sim.step(0.011, []);
+        view.sync(snap, 0.011);
+        scales.push(root.scaling.x);
+      }
+      const fragments = view.scene.meshes.filter(
+        (m) =>
+          m.name.startsWith(`hb-respawn-${player + 1}-fragment-`) &&
+          m.isEnabled(),
+      ).length;
+      const half = {
+        life: snap.players[player]!.life,
+        scale: root.scaling.x,
+        visible: root.isEnabled(),
+        fragments,
+      };
+      // Frame both players consistently for the visual check, even when P2 died.
+      const cam = view.scene.activeCamera as FreeCamera,
+        position = snap.players[player]!.position;
+      cam.position.set(position.x + 12, position.y + 8, position.z - 10);
+      cam.setTarget(
+        cam.position.clone().set(position.x, position.y + 1, position.z),
+      );
+      view.scene.render();
+      Object.assign(window, {
+        voidRespawnTest: {
+          finish() {
+            for (let i = 0; i < 50; i++) {
+              snap = sim.step(0.011, []);
+              view.sync(snap, 0.011);
+            }
+            const hundred = {
+              life: snap.players[player]!.life,
+              scale: root.scaling.x,
+            };
+            snap = sim.step(0.011, []);
+            view.sync(snap, 0.011);
+            const complete = {
+              life: snap.players[player]!.life,
+              scale: root.scaling.x,
+              fragments: view.scene.meshes.filter(
+                (m) =>
+                  m.name.startsWith(`hb-respawn-${player + 1}-fragment-`) &&
+                  m.isEnabled(),
+              ).length,
+            };
+            sim.reset();
+            view.sync(sim.snapshot, 0);
+            const resetScale = root.scaling.x;
+            physics.dispose();
+            view.dispose();
+            engine.dispose();
+            return { hundred, complete, resetScale };
+          },
+        },
+      });
+      return { deadLife, respawns, initialScale, scales, half };
+    }, player);
+    await page.screenshot({
+      path: `/tmp/tower-void-respawn-p${player + 1}.png`,
+    });
+    const end = await page.evaluate(() =>
+      (
+        window as unknown as {
+          voidRespawnTest: {
+            finish: () => {
+              hundred: { life: string; scale: number };
+              complete: { life: string; scale: number; fragments: number };
+              resetScale: number;
+            };
+          };
+        }
+      ).voidRespawnTest.finish(),
+    );
+    expect(result.deadLife).toBe('falling');
+    expect(result.respawns).toBe(1);
+    expect(result.initialScale).toBe(0);
+    expect(result.half).toMatchObject({
+      life: 'respawning',
+      visible: true,
+      fragments: 8,
+    });
+    expect(result.half.scale).toBeCloseTo(0.5);
+    for (let i = 1; i < result.scales.length; i++)
+      expect(result.scales[i]).toBeGreaterThan(result.scales[i - 1]!);
+    expect(end.hundred.life).toBe('respawning');
+    expect(end.hundred.scale).toBeCloseTo(1);
+    expect(end.complete).toEqual({ life: 'active', scale: 1, fragments: 0 });
+    expect(end.resetScale).toBe(1);
+    expect(errors).toEqual([]);
+  });

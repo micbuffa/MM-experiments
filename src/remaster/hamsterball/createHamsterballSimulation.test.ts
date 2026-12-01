@@ -399,6 +399,7 @@ it('shatters on a local high LIMIT, respawns safely, and allows falls outside it
     false,
   );
   expect(sim.step(0.8, []).players[0]!.life).toBe('respawning');
+  expect(sim.step(0.6, []).players[0]!.life).toBe('respawning');
   expect(sim.step(0.6, []).players[0]!.life).toBe('active');
   physics.marbles[0] = {
     position: { x: 4, y: 4, z: 0 },
@@ -462,7 +463,7 @@ it('allows long pipe descents with wall contact rather than counting them as fre
   };
   expect(sim.step(0.01, []).players[0]!.life).toBe('active');
   expect(sim.snapshot.remainingTime).toBeLessThan(
-    getHamsterballCourse(2)!.timerSeconds - 2,
+    getHamsterballCourse(2)!.timerSeconds - 1.8,
   );
 });
 it('sinks in TARPIT at native speed and returns to the previous safe spot', () => {
@@ -810,3 +811,526 @@ it('accelerates once on entering a Cascade bumper and fades its flash over twent
   sim.reset();
   expect(sim.snapshot.hamsterballBumperFlashes?.['N:BUMPER1']).toBe(0);
 });
+
+it('adds the incoming time pool once and consumes centiseconds at the native cadence', () => {
+  const world = makeMockWorld(),
+    physics = makeStubPhysics();
+  const sim = createHamsterballSimulation(
+    world,
+    { ...getHamsterballCourse(3)!, timerSeconds: 45 },
+    physics,
+    true,
+    [0, 0],
+    () => 0.5,
+    [],
+    [12.34, 4.56],
+  );
+  expect(sim.snapshot.players.map((p) => p.remainingTime)).toEqual([
+    57.34, 49.56,
+  ]);
+  sim.skipOpening();
+  for (let i = 0; i < 100; i++) sim.step(0.011, []);
+  expect(sim.snapshot.players.map((p) => p.remainingTime)).toEqual([
+    56.34, 48.56,
+  ]);
+  sim.reset();
+  expect(sim.snapshot.players.map((p) => p.remainingTime)).toEqual([
+    57.34, 49.56,
+  ]);
+});
+
+it('captures one player in the Tower cup, carries them, emits native sounds once and resets cleanly', () => {
+  const physics = makeStubPhysics(),
+    kinematic: Array<[number, boolean]> = [];
+  physics.setMarbleKinematic = (i: 0 | 1, on: boolean) => {
+    kinematic.push([i, on]);
+  };
+  physics.setMarbleVelocity = (
+    i: 0 | 1,
+    v: { x: number; y: number; z: number },
+  ) => {
+    physics.marbles[i] = { ...physics.marbles[i]!, velocity: { ...v } };
+  };
+  const prop = {
+    motion: 'towerCatapult' as const,
+    origin: { x: 0, y: 0, z: 0 },
+    world: {
+      ...makeMockWorld(),
+      ...deathSurfaceFixture('trigger', 'E:CATAPULTBOTTOM'),
+    },
+  };
+  const sim = createHamsterballSimulation(
+    makeMockWorld(),
+    getHamsterballCourse(3)!,
+    physics,
+    true,
+    [0, 0],
+    () => 0.5,
+    [prop],
+  );
+  sim.skipOpening();
+  kinematic.length = 0;
+  physics.marbles[0] = {
+    position: { x: 0, y: 0.01, z: 0.6 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  physics.marbles[1] = {
+    position: { x: 4, y: 1, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  const first = sim.step(0.011, []);
+  expect(
+    first.events.filter(
+      (e) => e.type === 'hamsterballSfx' && e.sound === 'DropInShort',
+    ),
+  ).toHaveLength(1);
+  expect(kinematic).toEqual([[0, true]]);
+  const events = [...first.events];
+  for (let i = 0; i < 50; i++) events.push(...sim.step(0.011, []).events);
+  expect(sim.snapshot.hamsterballPropAngles?.[0]).toBe(0);
+  for (let i = 0; i < 13; i++) events.push(...sim.step(0.011, []).events);
+  expect(sim.snapshot.hamsterballPropAngles?.[0]).toBeCloseTo(-Math.PI / 4);
+  expect(physics.marbles[0]!.velocity.y).toBeGreaterThan(27);
+  expect(physics.marbles[0]!.velocity.z).toBeLessThan(-27);
+  expect(
+    events.filter((e) => e.type === 'hamsterballSfx' && e.sound === 'Catapult'),
+  ).toHaveLength(1);
+  expect(kinematic).toContainEqual([0, false]);
+  expect(physics.marbles[1]!.position.x).toBe(4);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropAngles?.[0]).toBe(0);
+});
+
+it('lets player two open the Tower gate once and restores the upright gate on reset', () => {
+  const fixture = deathSurfaceFixture('trigger', 'E:OPENSESAME');
+  const world = { ...makeMockWorld(), ...fixture };
+  const physics = makeStubPhysics();
+  const prop = {
+    motion: 'towerDrawbridge' as const,
+    origin: { x: 30, y: 0, z: 0 },
+    world: { ...makeMockWorld(), ...deathSurfaceFixture('solid', '') },
+  };
+  const sim = createHamsterballSimulation(
+    world,
+    getHamsterballCourse(5)!,
+    physics,
+    true,
+    [0, 0],
+    () => 0,
+    [prop],
+  );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 4, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  physics.marbles[1] = {
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  expect(sim.snapshot.hamsterballPropAngles?.[0]).toBeCloseTo(Math.PI / 2);
+  const sounds: string[] = [];
+  for (let i = 0; i < 60; i++)
+    for (const e of sim.step(0.011, []).events)
+      if (e.type === 'hamsterballSfx') sounds.push(e.sound);
+  expect(sim.snapshot.hamsterballPropAngles?.[0]).toBe(0);
+  expect(sounds.filter((s) => s === 'BridgeSlam')).toHaveLength(1);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropAngles?.[0]).toBeCloseTo(Math.PI / 2);
+});
+it('opens the two Tower leaves together for player two, refreshes contact and closes after departure', () => {
+  const world = makeMockWorld(),
+    physics = makeStubPhysics();
+  const fixture = deathSurfaceFixture('solid', 'N:TRAPDOOR');
+  const door = {
+    ...makeMockWorld(),
+    ...fixture,
+    batches: fixture.batches.map((b) => ({ ...b, noCollide: false })),
+  };
+  const props = [
+    {
+      motion: 'towerTrapdoor' as const,
+      origin: { x: 0, y: 0, z: 0 },
+      world: door,
+    },
+    {
+      motion: 'towerTrapdoorReverse' as const,
+      origin: { x: 0, y: 0, z: 0 },
+      world: door,
+    },
+  ];
+  const sim = createHamsterballSimulation(
+    world,
+    getHamsterballCourse(5)!,
+    physics,
+    true,
+    [0, 0],
+    () => 0,
+    props,
+  );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 4, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  physics.marbles[1] = {
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  const sounds: string[] = [];
+  for (let i = 0; i < 30; i++)
+    for (const e of sim.step(0.011, []).events)
+      if (e.type === 'hamsterballSfx') sounds.push(e.sound);
+  expect(sim.snapshot.hamsterballPropAngles![0]).toBeGreaterThan(0.1);
+  expect(sim.snapshot.hamsterballPropAngles![1]).toBe(
+    -sim.snapshot.hamsterballPropAngles![0]!,
+  );
+  expect(sounds.filter((s) => s === 'Trapdoor')).toHaveLength(1);
+  physics.marbles[1] = {
+    ...physics.marbles[1]!,
+    position: { ...physics.marbles[1]!.position, x: 5 },
+  };
+  for (let i = 0; i < 100; i++) sim.step(0.011, []);
+  expect(sim.snapshot.hamsterballPropAngles).toEqual([0, -0]);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropAngles).toEqual([0, 0]);
+});
+
+it('activates the three Tower maces together, preserves the middle offset and resets them', () => {
+  const fixture = deathSurfaceFixture('trigger', 'E:MACETRIGGER');
+  const world = {
+    ...makeMockWorld(),
+    ...fixture,
+    markers: [
+      {
+        name: 'MACE01',
+        position: { x: 30, y: 0, z: 1 },
+        rotation: { x: 0, y: 0, z: 0 },
+        materials: [],
+      },
+    ],
+  };
+  const props = [0, 1, 2].map((z) => ({
+    motion: 'towerMace' as const,
+    origin: { x: 30, y: 0, z },
+    world: makeMockWorld(),
+  }));
+  const physics = makeStubPhysics(),
+    sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(5)!,
+      physics,
+      false,
+      [0, 0],
+      () => 0,
+      props,
+    );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  const initial = sim.snapshot.hamsterballPropAngles!;
+  expect(initial[0]).toBeCloseTo(Math.PI / 2);
+  expect(initial[1]).toBeCloseTo((10 * Math.PI) / 180);
+  const sounds: string[] = [];
+  for (let i = 0; i < 60; i++)
+    for (const e of sim.step(0.011, []).events)
+      if (e.type === 'hamsterballSfx') sounds.push(e.sound);
+  expect(sim.snapshot.hamsterballPropAngles![0]).toBeCloseTo(
+    (10 * Math.PI) / 180,
+  );
+  expect(sim.snapshot.hamsterballPropAngles![1]).toBeGreaterThan(
+    (10 * Math.PI) / 180,
+  );
+  expect(sounds.filter((s) => s === 'Clink')).toHaveLength(2);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropAngles).toEqual(initial);
+});
+it('shatters a marble touching a dangerous Tower mace exactly once before respawn', () => {
+  const fixture = deathSurfaceFixture('solid', '');
+  const prop = {
+    motion: 'towerMace' as const,
+    origin: { x: 0, y: 0, z: 0 },
+    world: {
+      ...makeMockWorld(),
+      ...fixture,
+      batches: fixture.batches.map((b) => ({ ...b, noCollide: false })),
+    },
+  };
+  const physics = makeStubPhysics(),
+    sim = createHamsterballSimulation(
+      makeMockWorld(),
+      getHamsterballCourse(5)!,
+      physics,
+      false,
+      [0, 0],
+      () => 0,
+      [prop],
+    );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  expect(
+    sim.step(0.011, []).events.filter((e) => e.type === 'shatter'),
+  ).toHaveLength(1);
+  expect(sim.snapshot.players[0]!.life).toBe('shattered');
+  expect(
+    sim.step(0.011, []).events.filter((e) => e.type === 'shatter'),
+  ).toHaveLength(0);
+});
+
+it('lets player two hold Chomper open with BITE, resumes the native chomp after departure and resets', () => {
+  const fixture = deathSurfaceFixture('trigger', 'E:BITE');
+  const world = {
+    ...makeMockWorld(),
+    ...fixture,
+    markers: [
+      {
+        name: 'CHOMPER',
+        position: { x: 1, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0 },
+        materials: [],
+      },
+    ],
+  };
+  const physics = makeStubPhysics(),
+    sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(5)!,
+      physics,
+      true,
+      [0, 0],
+      () => 0,
+    );
+  const initial = sim.snapshot.hamsterballChomper;
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 4, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  physics.marbles[1] = {
+    position: { x: 0, y: 0.01, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  const events: string[] = [];
+  for (let i = 0; i < 120; i++) {
+    const snap = sim.step(0.011, []);
+    expect(snap.hamsterballChomper!.angle).toBeCloseTo((-25 * Math.PI) / 180);
+    for (const e of snap.events)
+      if (e.type === 'hamsterballSfx') events.push(e.sound);
+  }
+  expect(events).not.toContain('Chomp');
+  physics.marbles[1] = {
+    ...physics.marbles[1]!,
+    position: { x: 4, y: 0, z: 0 },
+  };
+  for (let i = 0; i < 30; i++)
+    for (const e of sim.step(0.011, []).events)
+      if (e.type === 'hamsterballSfx') events.push(e.sound);
+  expect(events.filter((e) => e === 'Chomp')).toHaveLength(1);
+  expect(sim.snapshot.hamsterballChomper!.angle).toBe(-0);
+  sim.reset();
+  expect(sim.snapshot.hamsterballChomper).toEqual(initial);
+});
+it('does not add Chomper to courses without the original marker', () => {
+  const sim = createHamsterballSimulation(
+    { ...makeMockWorld(), ...deathSurfaceFixture('trigger', 'E:BITE') },
+    getHamsterballCourse(3)!,
+    makeStubPhysics(),
+    false,
+  );
+  sim.skipOpening();
+  expect(sim.step(1, []).hamsterballChomper).toBeUndefined();
+});
+
+it('filters Tower checkpoints by the active player’s A/B switch and resets the group', () => {
+  const fixture = deathSurfaceFixture('trigger', 'E:SAFESWITCH(A)'),
+    a = { x: 6, y: 0, z: 0 },
+    b = { x: 0, y: 0, z: 0 };
+  const world = {
+    ...makeMockWorld(),
+    ...fixture,
+    safeSpots: [b, a],
+    markers: [
+      {
+        name: 'SAFESPOT(A)',
+        position: a,
+        rotation: { x: 0, y: 0, z: 0 },
+        materials: [],
+      },
+      {
+        name: 'SAFESPOT(B)',
+        position: b,
+        rotation: { x: 0, y: 0, z: 0 },
+        materials: [],
+      },
+    ],
+  };
+  const physics = makeStubPhysics(),
+    sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(5)!,
+      physics,
+      true,
+    );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  physics.marbles[1] = {
+    ...physics.marbles[0]!,
+    position: { x: 3, y: 0, z: 0 },
+  };
+  sim.step(0.011, []);
+  expect(sim.snapshot.players[0]!.lastSafe).toEqual(a);
+  // The second player never touched A and remains free to use the nearer B point.
+  physics.marbles[1] = {
+    ...physics.marbles[1]!,
+    position: { x: 0, y: 0, z: 3 },
+  };
+  sim.step(0.011, []);
+  expect(sim.snapshot.players[1]!.lastSafe).toEqual(b);
+  sim.reset();
+  expect(sim.snapshot.players[0]!.lastSafe.x).toBe(-1);
+});
+it('awards Tower ONCE5000 separately for both players and does not repeat while contact persists', () => {
+  const world = {
+    ...makeMockWorld(),
+    ...deathSurfaceFixture(
+      'trigger',
+      'E:ACTION<ONCE>TRUE</ONCE><SCORE>5000</SCORE>',
+    ),
+  };
+  const physics = makeStubPhysics(),
+    sim = createHamsterballSimulation(
+      world,
+      { ...getHamsterballCourse(5)!, difficulty: 'normal' },
+      physics,
+      true,
+    );
+  sim.skipOpening();
+  for (const i of [0, 1])
+    physics.marbles[i] = {
+      position: { x: 0, y: 0, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+      grounded: true,
+      impactSpeed: 0,
+    };
+  for (let i = 0; i < 20; i++) sim.step(0.011, []);
+  expect(sim.snapshot.players.map((p) => p.score)).toEqual([5000, 5000]);
+  expect(sim.snapshot.players[0]!.scoreAward!.points).toBe(5000);
+});
+it('applies the original Tower trajectory and jump control window without inventing vertical velocity', () => {
+  const fixture = deathSurfaceFixture('trigger', 'E:TRAJECTORY<X>5</X>');
+  const world = {
+    ...makeMockWorld(),
+    ...fixture,
+    batches: [...fixture.batches, { ...fixture.batches[0]!, name: 'E:JUMP' }],
+  };
+  const physics = makeStubPhysics();
+  physics.setMarbleVelocity = (i, v) => {
+    physics.marbles[i] = { ...physics.marbles[i]!, velocity: v };
+  };
+  const sim = createHamsterballSimulation(
+    world,
+    getHamsterballCourse(5)!,
+    physics,
+    false,
+  );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    position: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 7, z: 3 },
+    grounded: true,
+    impactSpeed: 0,
+  };
+  const sounds: string[] = [];
+  for (let i = 0; i < 21; i++)
+    for (const e of sim.step(0.011, []).events)
+      if (e.type === 'hamsterballSfx') sounds.push(e.sound);
+  expect(physics.marbles[0]!.velocity.x).toBeCloseTo((5 * 0.025) / 0.011);
+  expect(physics.marbles[0]!.velocity.y).toBe(0);
+  expect(physics.marbles[0]!.velocity.z).toBe(0);
+  expect(sounds.filter((s) => s === 'Fwing')).toHaveLength(3);
+});
+
+for (const player of [0, 1] as const)
+  it(`grows player${player + 1} back at the safe spot after a void fall before returning control`, () => {
+    const physics = makeStubPhysics();
+    const sim = createHamsterballSimulation(
+      makeMockWorld(),
+      getHamsterballCourse(5)!,
+      physics,
+      true,
+    );
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    physics.marbles[player] = {
+      position: { x: 0, y: -8, z: 0 },
+      velocity: { x: 0, y: -10, z: 0 },
+      grounded: false,
+      impactSpeed: 0,
+    };
+    expect(sim.step(0.011, []).players[player]!.life).toBe('falling');
+    let respawns = 0;
+    for (let i = 0; i < 80; i++) {
+      const snap = sim.step(0.011, []);
+      respawns += snap.events.filter(
+        (e) => e.type === 'respawn' && e.player === player + 1,
+      ).length;
+      if (snap.players[player]!.life === 'respawning') break;
+    }
+    expect(respawns).toBe(1);
+    expect(sim.snapshot.players[player]!.hamsterballRespawnScale).toBe(0);
+    const start = sim.snapshot.players[player]!.position;
+    physics.lastForce.x = 0;
+    const inputs =
+      player === 0
+        ? [{ x: 1, z: 0 }]
+        : [
+            { x: 0, z: 0 },
+            { x: 1, z: 0 },
+          ];
+    let half = 0;
+    for (let i = 0; i < 100; i++) {
+      const snap = sim.step(0.011, inputs);
+      expect(snap.players[player]!.life).toBe('respawning');
+      expect(snap.players[player]!.position).toEqual(start);
+      if (i === 49) half = snap.players[player]!.hamsterballRespawnScale!;
+    }
+    expect(physics.lastForce.x).toBe(0);
+    expect(half).toBeCloseTo(0.5);
+    const done = sim.step(0.011, inputs);
+    expect(done.players[player]!.life).toBe('active');
+    expect(done.players[player]!.hamsterballRespawnScale).toBe(1);
+    sim.step(0.011, inputs);
+    expect(physics.lastForce.x).toBeGreaterThan(0);
+    sim.reset();
+    expect(sim.snapshot.players[player]!.hamsterballRespawnScale).toBe(1);
+  });

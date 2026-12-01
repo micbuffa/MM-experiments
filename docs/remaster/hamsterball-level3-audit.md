@@ -92,7 +92,7 @@ immédiat ; LIMIT n'est plus une casse instantanée en plein vol.
   ne fournit pas de preuve de déformation locale supplémentaire dans le rendu.
 - GlueStuck est maintenant actualisé pendant l'enfoncement et arrêté en quittant
   la course ; test Chrome avec vraies sources Web Audio.
-- Difficultés persistées : Pipsqueak +5 s, demi-points, ennemis retirés et Swirl
+- Difficultés persistées : Pipsqueak +5 s par rapport à Normal (+10 s au TIME XML), demi-points, ennemis retirés et Swirl
   à 0,25°/update ; Normal ; Frenzied −5 s et double-points. PRNG adapté/injecté.
 - Secret persisté dans `chachaball.progress.v1`. Après SECRETUNLOCK, le menu
   propose Dizzy Arena 2P. Ce n'est pas une quatrième course de la campagne.

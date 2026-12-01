@@ -60,17 +60,40 @@ Open **`http://127.0.0.1:5173/remaster.html`** to play the standalone Remaster (
 
 ## ChaChaBall : musique et mécanismes Hamsterball locaux
 
-Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy** après
+Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy → Tower** après
 l'arrivée, en conservant les scores et le mode 1P/2P. Le délai est de 3,2 secondes ;
 **Space** (ou un tap sur le terrain) permet de continuer immédiatement. Le dernier
-parcours disponible ramène pour le moment à l'écran titre, sans saisie de high score. Choisir directement un parcours
+parcours disponible ramène pour le moment à l'écran titre, sans saisie de high score. Une défaite ChaChaBall revient également à cet accueil, sans écran de victoire Marble Madness. Choisir directement un parcours
 dans le menu commence une nouvelle session avec des scores à zéro.
 
-**Niveau suivant en préparation : Tower Race.** Le terrain a été inspecté et le
-cycle natif de la catapulte est isolé avec ses tests ; ce niveau n'est pas encore
-jouable dans le menu. [État du portage](docs/remaster/hamsterball-tower-audit.md).
+**Tower Race est le cinquième niveau de la campagne, en 1P ou 2P**, également
+accessible directement dans le menu et le sélecteur. Terrain, musique, catapulte, pont-levis avec chaînes, doubles
+trappes, moulin, trois masses et Chomper sont raccordés. Quand la bille tombe
+dans sa gueule, la caméra garde le cadrage sur Chomper jusqu'à la réapparition.
+La bille se reconstruit progressivement au point sûr après une mort, même après
+une longue partie et une chute dans le vide. Les sept tours fixes
+actives du château sont importées avec leurs collisions. Checkpoints A/B, bonus
+unique, trajectoire imposée, signal JUMP et passage secret sont raccordés. Le secret
+Tower se sauvegarde séparément ; son arène reste à ajouter. La traversée a été
+validée par Michel. Après Tower, retour provisoire à l'écran titre. [État du portage](docs/remaster/hamsterball-tower-audit.md).
 Pour préparer uniquement sa musique originale localement :
 `python3 scripts/prepare-hamsterball-music.py --song level5`.
+
+Les allocations vérifiées dans le code original sont les suivantes (secondes du
+compteur, avant réserve de campagne) :
+
+| Parcours     | Pipsqueak | Normal | Frenzied |
+| ------------ | --------: | -----: | -------: |
+| Beginner     |        70 |     65 |       60 |
+| Cascade      |        60 |     55 |       50 |
+| Intermediate |        55 |     50 |       45 |
+| Dizzy        |        50 |     45 |       40 |
+| Tower        |        45 |     40 |       35 |
+
+Le temps restant est reporté de Cascade vers Intermediate, puis aux parcours
+suivants. Une sélection directe au menu démarre sans réserve.
+[Audit des durées et de la cadence native](docs/remaster/hamsterball-times-audit.md).
+Les cinq allocations et le report de temps font partie du build de test.
 
 Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
 Dizzy Race, le passage caché près du goudron mène à SECRETUNLOCK : après
@@ -79,8 +102,12 @@ Le mode actuel est à deux joueurs, avec disque central tournant, gradins verts,
 HUD d’arène et plateformes descendantes de réapparition. Le jeu à quatre
 participants de l’original reste à ajouter.
 
-Les quatre parcours sont aussi accessibles au contributeur dans la
-[version de test publiée](https://micbuffa.github.io/MM-experiments/remaster/) :
+La [version de test contributeur](https://micbuffa.github.io/MM-experiments/remaster/)
+regroupe les cinq parcours de la campagne et Dizzy Arena. Tower comprend ses
+mécanismes, son secret sauvegardé, les corrections de collisions et la
+reconstruction après mort. Le commit de la version servie est indiqué dans
+[version.json](https://micbuffa.github.io/MM-experiments/remaster/version.json).
+Pour lancer un parcours,
 ouvrir le menu **ChaChaBall**, puis choisir **1P** ou **2P** à côté d'un parcours.
 L'arène Dizzy se débloque par le passage secret de Dizzy Race.
 
@@ -93,7 +120,7 @@ PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.con
 ```
 
 Cette commande produit `dist-remaster/` avec un dossier `chachaball/` statique.
-Elle demande les ressources de l'installation `Hamsterball/` et les quatre WAV
+Elle demande les ressources de l'installation `Hamsterball/` et les cinq WAV
 préparés ci-dessous. Elle échoue si un fichier requis manque. L'exécutable,
 les archives d'installation et les sauvegardes ne sont pas inclus. Les données
 originales restent attribuées à Raptisoft ; elles ne sont pas ajoutées à la branche

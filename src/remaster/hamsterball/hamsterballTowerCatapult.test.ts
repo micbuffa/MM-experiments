@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import {
+  carryTowerCatapultMarble,
+  towerCatapultLaunchVelocity,
   armTowerCatapult,
   initialTowerCatapult,
   stepTowerCatapult,
@@ -43,4 +45,39 @@ it('arms the native wait counter independently for each catapult, preserving its
   const next = stepTowerCatapult(state);
   expect(next.state.angleDegrees).toBe(-30);
   expect(next.snap).toBe(false);
+});
+
+it('carries the sphere centre around the pivot without changing its distance or adding an impulse', () => {
+  const pivot = { x: 4, y: 2, z: 5 },
+    feet = { x: 4, y: 1.75, z: 7 },
+    radius = 0.35;
+  const moved = carryTowerCatapultMarble(feet, pivot, 0, -45, radius);
+  expect(moved.y).toBeGreaterThan(feet.y + 1);
+  const distance = (p: typeof feet) =>
+    Math.hypot(p.x - pivot.x, p.y + radius - pivot.y, p.z - pivot.z);
+  expect(distance(moved)).toBeCloseTo(distance(feet));
+  const restored = carryTowerCatapultMarble(moved, pivot, -45, 0, radius);
+  expect(restored.x).toBeCloseTo(feet.x);
+  expect(restored.y).toBeCloseTo(feet.y);
+  expect(restored.z).toBeCloseTo(feet.z);
+  const yawed = carryTowerCatapultMarble(
+    { x: 6, y: 1.75, z: 5 },
+    pivot,
+    0,
+    -45,
+    radius,
+    Math.PI / 2,
+  );
+  expect(yawed.y).toBeCloseTo(moved.y);
+});
+it('uses the17-unit launch and the later25-unit steeper variant without arbitrary vertical boosts', () => {
+  const normal = towerCatapultLaunchVelocity(),
+    boosted = towerCatapultLaunchVelocity(true);
+  expect(Math.hypot(normal.y, normal.z)).toBeCloseTo((17 * 0.025) / 0.011);
+  expect(normal.y).toBeCloseTo(-normal.z);
+  expect(Math.hypot(boosted.y, boosted.z)).toBeCloseTo((25 * 0.025) / 0.011);
+  expect(boosted.y).toBeCloseTo(-2 * boosted.z);
+  const turned = towerCatapultLaunchVelocity(false, Math.PI / 2);
+  expect(turned.x).toBeCloseTo(normal.z);
+  expect(turned.z).toBeCloseTo(0);
 });

@@ -4,6 +4,7 @@ for (const course of [
   'Cascade Race',
   'Intermediate Race',
   'Dizzy Race',
+  'Tower Race',
 ])
   test(`published ${course} loads geometry, textures, sounds and original music without local routes`, async ({
     page,
@@ -38,7 +39,7 @@ for (const course of [
       };
     });
     await page.goto('./');
-    await expect(page.locator('.hb-course-row')).toHaveCount(4);
+    await expect(page.locator('.hb-course-row')).toHaveCount(5);
     await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
     await expect(page.locator('#btn-hamsterball-menu')).toBeVisible();
     await page.locator('#btn-hamsterball-menu').click();
@@ -93,7 +94,7 @@ test('published Dizzy Arena opens in two-player mode after an existing unlock', 
       failures.push(r.url());
   });
   await page.goto('./');
-  await expect(page.locator('.hb-course-row')).toHaveCount(4);
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await expect(page.locator('#hud-level-label')).toContainText('DIZZY ARENA');

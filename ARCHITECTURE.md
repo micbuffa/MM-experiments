@@ -8,6 +8,19 @@ utilise les safespots pour les altitudes de visée. Introduction de dix secondes
 survol six secondes, rapprochement, pause sur le garçon, retour au cadrage de jeu.
 La simulation garde commandes et chronomètre suspendus ; Space saute l'introduction.
 La scène possède les vecteurs et applique la pose ; aucune nouvelle boucle ou animation.
+
+`createChomperCameraHold`, dans ce même module pur, conserve le point de cadrage
+lorsque les pieds du joueur suivi franchissent vers le bas le rectangle E:BITE,
+avec un marqueur CHOMPER présent. Test du segment entre deux positions pour
+couvrir les chutes rapides ; marge verticale0,05 pour les erreurs de repos Havok.
+Le point reste au bord de la bouche même si la bille dérive ensuite en contrebas.
+Le suivi reprend au respawn, à GOAL, au changement de joueur ou si la bille
+remonte au-dessus du seuil ; l'introduction remet aussi le tracker à zéro.
+`createHamsterballScene` possède ce tracker et un vecteur de focus réutilisable,
+puis amortit la caméra comme avant et ramène le look-ahead à zéro pendant le
+maintien. Pas de timer, observer ou ressource GPU supplémentaire. Les états de
+chute, leur durée et la physique ne dépendent pas de ce cadrage. C'est une
+adaptation de présentation demandée par Michel, pas une caméra native mesurée.
 Le menu/les raccourcis conservent uniquement ChaChaBall pour ces parcours et
 restaurent les choix Marble Madness au retour. Le tee-shirt corrige son UV miroir.
 
@@ -17,6 +30,19 @@ son retour au dernier point sûr, la scène possède le matériau de verre et le
 fragments réutilisés (nettoyés avec la scène), le contrôleur audio possède BallBreak.
 Le solveur reste Havok ; le détail des sous-états natifs et des écarts est dans
 `docs/remaster/hamsterball-native-mechanisms.md`.
+
+## ChaChaBall : reconstruction après mort — 1er décembre 2026
+
+`hamsterballRespawn` porte le calcul pur du facteur natif de réapparition :
++0,01float32 par update11ms, saturation à1 à la101eupdate, soit1,111s.
+La simulation possède ce facteur par joueur, le remet à zéro au respawn puis
+le publie dans `hamsterballRespawnScale`. Les commandes restent suspendues
+pendant la croissance ; reset et réapparitions d'arène gardent leurs chemins
+propres. La durée de chute et le délai avant retour au point sûr sont inchangés.
+`createChaChaBall` applique le facteur à sa racine au lieu de masquer tout le
+respawn. La scène fournit aussi au reconstructeur de fragments existant un
+compteur45→0 dérivé de cette progression, et non le temps global du niveau.
+Leur ownership/dispose reste celui de la scène, sans nouvelle ressource GPU.
 
 ## ChaChaBall : mécanismes et audio natifs — 30 novembre 2026
 
@@ -1092,6 +1118,76 @@ arrête les sources audio du parcours sortant et réinitialise l'accumulateur.
 Une sélection manuelle conserve le comportement de nouvelle session (scores zéro).
 La physique et les règles d'arrivée restent dans la simulation existante.
 
+### Horloge et catapulte ChaChaBall — 1er décembre 2026
+
+`hamsterballTimer` contient le décompte en centièmes par update natif et la règle
+pure de report de réserve après Cascade. `hamsterballProgress` applique au TIME
+XML les bonus +10/+5/0 selon la difficulté. Le chargeur reçoit séparément scores
+et réserves P1/P2 ; une sélection directe les remet à zéro, une reconstruction
+conserve la réserve d'entrée. L'horloge de l'arène reste distincte.
+
+`hamsterballTowerCatapult` contient le cycle, le transport autour du pivot et
+l'impulsion natifs. La simulation possède l'état et le joueur capturé ; elle
+publie l'angle pour le rendu et le backend Havok. Celui-ci téléporte la géométrie
+animée sans vitesse angulaire parasite. Les sons passent par les événements
+hamsterballSfx existants. Reset/dispose suivent les propriétaires existants.
+`HAMSTERBALL_COURSES` contient désormais cinq parcours : indices natifs1/4/2/3/5,
+soit Beginner/Cascade/Intermediate/Dizzy/Tower. `HAMSTERBALL_MENU_COURSES` référence
+ce même catalogue ; Tower n'est plus marqué preview. L'orchestrateur existant
+avance de Dizzy vers Tower avec scores, temps par joueur et mode1P/2P conservés,
+puis revient à ATTRACT après Tower. Sélection directe : nouvelle session sans
+réserve d'entrée, comme les autres parcours. Le secret Tower garde son flag
+séparé ; son arène n'est pas ajoutée implicitement à la campagne.
+
+### Autres mécanismes Tower — 1er décembre 2026
+
+`hamsterballTowerMechanisms` contient les états purs du pont-levis, de la paire
+de trappes, du moulin et des masses. Les contacts d'origine OPENSESAME,
+N:TRAPDOOR et MACETRIGGER restent traités par la simulation. Les angles partagés
+sont exprimés en radians dans le snapshot ; les états natifs gardent leurs degrés
+et compteurs entiers. Havok met les vrais triangles à la même pose sans leur
+attribuer une vitesse angulaire artificielle. Le support analytique du pont
+utilise son tablier d'origine. Le signe de la pente reste cohérent pour les
+ponts tournant dans les deux sens.
+
+`HamsterballSubMeshRef.offset` place les pivots décalés des deux trappes Tower.
+`ParsedMeshWorld.bridgeChainMesh` transporte l'asset YellowLink vers le rendu ;
+`createTowerBridgeChains` crée ses clones une fois et actualise leurs positions
+entre ancrages fixes et mobiles. Géométrie, matériaux et textures appartiennent
+à la scène et sont libérés par son dispose. Aucun observer, timer ou moteur ajouté.
+Pipsqueak retire les marqueurs MACE et ralentit le moulin selon les règles natives.
+
+### Chomper et architecture Tower — 1er décembre 2026
+
+`hamsterballTowerChomper` contient l'état pur, la commande BITE et la pose.
+La simulation agrège le contact des joueurs avant d'avancer ce cycle une seule
+fois par update natif, puis publie angle/hauteur dans hamsterballChomper.
+`createTowerChomper` dessine les deux copies du MESH original, partage géométrie
+et matériaux, et actualise leurs transforms sans observer ni animation autonome.
+La scène possède toutes les ressources. Aucun corps physique ajouté à cet objet
+de rendu natif ; la collision du parcours reste portée par le MESHWORLD.
+
+`matchesHamsterballMarker` permet le préfixe demandé explicitement par une
+référence du catalogue. TURRET inclut sept tours, exclut XTURRET07 ; les références
+existantes restent exactes. Le chargeur fusionne les sous-meshes statiques dans
+le monde commun, utilisé à la fois par le rendu et Havok. Chomper.MESH voyage
+séparément dans ParsedMeshWorld.chomperMesh vers son propriétaire de rendu.
+
+### Contacts Tower et secrets par parcours — 1er décembre 2026
+
+`hamsterballTowerTriggers` décode SAFESWITCH, ACTION, TRAJECTORY et JUMP sans DOM
+ni BabylonJS. La simulation possède pour chaque joueur le groupe de checkpoints,
+les actions consommées et le cooldown de JUMP. Les contacts sont précompilés à
+partir des batches source ; reset purge ces états, une mort conserve les actions
+consommées. Le résolveur de proximité existant choisit parmi le groupe demandé.
+TRAJECTORY transmet ses trois composantes au backend existant ; les sons passent
+par hamsterballSfx et les bonus par scoreAward.
+
+`hamsterballProgress` possède la résolution et la mise à jour des secrets par
+index de parcours. Le flag Tower optionnel étend les sauvegardes v1 sans effacer
+Dizzy. Le chargeur et la persistance utilisent le même résolveur. Seule l'arène
+Dizzy est jouable ; le message Tower précise que son arène reste à ajouter.
+
 ### Progression et meshes Hamsterball — 30 novembre
 
 `parseNativeMesh` décode MESH via le lecteur binaire partagé ; `createNativeMesh`
@@ -1123,8 +1219,8 @@ ShadowGenerator2048 et sa liste de casters, libérés avec dispose.
 
 ### Cascade et transport de roue — 30 novembre, retour suivant
 
-Le catalogue sépare désormais l'ordre humain des clés techniques :1/4/2/3 pour
-Beginner/Cascade/Intermediate/Dizzy. `getHamsterballCourseNumber` sert aux menus et
+Le catalogue sépare désormais l'ordre humain des clés techniques :1/4/2/3/5 pour
+Beginner/Cascade/Intermediate/Dizzy/Tower. `getHamsterballCourseNumber` sert aux menus et
 au HUD ; `getNextHamsterballCourse` suit toujours le tableau. La musique locale
 suit les clés techniques et les ordres Intro/NoIntro de Jukebox.xml.
 `cascadeBumperVelocity` est pur ; la simulation possède contacts et flashes, la
@@ -1146,8 +1242,19 @@ centrale et l'annonce du secret par partie, distincte de l'achievement persistan
 N:GOAL conserve un rôle double : surface physique collidable et zone logique
 centrale d'arrivée. Les décalques goal.png/goal-round.png n'ont pas de collider ;
 leur coloration est indépendante de leur nom de groupe natif. Les chambres de
-sortie POPOUT s'étendent localement dans les deux axes horizontaux pour dégager
-les coudes, tout en conservant la paroi sous et au-dessus du tuyau.
+sortie POPOUT gardent une chambre horizontale pour dégager les coudes. Dans
+Tower (marqueur WINDMILL), seule la profondeur de sortie est prolongée : la
+largeur reste bornée au portail plus rayon/marge, pour conserver la façade voisine
+du moulin. Intermediate conserve sa chambre large nécessaire au coude. La paroi
+sous et au-dessus du tuyau est conservée.
+Les corps de tuyaux anonymes, sans texture, englobant intégralement un DROPIN
+et un POPOUT, dans une enveloppe limitée autour de ces ports, reçoivent un
+collider distinct sans frottement ni rebond. Les groupes fusionnés avec de grands
+morceaux de terrain sont exclus. Cela
+préserve la vitesse dans les coudes sans modifier les sols et murs ordinaires ;
+le backend possède et libère ce collider comme les autres surfaces statiques.
+`remaster.ts` renvoie les défaites ChaChaBall à ATTRACT ; les résultats Marble
+Madness et les victoires d'arène conservent leurs transitions existantes.
 
 ### Build de test ChaChaBall publié — 1er décembre 2026
 
@@ -1204,8 +1311,8 @@ nouvelle demande de Michel : comportement et teinte antérieurs restaurés.
 
 ### Début de Tower Race — 1er décembre 2026
 
-hamsterballTowerCatapult est un modèle pur du cycle natif, au pas11ms. Il n'est
-pas encore importé dans la simulation : contacts, pose de la bille et audio sont
-la prochaine intégration. Le catalogue publié conserve quatre parcours.
+hamsterballTowerCatapult conserve un modèle pur au pas11ms ; contacts, pose
+de la bille et audio sont désormais raccordés à la simulation. Tower est accessible
+localement comme aperçu, séparé de la campagne ; la version publiée reste inchangée.
 L'outil audio local accepte --song pour préparer Tower (level5, ordre0x2F) sans
 réécrire les quatre pistes existantes. L'audit décrit les références et limites.

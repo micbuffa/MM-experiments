@@ -246,7 +246,7 @@ local de développement, jamais ajoutées à public ni au build distribué.
 
 Michel demande explicitement la publication des niveaux ChaChaBall pour un
 contributeur. `npm run build:remaster -- --with-chachaball` assemble à cet effet
-une sélection de MESHWORLD/MESH, textures, OGG et quatre WAV décodés depuis sa
+une sélection de MESHWORLD/MESH, textures, OGG et cinq WAV décodés depuis sa
 copie de Hamsterball (Raptisoft,2004), sous `dist-remaster/chachaball/`. Les droits
 sur ces données restent ceux de Raptisoft ; elles ne deviennent pas des créations
 originales du projet ni des assets sous licence libre. Cette variante explicite
@@ -255,3 +255,42 @@ uniquement » des sections précédentes. Le build standard reste sans ces donn�
 Les executables, ROM/BIOS, archives d'installation et sauvegardes ne sont pas
 copiés. La liste du paquet est décrite par hamsterballPublicAssets.ts et le
 manifest.json de la publication ; les données ne sont pas ajoutées à Remaster.
+
+### Aperçu Tower — 1er décembre 2026
+
+Le manifeste du build de test inclut désormais Level4.MESHWORLD,
+Level4-Catapult.MESHWORLD et Music/level5.wav/json (Happy Rush, ordre0x2F).
+Même provenance locale et droits Hamsterball que les ressources ci-dessus.
+Catapult.ogg et DropInShort.ogg accompagnent la catapulte. Les fichiers restent
+locaux/ignorés par Git ; seul le build explicite --with-chachaball les copie.
+Cette préparation ne constitue pas un nouveau déploiement.
+
+### Mécanismes Tower — complément local
+
+Même provenance Hamsterball : Level4-Drawbridge, Level4-Trapdoor1/2,
+Level4-Windmill, Level4-Mace.MESHWORLD, Meshes/YellowLink.MESH et sons
+Trapdoor/Whoosh/Clink.ogg. Ajoutés au manifeste explicite du build de test ;
+aucun fichier original ajouté à Git ni nouveau déploiement dans cette étape.
+
+### Chomper et tours fixes Tower — complément local
+
+Même provenance Hamsterball : Meshes/Chomper.MESH, Levels/Level4-Turret.MESHWORLD
+et Sounds/Chomp.ogg, ajoutés au manifeste explicite du build de test. Le modèle
+Chomper est dessiné deux fois avec ses matériaux blancs/roses d'origine ; sept
+instances du sous-mesh de tour sont fusionnées aux marqueurs TURRET actifs.
+XTURRET07 est désactivé dans les données originales. Aucun asset original ajouté
+à Git et aucun nouveau déploiement dans cette étape.
+
+Le signal JUMP de Tower utilise aussi Sounds/Fwing.ogg (ressource native+0x498).
+Les secrets utilisent Secret.MESHWORLD et Secret-Unlock.MESHWORLD déjà présents
+dans le manifeste ; aucun nouvel asset original commité.
+
+### Publication de Tower dans la campagne — 1er décembre 2026
+
+La nouvelle publication explicitement demandée par Michel inclut les cinq
+parcours et toutes les ressources Tower listées ci-dessus (299fichiers du paquet
+ChaChaBall). La source Remaster conserve uniquement code, manifeste et
+attribution ; les données originales sont copiées dans le build gh-pages/remaster,
+conformément à l'autorisation de la variante contributeur. Les quatre VGM non
+suivis préexistants, exécutables et dumps ne sont pas ajoutés à la branche source.
+Tower Arena et Up Race restent les prochains chantiers, hors de cette publication.

@@ -49,3 +49,35 @@ it('holds a supported marble on a rising deck without vertical velocity or sidew
     resolveBridgeSupport({ x: -10, y: 0, z: 0 }, v, deck, 0, false, 0.011),
   ).toBeNull();
 });
+
+it('pulls toward the lower edge for either bridge orientation and preserves motion on a flat deck', () => {
+  const v = { x: 0, y: 0, z: 0 };
+  const positive = resolveBridgeSupport(
+    { x: 2, y: 0, z: 0 },
+    v,
+    { minX: 0, maxX: 7.5, minZ: -2, maxZ: 2, top: 0 },
+    Math.PI / 6,
+    true,
+    0.011,
+  )!;
+  const negative = resolveBridgeSupport(
+    { x: -2, y: 0, z: 0 },
+    v,
+    { minX: -7.5, maxX: 0, minZ: -2, maxZ: 2, top: 0 },
+    -Math.PI / 6,
+    true,
+    0.011,
+  )!;
+  expect(positive.vx).toBeLessThan(0);
+  expect(negative.vx).toBeCloseTo(-positive.vx);
+  expect(
+    resolveBridgeSupport(
+      { x: 2, y: 0, z: 0 },
+      { ...v, x: 3 },
+      { minX: 0, maxX: 7.5, minZ: -2, maxZ: 2, top: 0 },
+      0,
+      true,
+      0.011,
+    )!.vx,
+  ).toBe(3);
+});

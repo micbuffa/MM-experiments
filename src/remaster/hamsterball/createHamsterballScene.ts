@@ -1,3 +1,12 @@
+import {
+  HAMSTERBALL_FLAG_SEGMENTS,
+  writeHamsterballFlagPositions,
+  hamsterballFlagIndices,
+  isVisibleHamsterballBatch,
+  hamsterballFlagPole,
+} from './hamsterballFlag';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import { createNativeMeshes } from './createNativeMesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { createHamsterballActors } from './createHamsterballActors';
@@ -20,8 +29,6 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -95,15 +102,21 @@ export function createHamsterballScene(
   sun.diffuse = new Color3(1.0, 0.99, 0.96);
 
   // Follow the player so long courses retain enough texels for the flag silhouettes.
-  sun.shadowFrustumSize = 60;
+  sun.shadowFrustumSize = 100;
   sun.shadowMinZ = 1;
-  sun.shadowMaxZ = 160;
+  sun.shadowMaxZ = 220;
   sun.autoCalcShadowZBounds = false;
-  const shadows = new ShadowGenerator(2048, sun);
+  const shadows = new ShadowGenerator(4096, sun);
   shadows.usePercentageCloserFiltering = true;
   shadows.transparencyShadow = true;
-  shadows.bias = 0.0001;
-  shadows.normalBias = 0.02;
+  shadows.bias = 0.0005;
+  shadows.normalBias = 0.06;
+  shadows.customAllowRendering = (subMesh) => {
+    const pole = subMesh.getMesh().name.startsWith('hb-flag-pole-shadow-');
+    shadows.bias = pole ? 0.00002 : 0.0005;
+    shadows.normalBias = pole ? 0.001 : 0.06;
+    return true;
+  };
 
   if (!world.backgroundColor) createStarfield(scene);
 
@@ -122,6 +135,7 @@ export function createHamsterballScene(
   }
   const buckets = new Map<string, Bucket>();
   for (const batch of world.batches) {
+    if (!isVisibleHamsterballBatch(batch)) continue;
     if (
       batch.kind === 'limit' ||
       batch.kind === 'nodizzy' ||
@@ -214,9 +228,9 @@ export function createHamsterballScene(
       );
     } else {
       mat.diffuseColor = new Color3(
-        Math.max(0.15, bucket.diffuse[0]),
-        Math.max(0.15, bucket.diffuse[1]),
-        Math.max(0.15, bucket.diffuse[2]),
+        bucket.diffuse[0],
+        bucket.diffuse[1],
+        bucket.diffuse[2],
       );
     }
     mat.specularColor = world.arena
@@ -226,7 +240,10 @@ export function createHamsterballScene(
         : new Color3(0.28, 0.25, 0.34);
     mesh.material = mat;
     if (bucket.isGoal) goalMaterials.push(mat);
-    if (bucket.bumper) bumperMaterials.set(bucket.bumper, mat);
+    if (bucket.bumper) {
+      mat.specularColor.set(0, 0, 0);
+      bumperMaterials.set(bucket.bumper, mat);
+    }
     // Course silhouettes, including the bridge, must project onto adjacent walls.
     mesh.receiveShadows = !bucket.isDecal;
     if (!world.arena && !bucket.isDecal) shadows.addShadowCaster(mesh);
@@ -329,44 +346,94 @@ export function createHamsterballScene(
     }
   const syncActors = createHamsterballActors(scene, world, getTexture);
 
-  // Hamsterball proportions estimated from the original ball/checker reference,
-  // independent of the smaller Marble Madness flags. Scene owns all flag resources.
-  const flagPivots: TransformNode[] = [];
-  const poleMat = new StandardMaterial('hb-flag-pole-mat', scene);
-  poleMat.diffuseColor = new Color3(0.85, 0.88, 0.92);
-  poleMat.specularColor = new Color3(0.6, 0.6, 0.65);
+  // Markers locate the TOP of native masts: their geometry already exists in
+  // the course. Adding another visible cylinder doubled their height.
+  const flagCloths: Mesh[] = [];
+  const flagPositions = new Float32Array((HAMSTERBALL_FLAG_SEGMENTS + 1) * 6);
+  const flagNormals = new Float32Array(flagPositions.length);
+  const flagIndices = hamsterballFlagIndices();
+  writeHamsterballFlagPositions(flagPositions, 0);
+  VertexData.ComputeNormals(flagPositions, flagIndices, flagNormals);
+  const poleMat = new StandardMaterial('hb-flag-shadow-mat', scene);
   for (let i = 0; i < world.flags.length; i++) {
     const f = world.flags[i]!;
     const root = new TransformNode(`hb-flag-${i}`, scene);
     root.position.set(f.position.x, f.position.y, f.position.z);
-    const pole = CreateCylinder(
-      `hb-flag-pole-${i}`,
-      { height: 4.5, diameter: 0.08, tessellation: 8 },
-      scene,
+    root.rotation.set(
+      (-f.rotation.x * Math.PI) / 180,
+      (-f.rotation.y * Math.PI) / 180,
+      (-f.rotation.z * Math.PI) / 180,
     );
-    pole.parent = root;
-    pole.position.y = 2.25;
-    pole.material = poleMat;
-    pole.isPickable = false;
-    shadows.addShadowCaster(pole);
-
-    const cloth = CreatePlane(
-      `hb-flag-cloth-${i}`,
-      { width: 2.5, height: 2.3, sideOrientation: Mesh.DOUBLESIDE },
-      scene,
-    );
+    const cloth = new Mesh(`hb-flag-cloth-${i}`, scene);
+    const data = new VertexData();
+    data.positions = flagPositions;
+    data.normals = flagNormals;
+    data.indices = flagIndices;
+    data.uvs = Array.from({ length: HAMSTERBALL_FLAG_SEGMENTS + 1 }, (_, n) => [
+      n / HAMSTERBALL_FLAG_SEGMENTS,
+      1,
+      n / HAMSTERBALL_FLAG_SEGMENTS,
+      0,
+    ]).flat();
+    data.applyToMesh(cloth, true);
     cloth.parent = root;
-    shadows.addShadowCaster(cloth);
-    cloth.position.set(1.25, 3.25, 0);
-    const clothMat = new StandardMaterial(`hb-flag-cloth-mat-${i}`, scene);
-    const texName = f.materials[0]?.textures[0] ?? 'BlackCheckerFlag.png';
-    clothMat.diffuseTexture = getTexture(texName, true);
-    clothMat.useAlphaFromDiffuseTexture = true;
-    clothMat.emissiveColor = new Color3(0.22, 0.22, 0.25);
-    cloth.material = clothMat;
+    cloth.setBoundingInfo(
+      new BoundingInfo(new Vector3(-0.5, -1.875, 0), new Vector3(0.5, 0, 2.5)),
+    );
+    const material = new StandardMaterial(`hb-flag-cloth-mat-${i}`, scene);
+    material.diffuseTexture = getTexture(
+      f.materials[0]?.textures[0] ?? 'BlackCheckerFlag.png',
+      true,
+    );
+    material.useAlphaFromDiffuseTexture = true;
+    material.backFaceCulling = false;
+    material.emissiveColor.set(0.22, 0.22, 0.25);
+    cloth.material = material;
     cloth.isPickable = false;
-    flagPivots.push(root);
+    shadows.addShadowCaster(cloth);
+    flagCloths.push(cloth);
+    const pole = hamsterballFlagPole(world, f.position);
+    if (pole.indices.length) {
+      const mesh = new Mesh(`hb-flag-pole-shadow-${i}`, scene),
+        data = new VertexData();
+      data.positions = pole.positions;
+      data.normals = pole.normals;
+      data.indices = pole.indices;
+      data.applyToMesh(mesh);
+      mesh.material = poleMat;
+      mesh.layerMask = 0;
+      mesh.isPickable = false;
+      shadows.addShadowCaster(mesh);
+    }
   }
+
+  const tarMarks: TransformNode[] = [];
+  const createTarMark = () => {
+    const root = new TransformNode(`hb-tar-mark-${tarMarks.length}`, scene);
+    if (world.tarBubbleMesh) {
+      for (const mesh of createNativeMeshes(
+        scene,
+        `${root.name}-blob`,
+        world.tarBubbleMesh,
+        getTexture,
+      ))
+        mesh.parent = root;
+    } else {
+      const mesh = CreateSphere(
+        `${root.name}-blob`,
+        { diameter: 2.7, segments: 8 },
+        scene,
+      );
+      mesh.parent = root;
+      mesh.position.y = 1.8;
+      mesh.isPickable = false;
+      const material = new StandardMaterial(`${root.name}-mat`, scene);
+      material.diffuseColor.set(0.025, 0.025, 0.025);
+      mesh.material = material;
+    }
+    tarMarks.push(root);
+    return root;
+  };
 
   const coating = world.tarCoatingMesh
     ? { geometry: world.tarCoatingMesh, getTexture }
@@ -542,14 +609,26 @@ export function createHamsterballScene(
           material.emissiveColor.set(0, 0, 0);
         }
       }
-      for (let i = 0; i < flagPivots.length; i++) {
-        flagPivots[i]!.rotation.y =
-          Math.sin(animTime * 3.6 + i * 1.1) * 0.22 - Math.PI * 0.32;
+      writeHamsterballFlagPositions(flagPositions, animTime);
+      VertexData.ComputeNormals(flagPositions, flagIndices, flagNormals);
+      for (const cloth of flagCloths) {
+        cloth.updateVerticesData(
+          VertexBuffer.PositionKind,
+          flagPositions,
+          false,
+          false,
+        );
+        cloth.updateVerticesData(
+          VertexBuffer.NormalKind,
+          flagNormals,
+          false,
+          false,
+        );
       }
 
       for (const [name, material] of bumperMaterials) {
         const flash = snapshot.hamsterballBumperFlashes?.[name] ?? 0;
-        material.emissiveColor.set(flash, flash, flash);
+        material.diffuseColor.set(flash, flash, flash);
       }
       const lifts = snapshot.hamsterballArenaLifts ?? [];
       for (let i = 0; i < arenaLiftRoots.length; i++) {
@@ -719,8 +798,36 @@ export function createHamsterballScene(
         }
       }
 
+      let markIndex = 0;
+      for (const player of snapshot.players)
+        for (const mark of player.hamsterballTarMarks ?? []) {
+          if (markIndex >= 256) break;
+          const mesh = tarMarks[markIndex++] ?? createTarMark();
+          mesh.setEnabled(true);
+          // Native0x45c63e: scale=size*.35, origin=floor-30, sink in source units.
+          mesh.position.set(
+            mark.position.x,
+            mark.position.y - 0.75 - mark.sink * 0.025,
+            mark.position.z,
+          );
+          mesh.scaling.setAll(mark.size * 0.35);
+        }
+      for (; markIndex < tarMarks.length; markIndex++)
+        tarMarks[markIndex]!.setEnabled(false);
+
       const leader = p1 ?? p2;
       if (!leader) return;
+      // Approximate the authored positional light over the player shadow volume.
+      const authoredLight = world.lights[0];
+      if (authoredLight) {
+        sun.direction
+          .set(
+            leader.position.x - authoredLight.position.x,
+            leader.position.y - authoredLight.position.y,
+            leader.position.z - authoredLight.position.z,
+          )
+          .normalize();
+      }
       sun.position.set(
         leader.position.x - sun.direction.x * 80,
         leader.position.y - sun.direction.y * 80,

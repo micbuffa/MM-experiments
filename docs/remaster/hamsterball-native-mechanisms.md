@@ -137,7 +137,8 @@ Les assets et les routes de préparation restent absents du build de production.
 L'analyse précédente limitait les chutes à E:LIMIT/E:BREAK et déclenchait la casse
 immédiatement. Elle était incomplète. Le code commun possède un compteur de temps
 sans contact `body+0xc74` (0x463016), remis à zéro au contact (0x463074), transporté
-par les événements type 5. Le seuil de casse lu à 0x40596b vaut 1 ; le solveur
+par les événements type 5. Le seuil lu à 0x40596b vaut 1 ; il arme le drapeau de chute fatale
++0x2e9, sans destruction immédiate en plein vol (correction du1er décembre). Le solveur
 avance par 0,01 s à une cadence logique de 11 ms. Les seuils intermédiaires et
 NODIZZY déterminent l'étourdissement à l'atterrissage. Les contacts Havok réels
 remplacent l'ancienne détection approximative par vitesse verticale.
@@ -172,8 +173,88 @@ premier passage bas, reste5 pendant le maintien bas, reste5 en haut, puis4 au
 passage bas suivant. Ce résultat valide les instructions isolées, pas une
 observation vidéo ni une partie humaine Windows.
 
-**À corriger ensuite** : le remake affiche actuellement Sphere+Tar seulement
+**État historique avant la correction du1er décembre** : le remake affichait Sphere+Tar seulement
 lorsque hamsterballSticky est vrai. Il faut une liste de taches persistantes,
 leur rotation avec la coque et leur retrait selon les passages bas natifs,
-avec tests déterministes et vérification Chrome. Aucun changement de comportement
-n'a encore été livré pour cette nouvelle tâche.
+avec tests déterministes et vérification Chrome. Cette lacune est corrigée dans la section suivante.
+
+## Drapeaux, alpha et bumpers Cascade — 1er décembre 2026
+
+Analyse locale de l'exécutable décompressé, sans nouvelle partie Windows :
+
+- `0x479980` initialise le tissu : largeur100, hauteur75, amplitude20, dix bandes.
+  `0x479bf0` produit sinus/cosinus selon `(u*360-phase)*1.5` ;
+  `0x479d54/0x479e40` conserve la longueur des segments. Phase+5° par update
+  à `0x40fbee` (11ms). Dimensions scène2,5×1,875, amplitude0,5.
+- Les marqueurs FLAG placent le haut du tissu ; les mâts existent déjà dans les
+  triangles du niveau. Retrait du cylindre supplémentaire et rotations des
+  marqueurs appliquées. Phase initiale déterministe commune dans le remake ;
+  l'original initialise une phase aléatoire. Pas d'identité image par image.
+- Les panneaux gris Cascade portent une diffuse avec alpha0. Leur collision
+  reste native mais leur rendu est supprimé. Les bumpers N:BUMPER1..6 sont noirs
+  opaques, sans éclaircissement minimal artificiel.
+- `0x41dd50` et sa suite appliquent l'impulsion, jouent Bumper et posent le flash1.
+  `0x41dec0..0x41e10c` retire0,05 par update ; `0x41e110..0x41e280` dessine une
+  surcouche blanche avec cet alpha. Le remake interpole sa diffuse noir→blanc,
+  approximation éclairée de la surcouche, sans modifier l'impulsion existante.
+- Pour l'ombre sur l'arche de fin Dizzy, projection orientée depuis la position
+  de lumière MESHWORLD vers le joueur. C'est une approximation directionnelle
+  locale ; le pipeline exact de projection Windows n'a pas été reproduit.
+  Chrome vérifie par captures A/B que le tissu seul modifie les pixels de la
+  paroi verticale gauche quand l'onde évolue, indépendamment des ombres des mâts.
+
+Traces locales : `/tmp/hb-flag-ctor.txt`, `/tmp/hb-flag-animation.txt`,
+`/tmp/hb-flag-phase.txt`, `/tmp/hb-bumper-verified.txt`,
+`/tmp/hb-bumper-render.txt`. Aucun exécutable ni dump ajouté au dépôt.
+
+## Chutes finales et couleurs — 1er décembre 2026, seconde correction
+
+`0x40596b..0x405993` compare le temps sans contact à1 puis arme +0x2e9.
+`0x404dd5..0x404e42` consomme ce drapeau au contact. La mise à jour en vol
+continue : +0x2e8 n'est posé qu'après un test de sortie du cadre à
+`0x4059fd..0x405a6f`. Le remake confondait armement et casse immédiate.
+Il conserve désormais la bille physique active et coupe les contrôles après
+armement ; casse au contact avec le sol, ou E:BREAK immédiat.
+
+Autre erreur : limitMinY servait de plan de mort global. Cascade : LIMIT−40,614,
+GOAL−39,329, fond géométrique−120,977. Dizzy : LIMIT−141,141,
+GOAL−140,687, fond−254,271. La marge de1,5 faisait disparaître la bille presque
+immédiatement sous les deux plateformes. Le secours hors niveau utilise désormais
+le plus bas de LIMIT et courseBounds.minY, puis la marge1,5. C'est une adaptation
+indépendante de la caméra ; le test natif exact de sortie du cadre reste absent.
+Les LIMIT locaux continuent d'armer la chute et E:BREAK conserve son effet.
+L’arène conserve son seuil LIMIT d’élimination, distinct du fond des courses.
+
+Rendu : suppression de la teinte rose/violet des murs (facteurs0,72/0,62/0,78),
+éclairage ambiant neutre0,75, soleil neutre0,55. Valeurs de présentation ajustées
+sur la référence de Michel, pas constantes extraites du moteur Windows.
+Michel demande ensuite d'abandonner la recherche de correspondance des ombres
+de drapeaux sur le pont : aucune reproduction plus poussée n'est poursuivie.
+
+## Traces de goudron : durée et correction — 1er décembre 2026
+
+La classe0x45c400 initialise hold à200+random(100) et size à(50+random(50))/100.
+0x45c570 décrémente hold à chaque update, puis augmente sink de0,1 (double,
+stockagefloat32) dès hold≤0 ; retrait lorsque sink>size×10. Calcul reproduit avec
+arrondisfloat32 : extrêmes250 et397updates, soit **2,750 à4,367secondes** à11ms.
+L'attente avant enfoncement est environ2,20..3,29s. Ce sont les traces au sol,
+indépendantes des six passages bas des taches sur la coque, dont la durée n'est
+pas fixe et devient indéfinie à l'arrêt.
+0x4043c1..404625 crée une trace avec probabilité1/5/update lorsqu'une tache est
+basse, vitesse source>5 et surface proche sous la bille. L'adaptation utilise le
+contact Havok grounded pour cette proximité ; le rayoncast natif est absent.
+
+hamsterballTar implémente accumulation3/contact, cap30, six entrées basses,
+rotation, traces temporaires et reset. Le quaternion est aussi celui du rig,
+pour que la salissure reste sur la coque. Sphere+Tar.MESH et TarSplotch natifs
+sont réutilisés ; TarBubble.MESH/TarBlot au sol, facteur de taille×0,35 et translation
+vers le bas de0,1source/update après attente, pool limité256 créé à la demande. Pas de minuterie en secondes inventée pour les taches sur la bille.
+
+Preuves nouvelles : `/tmp/hb-tar-full-update.txt`, `/tmp/hb-tar-trace-class.txt`.
+La tentative Unicorn de la classe complète a échoué avec exit132 : durée tirée
+du désassemblage et d'un calculfloat32, pas de cette tentative d'exécution ni
+d'une mesure vidéo. Le précédent oracle des six passages bas reste distinct.
+
+À la demande suivante de Michel, les changements de chute et de couleurs de la
+section précédente ont été annulés. Les ombres de drapeaux sur le pont ne font
+plus l'objet d'une recherche de correspondance avec Windows.

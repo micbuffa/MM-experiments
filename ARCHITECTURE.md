@@ -1164,3 +1164,40 @@ Les fichiers originaux ne sont pas ajoutés à la branche source ; le paquet de
 publication vit sous `/remaster/chachaball/` dans gh-pages. Les tests statiques
 spécifiques utilisent playwright.chachaball.config.ts, avec option
 CHACHABALL_TEST_URL pour vérifier aussi le site réellement publié.
+
+### Drapeaux et surfaces natives — 1er décembre 2026
+
+`hamsterballFlag` calcule le tissu natif en dix bandes (onde sinus/cosinus,
+longueur des bords conservée, pas de11ms), filtre les faces alpha nul uniquement
+pour la présentation et extrait les mâts natifs pour leurs ombres fines.
+La scène possède les buffers dynamiques réutilisés, les matériaux et les meshes
+supplémentaires réservés aux ombres ; son dispose libère ces ressources.
+Les marqueurs FLAG désignent le sommet des mâts déjà inclus dans le niveau.
+Le soleil directionnel suit le joueur, orienté depuis la position de lumière
+MESHWORLD : approximation locale d'une source positionnelle, sans seconde source
+inventée. Carte4096/frustum100, biais spécifique des tiges pour conserver leur
+silhouette sans introduire d'acné sur les grandes parois.
+
+### Chute fatale et fond du niveau — 1er décembre 2026
+
+La simulation distingue l'armement d'une chute fatale (LIMIT local ou temps sans
+contact supérieur à1) de la casse au contact. Le corps reste dynamique pendant
+la chute. Le secours hors monde utilise le fond géométrique entier et non le
+minimum des seuls LIMIT. E:BREAK reste immédiat. Ce secours est indépendant du
+cadrage, contrairement au test de sortie d'écran du moteur Windows.
+Les matériaux des parois conservent leurs couleurs natives ; l'ambiance et le
+soleil neutres remplacent la teinte artificielle violet/rose.
+
+### Revêtement et traces de goudron — 1er décembre 2026
+
+`hamsterballTar` possède l'état pur par joueur : normales des taches, compteur de
+passages bas, quaternion de coque et traces temporaires, pas11ms/RNG injecté.
+La simulation crée les taches aux entrées Gluebie et expose des copies dans le
+snapshot. Le rig ChaChaBall applique le quaternion et les normales à un pool
+fixe de30taches avec le modèle natif. La scène possède un pool limité à256traces de sol utilisant TarBubble/TarBlot ;
+les ressources suivent scene.dispose. Les pools grandissent à la demande puis
+sont réutilisés, pour ne pas charger les scènes sans goudron.
+Le reset efface tout ; le respawn nettoie seulement la coque. Aucun timer réel,
+observer supplémentaire, import à effet de bord ou ressource externe ajouté.
+Les corrections de chute/couleur de la section précédente sont annulées à la
+nouvelle demande de Michel : comportement et teinte antérieurs restaurés.

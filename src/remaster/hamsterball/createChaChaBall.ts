@@ -119,39 +119,40 @@ export function createChaChaBall(
   const tarMat = new StandardMaterial(`${name}-tar`, scene);
   tarMat.diffuseColor.set(0.045, 0.03, 0.01);
   tarMat.specularColor.set(0.15, 0.15, 0.15);
-  const tar = new TransformNode(`${name}-tar-coating`, scene);
-  tar.parent = shellPivot;
-  tar.setEnabled(false);
-  if (coating) {
-    for (const mesh of createNativeMeshes(
-      scene,
-      `${name}-original-tar`,
-      coating.geometry,
-      coating.getTexture,
-      true,
-    )) {
-      mesh.parent = tar;
-      // Original shell radius is 25 source units; fit the larger ChaChaBall shell.
-      mesh.scaling.setAll(r / (25 * 0.025));
-    }
-  } else
-    for (let i = 0; i < 8; i++) {
-      const angle = (i * Math.PI) / 4,
-        patch = CreateSphere(
-          `${name}-tar-${i}`,
-          { diameter: r * 0.65, segments: 8 },
-          scene,
-        );
-      patch.parent = tar;
-      patch.position.set(
-        Math.sin(angle) * r * 0.88,
-        Math.sin(i * 2.1) * r * 0.3,
-        Math.cos(angle) * r * 0.88,
+  const tarPatches: TransformNode[] = [];
+  const patchForward = new Vector3(0, 0, -1),
+    patchNormal = new Vector3();
+  const createTarPatch = () => {
+    const i = tarPatches.length;
+    const patchRoot = new TransformNode(`${name}-tar-patch-${i}`, scene);
+    patchRoot.parent = root;
+    patchRoot.rotationQuaternion = Quaternion.Identity();
+    patchRoot.setEnabled(false);
+    tarPatches.push(patchRoot);
+    if (coating) {
+      for (const mesh of createNativeMeshes(
+        scene,
+        `${name}-original-tar-${i}`,
+        coating.geometry,
+        coating.getTexture,
+        true,
+      )) {
+        mesh.parent = patchRoot;
+        mesh.scaling.setAll(r / (25 * 0.025));
+      }
+    } else {
+      const patch = CreateSphere(
+        `${name}-tar-${i}`,
+        { diameter: r * 0.65, segments: 8 },
+        scene,
       );
-      patch.scaling.y = 0.55;
+      patch.parent = patchRoot;
+      patch.position.z = -r * 0.96;
+      patch.scaling.z = 0.08;
       patch.material = tarMat;
       patch.isPickable = false;
     }
+  };
 
   // 2) Articulated red-haired boy standing inside the ball (+Z local = forward)
   const boyPivot = new TransformNode(`${name}-boy`, scene);
@@ -468,7 +469,21 @@ export function createChaChaBall(
         player.position.z,
       );
 
-      tar.setEnabled(player.hamsterballSticky ?? false);
+      const patches = player.hamsterballTarPatches ?? [];
+      while (tarPatches.length < Math.min(30, patches.length)) createTarPatch();
+      for (let i = 0; i < tarPatches.length; i++) {
+        const node = tarPatches[i]!,
+          patch = patches[i];
+        node.setEnabled(Boolean(patch));
+        if (patch) {
+          patchNormal.set(patch.normal.x, patch.normal.y, patch.normal.z);
+          Quaternion.FromUnitVectorsToRef(
+            patchForward,
+            patchNormal,
+            node.rotationQuaternion!,
+          );
+        }
+      }
       const vx = player.velocity.x;
       const vz = player.velocity.z;
       const speedXZ = Math.hypot(vx, vz);
@@ -482,6 +497,12 @@ export function createChaChaBall(
         Quaternion.RotationAxisToRef(rollAxis, rollAngle, stepQuat);
         stepQuat.multiplyToRef(shellQuat, shellQuat);
         shellQuat.normalize();
+        shellPivot.rotationQuaternion!.copyFrom(shellQuat);
+      }
+
+      const nativeRoll = player.hamsterballShellRotation;
+      if (nativeRoll) {
+        shellQuat.set(nativeRoll.x, nativeRoll.y, nativeRoll.z, nativeRoll.w);
         shellPivot.rotationQuaternion!.copyFrom(shellQuat);
       }
 

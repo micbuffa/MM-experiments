@@ -1,5 +1,129 @@
 # Handoff
 
+## Publication approuvée et fin de campagne — 1er décembre 2026
+
+- Michel approuve le résultat, demande retour à l'écran titre après le dernier
+  parcours ChaChaBall, README/handoff, commit/push/déploiement, puis début du
+  niveau suivant. Fin de campagne : enterAttractMode remplace openVictory3D ;
+  aucune saisie de high score. Les campagnes1P/2P sont testées jusqu'à ATTRACT.
+  Le résultat du mode arène distinct conserve son écran de victoire.
+- README actualisé : goudron cumulable/roulant, traces temporaires, fin de campagne
+  titre. Les corrections du matin (alpha0, bumpers, drapeaux) sont incluses ;
+  anciennes couleurs et chutes restaurées comme demandé. Quatre parcours en ligne.
+- Validation npm run check et Chrome complet en cours :
+  `/tmp/hb-release-title-check.log`, `/tmp/hb-release-title-full-browser.log`.
+  Les deux campagnes ciblées passent. Déploiement prévu uniquement sous
+  /remaster de gh-pages, racine historique conservée ; données ChaChaBall selon
+  la publication explicitement autorisée du début de journée.
+- Après publication vérifiée : commencer Tower Race, parcours suivant Dizzy dans
+  RaceData.xml. Ne pas ajouter un niveau incomplet au menu de la version publiée.
+
+## Goudron et rétablissements demandés — 1er décembre 2026
+
+- Michel demande des taches qui persistent/s'accumulent sur la coque et des traces
+  au sol, avec durée native vérifiée. Il demande ensuite de **rétablir les couleurs
+  et les chutes d'avant les derniers ajustements** : fait. Les correctifs de chute
+  décrits dans la section08h54 ci-dessous sont donc annulés volontairement.
+  Le seuil d'une seconde en vol et limitMinY−1,5 sont de nouveau utilisés ;
+  ambiance0,78/sol teinté, soleil1,05, facteurs de murs0,72/0,62/0,78 restaurés.
+  Les améliorations antérieures drapeaux/alpha/bumpers du matin restent présentes.
+- Goudron : nouveau hamsterballTar.ts, état pur par joueur, RNG injecté.
+  Trois taches par entrée en contact Gluebie, limite30. Rotation de la coque et
+  des normales au même pas11ms. Six entrées dans la zone basse (normaleY<−0,5),
+  pas une durée fixe en secondes : à l'arrêt, la tache demeure. Sortir du goudron
+  ne nettoie plus la coque. Mort/respawn nettoie la coque ; reset nettoie tout.
+- Traces : chance1/5/update si une tache est basse et la bille roule au sol,
+  vitesse>0,125. Attente200..299updates puis enfoncement0,1source/update,
+  taille0,50..0,99 et retrait quand enfoncement>10×taille. Durée totale calculée
+  selon les opérations flottantes natives : **2,750..4,367secondes**.
+  Désassemblage45c400..45c5c5 et4043c1..404625, sans nouvelle partie Windows.
+  Tentative d'oracle Unicorn de la classe trace interrompue (exit132) ; ne pas
+  annoncer une exécution native validée pour cette nouvelle classe.
+- Présentation : pool30taches/joueur avec Sphere+Tar.MESH/TarSplotch d'origine,
+  orientation sur les normales roulantes ; snapshot quaternion partagé avec la
+  coque. Pool256traces de sol avec TarBubble.MESH/TarBlot natifs ;
+  taille×0,35, départ sous le sol et enfoncement0,1source/update. Pools créés
+  à la demande puis réutilisés et libérés par la scène. Pas de nouvelle dépendance ni asset.
+- Tests unitaires : contact/sortie/reset, accumulation/plafond30, six passages,
+  arrêt, partition des pas, durée extrême de trace, absence de traces en vol,
+  plafond256 et nettoyage. Chrome : six taches persistent3s après sortie,
+  roulement changeant l'image, trace modifiant les pixels du sol puis disparaissant.
+- Validation finale : `npm run check` réussi,925tests/144fichiers ; couverture
+  94,66/90,63/96,03/95,21%, build réussi. Chrome complet96/96. Logs
+  `/tmp/hb-tar-final-check.log`, `/tmp/hb-tar-full-browser.log`. Capture inspectée
+  `/tmp/chachaball-tar-regression.png`. Un premier lint a refusé un type import()
+  dans le test ; import type corrigé. Le préchargement des pools ralentissait la
+  campagne1P : création à la demande puis campagnes1P/2P et suite entière revalidées.
+- Rien de commité/poussé/publié pour ces modifications. Quatre VGM préexistants
+  non suivis conservés. Prochaine action après validation : essai humain par Michel
+  des taches au cours de Dizzy ; publication uniquement sur demande.
+
+## Chutes finales et couleurs — 1er décembre 2026, 08h54
+
+- Michel signale une mort trop rapide en tombant du pont de fin Dizzy ou du
+  plateau avant GOAL Cascade, et des parois trop sombres. Il demande ensuite
+  explicitement d'abandonner la recherche des ombres de drapeaux sur ce pont.
+  Ne pas poursuivre leur correspondance exacte ; conserver les ombres générales.
+- Deux causes corrigées dans createHamsterballSimulation : le seuil sans contact
+  natif arme +0x2e9 et ne casse pas immédiatement en vol ; le minimum des LIMIT
+  locaux était employé comme fond mondial, juste sous les plateformes finales.
+  Armement puis chute dynamique/casse à l'atterrissage ; secours sous le plus
+  bas de limitMinY et courseBounds.minY. E:BREAK et LIMIT locaux conservés.
+  L’arène conserve son seuil d’élimination LIMIT propre et son respawn rapide.
+- Désassemblage relu :0x40596b..405993 armement ;0x404dd5..404e42 contact ;
+  0x4059fd..405a6f sortie écran. Le remake utilise un fond mondial plutôt que
+  la sortie d'écran native : limite connue documentée dans l'audit des mécanismes.
+- Rendu : suppression de la teinte artificielle sombre rose/violet des murs,
+  ambiance neutre0,75 et soleil neutre0,55. Capture inspectée dans Chrome :
+  `/tmp/hb-shadow-visible.png`. Pas de promesse d'identité Windows.
+- Tests : chute prolongée avant contact puis casse, limite locale haute sans
+  mort globale, deux scénarios Havok réels après les plateformes finales,
+  couleurs vertes claires de la paroi Dizzy par capture. Trois tests ciblés Chrome
+  passent. Validation finale : `npm run check` réussi,920tests/143fichiers,
+  couverture94,50/90,45/95,98/95,05%, build réussi ; Chrome97/97. Logs
+  `/tmp/hb-fall-light-final-check.log` et `/tmp/hb-fall-light-full-browser.log`.
+  Le premier check a signalé trois mutations readonly dans les tests, corrigées.
+  La première suite Chrome a révélé le seuil spécifique de l’arène à conserver ;
+  correction vérifiée par trois tests ciblés puis suite complète réussie.
+- Corrections locales non commitées/non publiées, avec les corrections du matin
+  ci-dessous. Prochaine tâche : persistance/rotation des taches de goudron.
+
+## Cascade : surfaces invisibles, bumpers et drapeaux — 1er décembre 2026 matin
+
+- Branche Remaster. Demande : panneaux gris Cascade, flash étrange des triangles,
+  tissu sinusoïdal et mâts incomplets dans les ombres, ombre animée de fin Dizzy.
+- Les panneaux gris sont des faces natives alpha0 affichées à tort : filtrées
+  dans la présentation, collisions conservées. Les six N:BUMPER sont bien des
+  bumpers : code Windows contact/impulsion/SFX/flash vérifié. Noir natif rétabli,
+  suppression du gris minimum et de la spéculaire ; flash blanc puis retour noir.
+- Nouveau hamsterballFlag.ts : dix bandes, dimensions/amplitude natives,
+  sinus/cosinus au pas11ms avec conservation de longueur des bords. Le tissu
+  descend du marqueur FLAG ; le mât natif existe déjà dans le niveau. Suppression
+  du second cylindre visible, application des rotations des marqueurs.
+- Extraction compacte des mâts pour leur biais d'ombre spécifique ; carte4096,
+  frustum100 et profondeur220. Soleil orienté depuis la position de lumière
+  MESHWORLD vers le joueur. Approximation locale d'une source positionnelle,
+  pas une deuxième lumière inventée ni une reproduction certifiée du pipeline
+  Windows. Les grandes parois gardent un biais suffisant contre l'acné.
+- Tests unitaires déterministes : onde, longueur des segments, ancrage, temps,
+  alpha et extraction des mâts. Chrome : triangles alpha0 absents des buffers
+  rendus, bumpers noir/blanc/noir, réponse physique et musique préservées ;
+  tissu seul projetant une ombre animée sur la paroi gauche de l'arche Dizzy,
+  indépendamment du mât ; ombre du mât natif sans cylindre doublé.
+- Inspection réelle Chrome : `/tmp/chachaball-cascade-start.png` et
+  `/tmp/hb-shadow-visible.png`. Comparaison à l'exécutable par désassemblage,
+  pas de nouvelle partie Windows humaine. Phase initiale commune déterministe
+  et flash en diffuse : écarts connus au rendu natif documentés dans
+  docs/remaster/hamsterball-native-mechanisms.md.
+- Validation finale : `npm run check` réussi,919tests/143fichiers ; couverture
+  94,50/90,48/95,98/95,05%, build réussi. Chrome complet95/95 en59,8s,
+  dont les trois régressions ciblées. Logs `/tmp/hb-flags-final-check.log` et
+  `/tmp/hb-flags-full-browser.log`. Avertissement de taille de chunks inchangé.
+- Aucun commit/push/déploiement de ces corrections pour le moment. La version
+  publiée précédente reste celle indiquée ci-dessous. Quatre VGM non suivis
+  préexistants conservés. Prochaine tâche fonctionnelle : taches de goudron
+  persistantes/rotation/retrait selon passages bas natifs, déjà analysées.
+
 ## Publication ChaChaBall pour contributeur — 1er décembre 2026
 
 - Michel demande commit, push et GitHub Pages **avec les niveaux ChaChaBall

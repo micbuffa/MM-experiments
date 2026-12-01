@@ -1,5 +1,85 @@
 # Validation
 
+## 1er décembre 2026 — Fin ChaChaBall vers titre et publication
+
+Les campagnes complètes1P/2P vérifient le retour ATTRACT à la fin de Dizzy après
+le délai habituel ou Space, sans écran de saisie du high score. Les transitions
+précédentes conservent leurs scores et leur mode. Deux tests ciblés réussis.
+Validation complète et publication suivies dans HANDOFF.
+
+## 1er décembre 2026 — Goudron persistant et rétablissements
+
+À la demande de Michel, couleurs et chutes précédentes rétablies : les changements
+annoncés dans la section précédente sont annulés. Leurs tests spécifiques ont
+été retirés avec ces comportements. Les correctifs antérieurs des drapeaux et
+surfaces alpha0 restent présents ; correspondance des ombres du pont abandonnée.
+
+Goudron : trois taches par entrée Gluebie, cap30, rotation avec la coque,
+suppression après six entrées dans la zone basse ; pas de durée fixe en secondes
+sur la bille. À l'arrêt, les taches demeurent. Traces au sol : attente200..299pas,
+enfoncement puis retrait, durée de l'objet2,750..4,367s. Valeurs tirées du code
+Windows et calculfloat32 ; pas de mesure en partie Windows. La tentative Unicorn
+pour la nouvelle classe de trace a échoué (exit132), distincte de l'oracle des
+six passages bas précédemment vérifié.
+
+Unitaires : accumulation, sorties/reset, six passages bas, arrêt, pas fractionnés,
+limites de durée, absence de traces en vol et plafond256. Chrome : six taches
+persistant3s hors goudron, pixels changeant au roulement ; trace native modifiant
+le sol puis disparaissant. Capture inspectée : `/tmp/chachaball-tar-regression.png`.
+La première vérification visuelle montrait une texture carrée sur un plan ; le
+modèle natif TarBubble a remplacé ce plan, avec ses paramètres de taille/hauteur.
+Les pools sont construits à la demande puis réutilisés : le préchargement de tous
+les meshes avait ralenti la campagne et fait échouer sa transition1P. Les deux
+campagnes et le rendu goudron passent après correction.
+Validation finale : **`npm run check` réussi,925tests/144fichiers** ; couverture
+94,66/90,63/96,03/95,21%, build réussi. **Chrome96/96**. Logs
+`/tmp/hb-tar-final-check.log`, `/tmp/hb-tar-full-browser.log`. Lint initial de type
+import() corrigé avec import type. Aucun commit/push/déploiement supplémentaire.
+
+## 1er décembre 2026 — Chutes finales et couleurs de Dizzy
+
+Deux régressions Havok/Chrome font tomber la bille à côté de la plateforme
+GOAL Cascade et du pont de fin Dizzy : elle reste active pendant1,375s et descend
+plus de5unités sous le minimum des LIMIT. Test unitaire : chute prolongée,
+armement sans casse en vol puis casse à l'atterrissage ; un LIMIT haut ne devient
+pas une limite globale au-dessus du fond. Les petites chutes étourdissent encore.
+L'arène conserve son propre seuil d'élimination et sa plateforme de respawn.
+
+La capture Chrome de la paroi Dizzy est contrôlée pour éviter le retour aux
+parois sombres/grisâtres : vert dominant, luminosité des canaux rouge et vert
+minimale. Teintes natives sans multiplication violet/rose et lumières neutres.
+Inspection `/tmp/hb-shadow-visible.png`. Comparaison à l'image fournie, sans
+nouvelle partie Windows. Michel demande d'arrêter la recherche de correspondance
+exacte des ombres de drapeaux sur le pont ; elle n'est plus poursuivie.
+Validation finale : **`npm run check` réussi,920tests/143fichiers**, couverture
+94,50/90,45/95,98/95,05%, build réussi ; **Chrome97/97**. Logs
+`/tmp/hb-fall-light-final-check.log`, `/tmp/hb-fall-light-full-browser.log`.
+Les erreurs readonly initiales des fixtures ont été corrigées. La première suite
+Chrome a détecté le seuil propre à l’arène à préserver ; après correction,
+trois tests ciblés puis la suite entière passent. Pas de nouvelle publication.
+
+## 1er décembre 2026 — Cascade et ombres des drapeaux
+
+`npm run check` réussi : **919 tests /143 fichiers**, couverture globale
+94,50/90,48/95,98/95,05%, formatage, lint, typage et build. **Chrome95/95**.
+Avertissement de taille des chunks inchangé ; aucun seuil abaissé.
+
+Régressions : faces natives alpha0 absentes des buffers rendus, bumpers noirs
+opaques avec flash blanc et retour noir, onde du tissu au pas11ms avec bords de
+longueur constante, mât natif projeté sans second cylindre visible. Captures A/B
+avec seulement le tissu dans la carte d'ombres : pixels modifiés sur la paroi
+verticale gauche de fin Dizzy et silhouette changeant entre deux phases.
+GOAL et brouillard restent vérifiés dans la même scène réelle Chrome.
+
+Inspection visuelle Chrome des captures Cascade et Dizzy ; analyse locale de
+l'exécutable pour l'onde et les bumpers. Aucune nouvelle partie Windows humaine.
+Lumière directionnelle orientée depuis la position native : approximation locale
+et non pipeline Windows certifié. Phase initiale déterministe commune et flash
+en diffuse également documentés. Les corrections restent locales, sans nouvelle
+publication. Logs : `/tmp/hb-flags-final-check.log`,
+`/tmp/hb-flags-full-browser.log` ; captures `/tmp/chachaball-cascade-start.png`,
+`/tmp/hb-shadow-visible.png`. Comparaison jouée par Michel encore à faire.
+
 ## November 22, 2026 — Goal, tower symmetry, and walls (16:06–17:47 captures)
 
 `npm run check`: **628 tests / 100 files passed**, formatting, lint, typing,

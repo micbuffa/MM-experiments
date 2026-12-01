@@ -1,3 +1,4 @@
+import { createHamsterballTar } from './hamsterballTar';
 import {
   arenaSpinnyPose,
   stepArenaLift,
@@ -189,6 +190,7 @@ export function createHamsterballSimulation(
     : [makePlayer(0)];
 
   const actors = createLevel3Actors(world, random);
+  const tar = [createHamsterballTar(random), createHamsterballTar(random)];
   let actorPoses = actors.snapshot();
   const tipperStarts = movingProps.map(() => -1);
   const secretFade = movingProps.map(() => 0);
@@ -261,6 +263,7 @@ export function createHamsterballSimulation(
       const p = players[idx]!;
       const s = spawnOf(idx);
       p.life = 'active';
+      tar[idx]!.reset();
       p.stateTimer = 0;
       p.position = { ...s };
       p.velocity = { x: 0, y: 0, z: 0 };
@@ -303,7 +306,7 @@ export function createHamsterballSimulation(
   syncSpawns();
 
   function buildSnapshot(events: RemasterEvent[]): RemasterSnapshot {
-    const playerSnaps: RemasterPlayerState[] = players.map((p) => ({
+    const playerSnaps: RemasterPlayerState[] = players.map((p, index) => ({
       id: p.id,
       life: p.life,
       position: { ...p.position },
@@ -317,6 +320,15 @@ export function createHamsterballSimulation(
       timeBonusTimer: 0,
       dizzyTimer: p.dizzySeconds,
       hamsterballSticky: p.glueContact || p.life === 'melting',
+      hamsterballTarPatches: tar[index]!.patches.map((patch) => ({
+        normal: { ...patch.normal },
+      })),
+      hamsterballShellRotation: { ...tar[index]!.rotation },
+      hamsterballTarMarks: tar[index]!.marks.map((mark) => ({
+        position: { ...mark.position },
+        size: mark.size,
+        sink: mark.sink,
+      })),
       scoreAward: p.scoreAward ? { ...p.scoreAward } : undefined,
       lastSafe: { ...p.lastSafe },
       maxProgress: p.maxDistFromStart,
@@ -601,6 +613,7 @@ export function createHamsterballSimulation(
           p.stateTimer -= dt;
           if (p.stateTimer <= 0) {
             p.life = 'respawning';
+            tar[idx]!.clearShell();
             p.stateTimer = RESPAWN_DURATION;
             if (isArena && arenaLiftHomes.length) {
               const spawn = world.spawn2P[idx];
@@ -880,6 +893,7 @@ export function createHamsterballSimulation(
             if (touching) bumperContacts[idx]!.add(bumper.name);
             else bumperContacts[idx]!.delete(bumper.name);
           }
+          const previousGlue = p.glueContact;
           p.glueContact = false;
           for (const actor of actorPoses)
             if (
@@ -900,6 +914,7 @@ export function createHamsterballSimulation(
               };
               physics.setMarbleVelocity?.(idx, p.velocity);
             }
+          if (p.glueContact && !previousGlue) tar[idx]!.touch();
           for (const trigger of contactTriggers)
             if (
               trigger.kind !== 'nodizzy' &&
@@ -1131,6 +1146,13 @@ export function createHamsterballSimulation(
           }
         }
 
+        tar[idx]!.step(
+          dt,
+          p.position,
+          p.life === 'active' ? p.velocity : { x: 0, y: 0, z: 0 },
+          p.life === 'active' && p.grounded,
+          REMASTER_PHYSICS.marbleRadius,
+        );
         if (p.life !== 'goal') allAtGoal = false;
         if (p.remainingTime > 0 || p.life === 'goal') anyTimeLeft = true;
       }

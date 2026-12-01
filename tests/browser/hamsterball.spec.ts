@@ -1,3 +1,4 @@
+import type * as TarModule from '../../src/remaster/hamsterball/hamsterballTar';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type * as CameraModule from '../../src/remaster/hamsterball/hamsterballCamera.ts';
 import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
@@ -1008,7 +1009,8 @@ for (const mode of ['1P', '2P'] as const)
       'All available ChaChaBall',
     );
     await page.keyboard.press('Space');
-    await expect(page.locator('#hud-status')).toHaveText('VICTORY!');
+    await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
+
     expect(levels).toEqual([1, 4, 2, 3]);
     expect(errors).toEqual([]);
   });
@@ -2149,6 +2151,39 @@ test('Cascade Race uses its orange original course, bumper response and native m
     sim.skipOpening();
     sim.setTimerFrozen(true);
     const bumper = world.batches.find((b) => b.name === 'N:BUMPER1')!;
+    const bumperMesh = view.scene.meshes.find(
+      (m) =>
+        m.name.startsWith('hb-mesh-') &&
+        m.getIndices()?.[0] === bumper.indices[0],
+    )!;
+    const bumperMaterial = bumperMesh.material as StandardMaterial;
+    view.sync(
+      { ...sim.snapshot, hamsterballBumperFlashes: { 'N:BUMPER1': 1 } },
+      0,
+    );
+    const whiteFlash = bumperMaterial.diffuseColor.asArray();
+    view.sync({ ...sim.snapshot, hamsterballBumperFlashes: {} }, 0);
+    const blackRest = bumperMaterial.diffuseColor.asArray();
+    const renderedTriangles = new Set<string>();
+    for (const mesh of view.scene.meshes.filter((m) =>
+      m.name.startsWith('hb-mesh-'),
+    )) {
+      const indices = mesh.getIndices()!;
+      for (let i = 0; i < indices.length; i += 3)
+        renderedTriangles.add(
+          `${indices[i]},${indices[i + 1]},${indices[i + 2]}`,
+        );
+    }
+    let grayHelpers = 0,
+      visibleGrayHelpers = 0;
+    for (const batch of world.batches) {
+      if (batch.name !== '' || batch.material.diffuse.a !== 0) continue;
+      for (let i = 0; i < batch.indices.length; i += 3) {
+        grayHelpers++;
+        if (renderedTriangles.has(batch.indices.slice(i, i + 3).join(',')))
+          visibleGrayHelpers++;
+      }
+    }
     const ids = bumper.indices.slice(0, 3),
       center = [0, 1, 2].map(
         (k) => ids.reduce((s, i) => s + world.positions[i * 3 + k]!, 0) / 3,
@@ -2209,6 +2244,10 @@ test('Cascade Race uses its orange original course, bumper response and native m
     await view.scene.whenReadyAsync();
     return {
       hit,
+      whiteFlash,
+      blackRest,
+      grayHelpers,
+      visibleGrayHelpers,
       flash,
       maxSpeed,
       afterSpeed,
@@ -2222,6 +2261,10 @@ test('Cascade Race uses its orange original course, bumper response and native m
     };
   });
   expect(result.hit, JSON.stringify(result)).toBe(true);
+  expect(result.whiteFlash).toEqual([1, 1, 1]);
+  expect(result.blackRest).toEqual([0, 0, 0]);
+  expect(result.grayHelpers).toBeGreaterThan(0);
+  expect(result.visibleGrayHelpers).toBe(0);
   expect(result.flash).toBe(1);
   expect(result.maxSpeed, JSON.stringify(result)).toBeGreaterThan(11.2);
   expect(result.nativeVelocity).toBeGreaterThan(21);
@@ -2395,13 +2438,33 @@ test('Hamsterball flags cast visible animated shadows and GOAL visibly changes t
       }
       return new Uint8Array((await engine.readPixels(0, 0, 1100, 850))!.buffer);
     };
+    await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Culling_ray.js'.toString()
+    );
+    const wallCache = new Map<number, boolean>();
+    const isLeftWall = (pixel: number) => {
+      if (pixel % 1100 >= 500) return false;
+      if (!wallCache.has(pixel)) {
+        const hit = view.scene.pick(
+          pixel % 1100,
+          849 - Math.floor(pixel / 1100),
+          (m) => m.name.startsWith('hb-mesh-'),
+        );
+        const normal = hit?.getNormal(true);
+        wallCache.set(pixel, !!normal && Math.abs(normal.y) < 0.25);
+      }
+      return wallCache.get(pixel)!;
+    };
     const masks: number[][] = [];
-    for (const dt of [0, 0.45]) {
+    const wallMasks: number[][] = [];
+    for (const dt of [0, 0.22]) {
       view.sync(sim.snapshot, dt);
       fixCamera();
       map.renderList = [];
       const off = await capture();
-      map.renderList = casters.filter((m) => m.name.startsWith('hb-flag-'));
+      map.renderList = casters.filter((m) =>
+        m.name.startsWith('hb-flag-cloth-'),
+      );
       const on = await capture();
       const pixels: number[] = [];
       for (let i = 0; i < off.length; i += 4)
@@ -2416,7 +2479,10 @@ test('Hamsterball flags cast visible animated shadows and GOAL visibly changes t
         )
           pixels.push(i / 4);
       masks.push(pixels);
+      wallMasks.push(pixels.filter(isLeftWall));
     }
+    const wallFirst = new Set(wallMasks[0]),
+      wallSecond = new Set(wallMasks[1]);
     const first = new Set(masks[0]),
       second = new Set(masks[1]);
     const changed =
@@ -2424,7 +2490,7 @@ test('Hamsterball flags cast visible animated shadows and GOAL visibly changes t
       [...second].filter((i) => !first.has(i)).length;
     map.renderList = casters;
     const cloth = view.scene.getMeshByName('hb-flag-cloth-0')!;
-    const width = cloth.getBoundingInfo().boundingBox.extendSize.x * 2;
+    const width = cloth.getBoundingInfo().boundingBox.extendSize.z * 2;
     const goal = view.scene.materials.find((m) =>
       (m as StandardMaterial).diffuseTexture?.name.includes(
         'GreyOutlineChecker',
@@ -2470,6 +2536,10 @@ test('Hamsterball flags cast visible animated shadows and GOAL visibly changes t
     engine.dispose();
     return {
       counts: masks.map((m) => m.length),
+      wallCounts: wallMasks.map((m) => m.length),
+      animatedWall:
+        wallMasks[0]!.filter((i) => !wallSecond.has(i)).length +
+        wallMasks[1]!.filter((i) => !wallFirst.has(i)).length,
       changed,
       width,
       green,
@@ -2480,6 +2550,8 @@ test('Hamsterball flags cast visible animated shadows and GOAL visibly changes t
   });
   for (const count of result.counts) expect(count).toBeGreaterThan(10);
   expect(result.changed).toBeGreaterThan(30);
+  for (const count of result.wallCounts) expect(count).toBeGreaterThan(50);
+  expect(result.animatedWall).toBeGreaterThan(20);
   expect(result.width).toBeGreaterThan(2);
   expect(result.green).toBe(true);
   expect(result.neutral).toBe(true);
@@ -2675,7 +2747,7 @@ test('the first Intermediate pipe carries a marble from its real inlet through t
   }
 });
 
-test('the short native Cascade flag base casts a visible contact shadow', async ({
+test('the native Cascade mast casts its whole shadow without a second visible pole', async ({
   page,
 }) => {
   test.skip(
@@ -2739,30 +2811,11 @@ test('the short native Cascade flag base casts a visible contact shadow', async 
     const cam = view.scene.activeCamera! as FreeCamera;
     cam.position.set(30, 11, -10);
     cam.setTarget(cam.position.clone().set(20, 3, 2));
-    const f = world.flags[0]!.position,
-      baseIndices: number[] = [];
-    for (const batch of world.batches)
-      if (!batch.noCollide)
-        for (let t = 0; t < batch.indices.length; t += 3) {
-          const ids = batch.indices.slice(t, t + 3);
-          if (
-            ids.every(
-              (i) =>
-                Math.abs(world.positions[i * 3]! - f.x) < 0.75 &&
-                Math.abs(world.positions[i * 3 + 1]! - f.y) < 0.8 &&
-                Math.abs(world.positions[i * 3 + 2]! - f.z) < 0.75,
-            )
-          )
-            baseIndices.push(...ids);
-        }
-    // Isolate only the authored base's shadow without changing its visible surface.
-    const prototype = view.scene.meshes.find((m) =>
-      m.name.startsWith('hb-mesh-'),
-    )! as Mesh;
-    const clone = prototype.clone('native-base-shadow-isolated')!;
-    clone.makeGeometryUnique();
-    clone.setIndices(baseIndices);
-    clone.layerMask = 0;
+    const clone = view.scene.getMeshByName('hb-flag-pole-shadow-0')! as Mesh;
+    if (!clone) throw new Error('Missing native mast shadow mesh');
+    const bounds = clone.getBoundingInfo().boundingBox;
+    const mastHeight = bounds.maximum.y - bounds.minimum.y;
+    const duplicatedPole = Boolean(view.scene.getMeshByName('hb-flag-pole-0'));
     const map = view.scene
       .getLightByName('hb-sun')!
       .getShadowGenerator()!
@@ -2785,11 +2838,205 @@ test('the short native Cascade flag base casts a visible contact shadow', async 
         20
       )
         count++;
+    const triangles = clone.getTotalIndices() / 3;
     phys.dispose();
     view.dispose();
     engine.dispose();
-    return { triangles: baseIndices.length / 3, count };
+    return { triangles, count, mastHeight, duplicatedPole };
   });
   expect(result.triangles).toBeGreaterThan(0);
-  expect(result.count).toBeGreaterThan(40);
+  expect(result.count).toBeGreaterThan(100);
+  expect(result.mastHeight).toBeGreaterThan(2);
+  expect(result.duplicatedPole).toBe(false);
+});
+
+test('tar patches accumulate, roll with the shell, persist off tar, and leave temporary floor marks', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.route('**/tar-coating-test', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<canvas width="1000" height="800"></canvas>',
+    }),
+  );
+  await page.goto('/tar-coating-test');
+  const result = await page.evaluate(async () => {
+    const { Engine } = (await import(
+      '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+    )) as typeof EngineModule;
+    const { parseMeshWorld } = (await import(
+      '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+    )) as typeof ParserModule;
+    const { parseNativeMesh } = (await import(
+      '/src/remaster/hamsterball/parseNativeMesh.ts'.toString()
+    )) as typeof NativeMeshModule;
+    const { createHamsterballScene } = (await import(
+      '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+    )) as typeof SceneModule;
+    const { createHamsterballPhysics } = (await import(
+      '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+    )) as typeof PhysicsModule;
+    const { createHamsterballSimulation } = (await import(
+      '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+    )) as typeof SimulationModule;
+    const { getHamsterballCourse } = (await import(
+      '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+    )) as typeof CatalogModule;
+    const { createHamsterballTar } = (await import(
+      '/src/remaster/hamsterball/hamsterballTar.ts'.toString()
+    )) as typeof TarModule;
+    const bytes = async (path: string) =>
+      new Uint8Array(
+        await (await fetch(`/__local-roms/hamsterball/${path}`)).arrayBuffer(),
+      );
+    const world = {
+      ...parseMeshWorld(await bytes('Levels/Level3.MESHWORLD')),
+      tarCoatingMesh: parseNativeMesh(await bytes('Meshes/Sphere+Tar.MESH')),
+      tarBubbleMesh: parseNativeMesh(await bytes('Meshes/TarBubble.MESH')),
+    };
+    const engine = new Engine(document.querySelector('canvas')!, true, {
+      preserveDrawingBuffer: true,
+    });
+    const view = createHamsterballScene(
+      engine,
+      world,
+      '/__local-roms/hamsterball/Textures/',
+    );
+    const physics = await createHamsterballPhysics(view.scene, world, false);
+    const sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(3)!,
+      physics,
+      false,
+    );
+    sim.skipOpening();
+    const base = sim.snapshot,
+      player = base.players[0]!,
+      pos = player.position;
+    const rolls = createHamsterballTar(() => 0),
+      stopped = { x: 0, y: 0, z: 0 };
+    rolls.touch();
+    rolls.touch();
+    const snapshot = () => ({
+      ...base,
+      players: [
+        {
+          ...player,
+          hamsterballSticky: false,
+          hamsterballTarPatches: rolls.patches.map((p) => ({
+            normal: { ...p.normal },
+          })),
+          hamsterballShellRotation: { ...rolls.rotation },
+          hamsterballTarMarks: rolls.marks,
+        },
+      ],
+    });
+    const sync = () => {
+      view.sync(snapshot(), 0);
+      const cam = view.scene.activeCamera! as FreeCamera;
+      cam.position.set(pos.x + 4, pos.y + 3, pos.z - 4);
+      cam.setTarget(cam.position.clone().set(pos.x, pos.y + 0.4, pos.z));
+    };
+    sync();
+    await view.scene.whenReadyAsync();
+    const capture = async () => {
+      for (let i = 0; i < 4; i++) {
+        view.scene.render();
+        await view.scene.whenReadyAsync();
+      }
+      return new Uint8Array((await engine.readPixels(0, 0, 1000, 800))!.buffer);
+    };
+    const enabled = () =>
+      view.scene.transformNodes.filter(
+        (n) => /-tar-patch-/.test(n.name) && n.isEnabled(),
+      ).length;
+    const count = enabled();
+    const first = await capture();
+    rolls.step(0.22, pos, { x: 2, y: 0, z: 0 }, false, 0.35);
+    sync();
+    const second = await capture();
+    rolls.step(3, pos, stopped, true, 0.35);
+    sync();
+    const persisted = enabled();
+    // Produce a native timed mark on the paving beside the marble.
+    let printRandomCalls = 0;
+    const prints = createHamsterballTar(() =>
+      ++printRandomCalls <= 10 ? 0 : 0.999,
+    );
+    prints.touch();
+    prints.step(
+      0.011,
+      { x: pos.x + 1.2, y: pos.y, z: pos.z - 1 },
+      { x: 0.13, y: 0, z: 0 },
+      true,
+      0.35,
+    );
+    view.sync(
+      {
+        ...snapshot(),
+        players: [{ ...snapshot().players[0]!, hamsterballTarMarks: [] }],
+      },
+      0,
+    );
+    sync();
+    const off = await capture();
+    rolls.marks.push(...prints.marks);
+    sync();
+    const on = await capture();
+    const captureData = document.querySelector('canvas')!.toDataURL();
+    const markCount = view.scene.transformNodes.filter(
+      (m) => m.name.startsWith('hb-tar-mark-') && m.isEnabled(),
+    ).length;
+    rolls.step(4.5, pos, stopped, true, 0.35);
+    sync();
+    const expired = view.scene.transformNodes.filter(
+      (m) => m.name.startsWith('hb-tar-mark-') && m.isEnabled(),
+    ).length;
+    let changed = 0,
+      floorPixels = 0;
+    for (let i = 0; i < first.length; i += 4) {
+      if (
+        Math.abs(first[i]! - second[i]!) +
+          Math.abs(first[i + 1]! - second[i + 1]!) +
+          Math.abs(first[i + 2]! - second[i + 2]!) >
+        30
+      )
+        changed++;
+      if (
+        off[i]! + off[i + 1]! + off[i + 2]! - on[i]! - on[i + 1]! - on[i + 2]! >
+        20
+      )
+        floorPixels++;
+    }
+    rolls.reset();
+    sync();
+    const cleared = enabled();
+    physics.dispose();
+    view.dispose();
+    engine.dispose();
+    return {
+      captureData,
+      count,
+      persisted,
+      changed,
+      markCount,
+      expired,
+      floorPixels,
+      cleared,
+    };
+  });
+  expect(result.count).toBe(6);
+  expect(result.persisted).toBe(6);
+  expect(result.changed).toBeGreaterThan(20);
+  expect(result.markCount).toBeGreaterThan(0);
+  expect(result.floorPixels).toBeGreaterThan(5);
+  expect(result.expired).toBe(0);
+  expect(result.cleared).toBe(0);
+  await page.evaluate((src) => {
+    const img = document.createElement('img');
+    img.src = src;
+    document.body.replaceChildren(img);
+  }, result.captureData);
+  await page.screenshot({ path: '/tmp/chachaball-tar-regression.png' });
 });

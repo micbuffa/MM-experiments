@@ -266,6 +266,18 @@ export interface RemasterPlayerState {
   readonly catchUpTimer: number;
   readonly timeBonusTimer: number;
   readonly hamsterballSticky?: boolean;
+  readonly hamsterballTarPatches?: readonly { readonly normal: Vec3 }[];
+  readonly hamsterballShellRotation?: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly w: number;
+  };
+  readonly hamsterballTarMarks?: readonly {
+    readonly position: Vec3;
+    readonly size: number;
+    readonly sink: number;
+  }[];
   readonly dizzyTimer: number;
   readonly scoreAward:
     { readonly points: number; readonly timer: number } | undefined;

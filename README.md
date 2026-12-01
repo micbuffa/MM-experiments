@@ -63,7 +63,7 @@ Open **`http://127.0.0.1:5173/remaster.html`** to play the standalone Remaster (
 Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy** après
 l'arrivée, en conservant les scores et le mode 1P/2P. Le délai est de 3,2 secondes ;
 **Space** (ou un tap sur le terrain) permet de continuer immédiatement. Le dernier
-parcours disponible mène à l'écran de victoire. Choisir directement un parcours
+parcours disponible ramène pour le moment à l'écran titre, sans saisie de high score. Choisir directement un parcours
 dans le menu commence une nouvelle session avec des scores à zéro.
 
 Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
@@ -105,11 +105,11 @@ conservés. Ses bumpers utilisent les décisions, le flash et le son analysés d
 le programme natif. La roue de Dizzy transporte la bille sans lui ajouter une
 vitesse artificielle de collider ; BADBALL utilise le modèle original8Ball.MESH.
 
-**À finaliser :** les taches de goudron sur la coque doivent persister brièvement,
-tourner avec la bille et s'effacer en roulant. La vérification des instructions
-originales révèle un compteur de six passages par tache dans la zone basse de la
-coque, plutôt qu'une durée fixe. Ce comportement reste à porter ; détails dans
-[l'analyse native](docs/remaster/hamsterball-native-mechanisms.md).
+Les taches de goudron s'accumulent (jusqu'à 30), tournent avec la coque et
+persistent après la sortie du goudron. Elles s'effacent après six passages en
+partie basse de la bille ; à l'arrêt, leur durée n'est pas limitée. Les traces
+au sol utilisent le modèle natif et durent environ 2,75 à 4,37 secondes.
+Détails dans [l'analyse native](docs/remaster/hamsterball-native-mechanisms.md).
 
 Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
 l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.

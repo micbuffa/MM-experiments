@@ -633,13 +633,23 @@ describe('Dizzy Race native contacts', () => {
     };
     const touched = sim.step(0.011, []);
     expect(touched.players[0]!.hamsterballSticky).toBe(true);
+    expect(touched.players[0]!.hamsterballTarPatches).toHaveLength(3);
     expect(touched.players[0]!.velocity.x).toBeLessThan(5);
     expect(touched.hamsterballAmbient!.glue).toBe(1);
     physics.marbles[0] = {
       ...physics.marbles[0]!,
       position: { ...physics.marbles[0]!.position, x: 6 },
     };
-    expect(sim.step(0.011, []).players[0]!.hamsterballSticky).toBe(false);
+    const left = sim.step(0.011, []);
+    expect(left.players[0]!.hamsterballSticky).toBe(false);
+    expect(left.players[0]!.hamsterballTarPatches).toHaveLength(3);
+    physics.marbles[0] = {
+      ...physics.marbles[0]!,
+      velocity: { x: 0, y: 0, z: 0 },
+    };
+    expect(sim.step(3, []).players[0]!.hamsterballTarPatches).toHaveLength(3);
+    sim.reset();
+    expect(sim.snapshot.players[0]!.hamsterballTarPatches).toHaveLength(0);
   });
   it.each(['N:WATERWHEEL', 'N:WHEELEMBED'])(
     'carries the sphere on %s and emits the wheel ambience',

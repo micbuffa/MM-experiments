@@ -1296,11 +1296,15 @@ async function bootRemaster() {
                 ).finally(() => {
                   autoAdvancing = false;
                 });
-              } else {
+              } else if (
+                getHamsterballCourse(activeHamsterballCourse)?.kind === 'arena'
+              ) {
                 openVictory3D(
                   latestSnap.players[0]?.score ?? 0,
                   latestSnap.players[1]?.score,
                 );
+              } else {
+                enterAttractMode();
               }
             }
           }

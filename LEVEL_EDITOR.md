@@ -326,3 +326,13 @@ pas cumuler déplacement explicite du passager et vitesse angulaire d'un collide
 Havok ; exposer le mode de déplacement sans impulsion et les surfaces EMBED.
 Drapeaux : tissu animé et participation à la carte d'ombre distincts ; BADBALL
 peut utiliser son mesh original8Ball avec l'échelle du collider.
+
+### Tower Race — catapulte Hamsterball (début du portage)
+
+Prévoir une entité distincte de la tapette à souris : contact E:CATAPULTBOTTOM,
+pivot, attente50pas de11ms, attaque d'angle jusqu'à−45°, maintien puis retour.
+Le modèle pur est isolé dans hamsterballTowerCatapult ; le transport de la bille,
+l'impulsion et les sons restent à raccorder. L'éditeur devra distinguer le preset
+natif vérifié des réglages libres ; ne pas remplacer ce comportement par une
+collision qui éjecte la bille. Tower, ses trappes, masses, moulin et tourelles
+restent des éléments prévus, pas encore jouables dans le catalogue actuel.

@@ -1,5 +1,21 @@
 # Validation
 
+## 1er décembre 2026 — Publication vérifiée et début Tower
+
+Publication source9812b44/déploiement1bd982b : npm run check925tests, Chrome96/96,
+prévisualisation du build5/5 et site GitHub Pages5/5. La version publique confirme
+le commit via version.json ; ressources et musique originales chargées dans les
+quatre parcours, arène2P après unlock. Retour titre de fin de campagne testé en
+1P/2P. Le mode arène conserve son écran de résultat distinct.
+
+Après publication, Tower reste hors catalogue : aperçu de son vrai terrain dans
+Chrome inspecté (sans brouillard pour l'audit), musique locale level5 préparée
+par libopenmpt, boucle0..50,496s. Deux tests du cycle isolé de la catapulte
+réussissent. Pas de traversée jouable ni de partie Windows certifiée pour Tower.
+Check complet du début Tower réussi :927tests/145fichiers, couverture
+94,68/90,67/96,05/95,22%, build réussi. Log `/tmp/hb-tower-start-check.log`.
+Ce début de portage reste distinct du build publié et ne modifie pas son menu.
+
 ## 1er décembre 2026 — Fin ChaChaBall vers titre et publication
 
 Les campagnes complètes1P/2P vérifient le retour ATTRACT à la fin de Dizzy après

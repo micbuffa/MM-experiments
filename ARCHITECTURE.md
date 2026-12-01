@@ -1201,3 +1201,11 @@ Le reset efface tout ; le respawn nettoie seulement la coque. Aucun timer réel,
 observer supplémentaire, import à effet de bord ou ressource externe ajouté.
 Les corrections de chute/couleur de la section précédente sont annulées à la
 nouvelle demande de Michel : comportement et teinte antérieurs restaurés.
+
+### Début de Tower Race — 1er décembre 2026
+
+hamsterballTowerCatapult est un modèle pur du cycle natif, au pas11ms. Il n'est
+pas encore importé dans la simulation : contacts, pose de la bille et audio sont
+la prochaine intégration. Le catalogue publié conserve quatre parcours.
+L'outil audio local accepte --song pour préparer Tower (level5, ordre0x2F) sans
+réécrire les quatre pistes existantes. L'audit décrit les références et limites.

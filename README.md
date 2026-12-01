@@ -66,6 +66,12 @@ l'arrivée, en conservant les scores et le mode 1P/2P. Le délai est de 3,2 seco
 parcours disponible ramène pour le moment à l'écran titre, sans saisie de high score. Choisir directement un parcours
 dans le menu commence une nouvelle session avec des scores à zéro.
 
+**Niveau suivant en préparation : Tower Race.** Le terrain a été inspecté et le
+cycle natif de la catapulte est isolé avec ses tests ; ce niveau n'est pas encore
+jouable dans le menu. [État du portage](docs/remaster/hamsterball-tower-audit.md).
+Pour préparer uniquement sa musique originale localement :
+`python3 scripts/prepare-hamsterball-music.py --song level5`.
+
 Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
 Dizzy Race, le passage caché près du goudron mène à SECRETUNLOCK : après
 « ARENA UNLOCKED! », **DIZZY ARENA · 2P** devient accessible depuis ce menu.

@@ -5,6 +5,7 @@ Run from any directory: python3 scripts/prepare-hamsterball-music.py
 Song orders come from the original Hamsterball/Jukebox.xml.
 """
 
+import argparse
 import ctypes as c
 import ctypes.util
 import json
@@ -17,6 +18,10 @@ RATE = 44100
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--song", choices=["level1", "level2", "level3", "level4", "level5"],
+                        help="Render only one local track (level5 = Tower Race).")
+    args = parser.parse_args()
     library = ctypes.util.find_library("openmpt")
     if not library:
         library = "/opt/homebrew/lib/libopenmpt.dylib"
@@ -48,13 +53,15 @@ def main():
         for index in range(count(module)):
             select(module, index)
             songs[order(module)] = index
-        for filename, native_order in [("level1", 0x50), ("level2", 0x26), ("level3", 0x47), ("level4", 0x7F)]:
+        for filename, native_order in [("level1", 0x50), ("level2", 0x26), ("level3", 0x47), ("level4", 0x7F), ("level5", 0x2F)]:
+            if args.song and filename != args.song:
+                continue
             index = songs[native_order]
             select(module, index)
             end = duration(module)
             # Hamsterball restarts at the explicit "No Intro" order in Jukebox.xml,
             # which can differ from the tracker's own restart (Cascade: 7F vs 81).
-            native_loop_order = {"level1": 0x50, "level2": 0x28, "level3": 0x47, "level4": 0x81}[filename]
+            native_loop_order = {"level1": 0x50, "level2": 0x28, "level3": 0x47, "level4": 0x81, "level5": 0x2F}[filename]
             loop = time_at(module, native_loop_order, 0)
             if not 0 <= loop < end:
                 raise RuntimeError("Invalid tracker loop bounds")

@@ -1,5 +1,39 @@
 # Handoff
 
+## Publié, puis début Tower Race — 1er décembre 2026
+
+- **Version publiée et vérifiée** : commit source9812b44 poussé sur Remaster ;
+  déploiement1bd982b poussé sur gh-pages, Pages statutbuilt. version.json public
+  confirme9812b441f812371f39e003eefcf6348f94165561/chachaball=true.
+  Lien : https://micbuffa.github.io/MM-experiments/remaster/.
+- Vérifications de publication : npm run check925tests/144fichiers, couverture
+  94,66/90,63/96,03/95,21%, Chrome complet96/96, build statique5/5 et vrai
+  GitHub Pages5/5. Logs `/tmp/hb-release-title-check.log`,
+  `/tmp/hb-release-title-full-browser.log`, `/tmp/hb-release-title-preview.log`,
+  `/tmp/hb-release-title-live.log`. Le premier run a révélé que l'arène devait
+  garder son résultat distinct ; distinction corrigée puis suite entière réussie.
+  Racine historique conservée ; quatre VGM non suivis restent locaux.
+- Campagne1P/2P : fin de Dizzy → titre/ATTRACT, pas de saisie de high score.
+  L'arène garde son écran de résultat. README/goudron actualisés dans le commit.
+- **Tower commencé après publication**, pas encore ajouté au menu ni publié :
+  inventaire Level4.MESHWORLD (24356sommets,11810triangles,132marqueurs),
+  premier aperçu Chrome inspecté `/tmp/chachaball-tower-first-overview.png`,
+  brouillard coupé uniquement pour cette vue d'audit. Voir
+  docs/remaster/hamsterball-tower-audit.md pour les mécanismes et références x86.
+- scripts/prepare-hamsterball-music.py accepte --song ; --song level5 exécuté
+  avec succès : musique Happy Rush, ordre/boucle0x2F,50,496s, WAV/JSON locaux.
+  Les pistes existantes ne sont pas réécrites. --help et compilation Python vérifiés.
+- Premier modèle de catapulte porté et testé dans hamsterballTowerCatapult.ts,
+  sans connexion runtime : attente50updates, attaque×1,5 jusqu'à−45°, événement
+  unique de lancement, maintien et retour+1°/update. Deux tests déterministes
+  passent. Validation finale du début Tower : npm run check927tests/145fichiers,
+  couverture94,68/90,67/96,05/95,22%, build réussi. Log
+  `/tmp/hb-tower-start-check.log`. Les nouveaux fichiers sont hors runtime publié.
+- **Prochaine action** : raccorder E:CATAPULTBOTTOM, transport autour du pivot,
+  champ1104/variante1100 pour l'impulsion et SFX+0x490. Puis trappes, pont,
+  masses, moulin, Chomper/tourelles et secret. Ne pas activer Tower avant parcours
+  testable ; ne pas supposer le même pont que le niveau2. LEVEL_EDITOR actualisé.
+
 ## Publication approuvée et fin de campagne — 1er décembre 2026
 
 - Michel approuve le résultat, demande retour à l'écran titre après le dernier

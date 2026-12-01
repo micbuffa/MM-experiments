@@ -54,6 +54,7 @@ export default defineConfig({
         'src/remaster/hamsterball/hamsterballPublicAssets.ts',
         'src/remaster/hamsterball/hamsterballFlag.ts',
         'src/remaster/hamsterball/hamsterballTar.ts',
+        'src/remaster/hamsterball/hamsterballTowerCatapult.ts',
         'src/remaster/hamsterball/hamsterballProgress.ts',
         'src/remaster/hamsterball/hamsterballBridge.ts',
         'src/remaster/hamsterball/hamsterballWallOpenings.ts',

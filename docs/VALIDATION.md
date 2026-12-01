@@ -2992,3 +2992,12 @@ URL ScoreBall.png relative à la feuille CSS (`assets/chachaball/...`). Le serve
 Vite local répondait HTML200, ce qui masquait l'erreur. Correction avec newURL
 contre document.baseURI ; les tests publiés vérifient désormais aussi le type MIME
 image et le chemin calculé du fond HUD. `npm run check` revalidé après correction.
+
+Publication corrigée : sourcea5b343e, gh-pagese34be86, statutPagesbuilt et
+version.json confirmé. **Tests Chrome directement sur le site public5/5**
+(`/tmp/chachaball-live-final-browser.log`) : quatre parcours, sons/textures et
+musiques réellement démarrées, arène2P et image ScoreBall correcte. Arène dev1/1
+et build statique5/5 revalidés après correction HUD. Build standard3/3.
+URL : https://micbuffa.github.io/MM-experiments/remaster/ . Ces essais vérifient
+le démarrage et le chargement des niveaux ; ils ne sont pas quatre parties
+humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.

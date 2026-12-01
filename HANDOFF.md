@@ -31,8 +31,22 @@
   site public. Le test arène a détecté ScoreBall demandé sous assets/chachaball/
   à cause de la résolution CSS d'une URL relative. Correction : URL absolue
   construite contre document.baseURI ; le test vérifie maintenant le type image
-  de la réponse, pour refuser le fallback HTML du serveur Vite. Résultat final
-  de la publication corrigée à consigner après vérification publique.
+  de la réponse, pour refuser le fallback HTML du serveur Vite.
+- **Publié et vérifié** : correctif sourcea5b343e poussé sur Remaster,
+  déploiemente34be86 sur gh-pages, Pages statutbuilt. version.json public confirme
+  a5b343e/chachaball=true. **Tests sur le vrai GitHub Pages5/5** : quatre parcours
+  avec musique originale réellement démarrée et assets sans erreur, arène2P/HUD
+  après unlock. Log `/tmp/chachaball-live-final-browser.log`. Arène dev1/1 aussi
+  revalidée après le correctif HUD, build statique5/5 et check917tests réussis.
+  Le build standard a passé ses3tests de production. Les données commerciales
+  sont uniquement dans gh-pages ; quatre VGM non suivis préexistants restent
+  locaux. Racine historique du site inchangée.
+- **Lien contributeur** : https://micbuffa.github.io/MM-experiments/remaster/ →
+  bouton CHACHABALL LEVELS → choisir1P/2P ; arène après secret Dizzy. Aucune
+  installation locale nécessaire pour cette variante publiée. Prochaine tâche
+  fonctionnelle inchangée : persistance/rotation/usure des taches de goudron.
+  CI distante encore en cours au moment de cette vérification ; les résultats
+  locaux et publics ci-dessus ont réellement été exécutés.
 
 ## Régressions bloquantes GOAL/tuyau et ombre des socles — 30 novembre, captures23:44–23:47
 

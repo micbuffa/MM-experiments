@@ -241,3 +241,17 @@ Cascade/fin de Dizzy : LevelCascade.MESHWORLD, textures OrangeChecker/orangebric
 Bumper.ogg,8Ball.MESH/8Ball.png et la piste Cascade de Music.mo3 proviennent de
 l'installation locale Hamsterball. Données commerciales réservées au fournisseur
 local de développement, jamais ajoutées à public ni au build distribué.
+
+### Variante de test publiée ChaChaBall — 1er décembre 2026
+
+Michel demande explicitement la publication des niveaux ChaChaBall pour un
+contributeur. `npm run build:remaster -- --with-chachaball` assemble à cet effet
+une sélection de MESHWORLD/MESH, textures, OGG et quatre WAV décodés depuis sa
+copie de Hamsterball (Raptisoft,2004), sous `dist-remaster/chachaball/`. Les droits
+sur ces données restent ceux de Raptisoft ; elles ne deviennent pas des créations
+originales du projet ni des assets sous licence libre. Cette variante explicite
+remplace, pour cette publication de test, la restriction historique « local
+uniquement » des sections précédentes. Le build standard reste sans ces données.
+Les executables, ROM/BIOS, archives d'installation et sauvegardes ne sont pas
+copiés. La liste du paquet est décrite par hamsterballPublicAssets.ts et le
+manifest.json de la publication ; les données ne sont pas ajoutées à Remaster.

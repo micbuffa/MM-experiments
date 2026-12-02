@@ -31,7 +31,9 @@
   depuis world.lights[0].position, et volume d'ombre déplacé avec lui. Ce n'est pas
   une source entièrement fixe. Une caméra seule ne devrait pas déplacer les
   projections ; aucune reproduction vidéo de ce seul mouvement n'a été fournie.
-- Suite : publier, retest réel au trackpad de Michel, puis traversée complète.
+- Publié : source8674d4e, Pages4de0647, statut built, version.json public confirmé.
+  Chrome en ligne2/2 (Up et split2P), /tmp/up-all-ramps-live.log.
+  Suite : retest réel au trackpad de Michel, puis traversée complète.
   Up reste aperçu hors campagne. Préserver les quatre VGM non suivis.
 
 ## Up Race : commandes douces, première plateforme, looping et survol — 2 décembre 2026

@@ -3561,6 +3561,10 @@ confirme5718cdd. Chrome en ligne **2/2 réussis** (Up et split2P),
 Paquet contributeur310assets/54,7MiB construit ; preview statique **9/9 réussis**
 (21,3s), /tmp/up-all-ramps-static.log.
 
+Publication : source8674d4e, Pages4de0647, statut built ; version.json public
+confirme8674d4e. Chrome en ligne **2/2 réussis** (Up et split2P),
+/tmp/up-all-ramps-live.log.
+
 ## Vérification des variations d'ombres — 2 décembre 2026
 
 Inspection de createHamsterballScene : la direction du soleil est recalculée

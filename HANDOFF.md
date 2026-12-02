@@ -1,5 +1,39 @@
 # Handoff
 
+## Up Race : toutes les pentes depuis l'arrêt et survol abaissé — 2 décembre 2026
+
+- Michel signale encore la pente gauche, puis toutes les pentes ; le survol est
+  trop haut. Les tests précédents avec de l'élan ne couvraient pas l'arrêt au
+  raccord. Blocage reproduit àZ~−0,77 et après repos complet sur sol plat.
+- Backend Up : trois sondes de l'empreinte (centre, ±rayon le long de la commande)
+  pour la normale de pente, HavokPlugin.raycast/ignoreBody. Résultat/vecteurs/
+  requêtes réutilisés ; seulement corps statiques ownedBodies, support valide,
+  commande non nulle et vitesse≤11,2. Pas de nouvelle ressource GPU.
+- Roulement depuis l'arrêt : impulsion angulaire dérivée uniquement de la force
+  de base18,5, du rayon et de dt. Compensation de gravité toujours au centre,
+  sans couple supplémentaire. Pas de hausse du plafond8,4 ni du gain global.
+  Désactivation du sommeil essayée sans succès et retirée. Autres courses inchangées.
+- Tests :27départs au raccord gauche (9positions×30/60/120Hz), faible commande0,12,
+  repos préalable et recentrage dans l'axe praticable.24reprises sur8zones réparties
+  dans le niveau (labyrinthe, deux rampes initiales, accès hauts et GOAL), commande
+  0,15 après remise à zéro des vitesses linéaire/angulaire du fixture. Toutes montent.
+  Les lancements et les27réceptions durables du looping restent couverts.
+- Survol Up : hauteur locale24, contrainte courseBounds.maxY retirée ; orientation
+  inversée et cap final conservés. Capture /tmp/up-opening-fixed-0.3.png inspectée.
+- `npm run check` réussi :1023tests/158fichiers, couverture95,26/91,51/96,87/95,76%.
+  Chrome complet75/75 (1,8min), puis ciblage final7/7 après passage à l'API typée
+  HavokPlugin.raycast (même appel interne que le wrapper v2).
+  /tmp/up-all-ramps-check.log, /tmp/up-all-ramps-browser.log,
+  /tmp/up-all-ramps-final-targeted.log. Build contributeur relancé avec succès ;
+  preview statique9/9 réussis (21,3s), /tmp/up-all-ramps-static.log avant publication.
+- Vérification distincte des ombres demandée : code seulement, aucun changement.
+  Dans createHamsterballScene, direction de la lumière recalculée vers le joueur
+  depuis world.lights[0].position, et volume d'ombre déplacé avec lui. Ce n'est pas
+  une source entièrement fixe. Une caméra seule ne devrait pas déplacer les
+  projections ; aucune reproduction vidéo de ce seul mouvement n'a été fournie.
+- Suite : publier, retest réel au trackpad de Michel, puis traversée complète.
+  Up reste aperçu hors campagne. Préserver les quatre VGM non suivis.
+
 ## Up Race : commandes douces, première plateforme, looping et survol — 2 décembre 2026
 
 - Retours de Michel : commande trop vive, pente de la photo toujours difficile,

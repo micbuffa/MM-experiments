@@ -14,7 +14,7 @@ export interface HamsterballCameraPath {
 }
 export interface HamsterballOpeningOptions {
   readonly reverseHeading?: boolean;
-  readonly minimumFlyoverY?: number;
+  readonly flyoverHeight?: number;
   readonly finalHeading?: number;
 }
 
@@ -232,9 +232,7 @@ export function sampleHamsterballOpeningToRef(
   const fit = aspect > 0 ? Math.max(1, 1 / aspect) : 1;
   const offset = 25 + (4.24 * fit - 25) * close;
   out.position.x = x - dx * offset;
-  const flyoverY = options
-    ? Math.max(y + 40, options.minimumFlyoverY ?? -Infinity)
-    : y + 13.2;
+  const flyoverY = y + (options?.flyoverHeight ?? 13.2);
   out.position.y = flyoverY + (y + 0.35 * fit - flyoverY) * close;
   out.position.z = z - dz * offset;
   out.target.x = x;

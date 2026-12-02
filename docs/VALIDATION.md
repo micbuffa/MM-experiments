@@ -3541,3 +3541,31 @@ Paquet statique final : **9/9 tests réussis**, /tmp/up-control-loop-final-stati
 Publication : source5718cdd, Pagesdcd0891, statut built ; version.json public
 confirme5718cdd. Chrome en ligne **2/2 réussis** (Up et split2P),
 /tmp/up-control-loop-final-live.log.
+
+## Up Race : reprises sur les pentes depuis l'arrêt — 2 décembre 2026
+
+- Blocage reproduit avec repos préalable et faible commande : les essais avec
+  élan ne suffisaient pas. Trois sondes de l'empreinte et entraînement angulaire
+  de base corrigent les raccords et le redémarrage. Pas de hausse de vitesse.
+- Chrome :27départs sur le raccord gauche à30/60/120Hz, puis24reprises sur8zones
+  réparties du niveau (commande0,15) ; montée et état actif vérifiés. Les autres
+  mécanismes et les réceptions restent testés.
+- `npm run check` réussi :1023tests/158fichiers, couverture95,26%statements,
+  91,51%branches,96,87%fonctions,95,76%lignes ; /tmp/up-all-ramps-check.log.
+  Chrome complet75/75 (1,8min), /tmp/up-all-ramps-browser.log ; ciblage final7/7,
+  /tmp/up-all-ramps-final-targeted.log. Une première passe check avait échoué au
+  format/typecheck ; corrections de format et usage des APIs typées avant le succès.
+- Survol24unités locales, sans contrainte de hauteur globale ; cap180° conservé,
+  assertions de hauteur et capture /tmp/up-opening-fixed-0.3.png inspectée.
+
+Paquet contributeur310assets/54,7MiB construit ; preview statique **9/9 réussis**
+(21,3s), /tmp/up-all-ramps-static.log.
+
+## Vérification des variations d'ombres — 2 décembre 2026
+
+Inspection de createHamsterballScene : la direction du soleil est recalculée
+vers le joueur à partir de la position de lumière exportée ; sa position suit
+également le joueur pour le volume de shadow map. L'approximation actuelle est
+donc variable avec la progression. Aucun changement de lumière dans ce lot.
+Un déplacement de caméra seul ne devrait pas déplacer la projection dans le monde ;
+ce scénario isolé n'a pas été reproduit à partir d'une capture fixe.

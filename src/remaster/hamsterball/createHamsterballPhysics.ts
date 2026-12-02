@@ -35,6 +35,7 @@ import {
 } from '@babylonjs/core/Physics/v2/physicsShape';
 import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape';
 import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
+import { PhysicsRaycastResult } from '@babylonjs/core/Physics/physicsRaycastResult';
 import type { Scene } from '@babylonjs/core/scene';
 import { REMASTER_PHYSICS } from '../engine/physicsConstants';
 import type {
@@ -476,6 +477,13 @@ export async function createHamsterballPhysics(
   const tmpForce = Vector3.Zero();
   const tmpVel = Vector3.Zero();
   const tmpPropQuat = Quaternion.Identity();
+  const rampRayFrom = Vector3.Zero(),
+    rampRayTo = Vector3.Zero();
+  const rampRay = new PhysicsRaycastResult();
+  const steeringPoint = Vector3.Zero();
+  const rampProbeFractions = [0, 1, -1] as const;
+  const rampNormal = Vector3.Zero();
+  const rampQueries = marbleBodies.map((body) => ({ ignoreBody: body }));
   const MAX_XZ_SPEED = isUpRace ? 8.4 : 11.2;
   const trapLaunched = spawns.map(() => false);
   const nativeSpeedLimits = spawns.map((): number => MAX_XZ_SPEED);
@@ -606,6 +614,42 @@ export async function createHamsterballPhysics(
             for (const normal of supportNormals[index]!.values())
               if (!support || normal.y > support.y) support = normal;
             marbleBodies[index]!.getLinearVelocityToRef(tmpVel);
+            // Contact events can report the flat floor while the sphere rests
+            // against a ramp seam. Probe its footprint, not only the last contact.
+            const command = Math.hypot(force.x, force.z);
+            if (support && command > 0 && tmpVel.length() <= 11.2) {
+              const mesh = marbleMeshes[index]!;
+              for (const fraction of rampProbeFractions) {
+                const offset = fraction * marbleRadii[index]!;
+                rampRayFrom.set(
+                  mesh.position.x + (force.x / command) * offset,
+                  mesh.position.y + 0.2,
+                  mesh.position.z + (force.z / command) * offset,
+                );
+                rampRayTo.copyFrom(rampRayFrom);
+                rampRayTo.y = mesh.position.y - marbleRadii[index]! - 0.3;
+                plugin.raycast(
+                  rampRayFrom,
+                  rampRayTo,
+                  rampRay,
+                  rampQueries[index],
+                );
+                const normal = rampRay.hitNormalWorld;
+                if (
+                  rampRay.hasHit &&
+                  rampRay.body &&
+                  ownedBodies.includes(rampRay.body) &&
+                  Math.abs(normal.y) > 0.7 &&
+                  Math.abs(normal.y) < 0.9995
+                ) {
+                  rampNormal
+                    .copyFrom(normal)
+                    .scaleInPlace(normal.y < 0 ? -1 : 1);
+                  support = rampNormal;
+                  break;
+                }
+              }
+            }
             upRaceSteeringForce(
               tmpForce,
               force.x,
@@ -615,13 +659,20 @@ export async function createHamsterballPhysics(
               upInertiaAcceleration(inertiaCaps[index]!),
             );
             tmpForce.scaleInPlace(dt);
+            steeringPoint.copyFrom(marbleMeshes[index]!.position);
             if (
               marbleBodies[index]!.getMotionType() === PhysicsMotionType.DYNAMIC
-            )
-              marbleBodies[index]!.applyImpulse(
-                tmpForce,
-                marbleMeshes[index]!.position,
-              );
+            ) {
+              marbleBodies[index]!.applyImpulse(tmpForce, steeringPoint);
+              if (support && command > 0) {
+                steeringPoint.set(
+                  force.z * 18.5 * marbleRadii[index]! * dt,
+                  0,
+                  -force.x * 18.5 * marbleRadii[index]! * dt,
+                );
+                marbleBodies[index]!.applyAngularImpulse(steeringPoint);
+              }
+            }
             force.setAll(0);
           }
         let maxSpeed = 0;

@@ -6084,7 +6084,7 @@ for (const hz of [30, 60, 120])
     expect(errors).toEqual([]);
   });
 
-test('Up Race climbs the pictured platform from the real vacuum outlet with weak input and has a high reversed flyover', async ({
+test('Up Race climbs the pictured platform from the real vacuum outlet with weak input and has a moderately raised reversed flyover', async ({
   page,
 }) => {
   test.skip(
@@ -6151,8 +6151,10 @@ test('Up Race climbs the pictured platform from the real vacuum outlet with weak
         { ...sim.snapshot, phase: 'opening', openingProgress: progress },
         1 / 60,
       );
+      view.scene.activeCamera!.getViewMatrix(true);
       clearance.push(
-        view.scene.activeCamera!.position.y - world.courseBounds.maxY,
+        view.scene.activeCamera!.position.y -
+          (view.scene.activeCamera! as FreeCamera).getTarget().y,
       );
     }
     view.sync(
@@ -6246,7 +6248,8 @@ test('Up Race climbs the pictured platform from the real vacuum outlet with weak
   expect(result.stage).toBe(4);
   expect(result.end.x).toBeLessThan(-7.5);
   expect(result.end.y).toBeCloseTo(-98.4149, 1);
-  expect(Math.min(...result.clearance)).toBeGreaterThanOrEqual(7.99);
+  expect(Math.min(...result.clearance)).toBeGreaterThanOrEqual(23.99);
+  expect(Math.max(...result.clearance)).toBeLessThanOrEqual(24.01);
   expect(result.closeup.x).toBeGreaterThan(result.spawn.x);
   expect(result.closeup.z).toBeLessThan(result.spawn.z);
   for (const progress of [0.3, 0.85]) {
@@ -6265,3 +6268,302 @@ test('Up Race climbs the pictured platform from the real vacuum outlet with weak
     ).upApproachTest.dispose(),
   );
 });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race left ramp restarts from rest across its entry seam at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    await page.route('**/up-left-seam-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-left-seam-test');
+    const results = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (name: string) =>
+        parseMeshWorld(
+          new Uint8Array(
+            await (
+              await fetch(`/__local-roms/hamsterball/Levels/${name}.MESHWORLD`)
+            ).arrayBuffer(),
+          ),
+        );
+
+      const source = await load('LevelUp');
+      const spawn = { x: -12.3, y: -99.60653, z: -0.8 };
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: spawn,
+        spawn2P: [spawn, spawn] as const,
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+      );
+      const physics = await createHamsterballPhysics(view.scene, world, false);
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_UP_RACE,
+        physics,
+        false,
+      );
+      const results = [];
+      for (const x of [-13.5, -12.3, -11.3])
+        for (const z of [-2.5, -0.8, 0]) {
+          spawn.x = x;
+          spawn.z = z;
+          sim.reset();
+          sim.skipOpening();
+          sim.setTimerFrozen(true);
+          for (let n = 0; n < hz / 2; n++) sim.step(1 / hz, []);
+          let active = true;
+          for (let n = 0; n < hz * 20; n++) {
+            const p = sim.snapshot.players[0]!;
+            const input =
+              p.position.z < 8
+                ? 0.12
+                : Math.max(
+                    -0.12,
+                    Math.min(0.12, (9 - p.position.z) * 0.5 - p.velocity.z),
+                  );
+            const snap = sim.step(1 / hz, [
+              {
+                x: Math.max(
+                  -0.12,
+                  Math.min(0.12, (-12.3 - p.position.x) * 0.6 - p.velocity.x),
+                ),
+                z: input,
+                boost: false,
+                agility: 1.15,
+              },
+            ]);
+            active &&= snap.players[0]!.life === 'active';
+          }
+          const p = sim.snapshot.players[0]!;
+          results.push({
+            x,
+            z,
+            active,
+            end: { ...p.position, grounded: p.grounded },
+          });
+        }
+      view.sync(sim.snapshot, 1 / 60);
+      await view.scene.whenReadyAsync();
+      view.scene.render();
+      physics.dispose();
+      view.dispose();
+      engine.dispose();
+      return results;
+    }, hz);
+    await test.info().attach('left-ramp-rest-seam', {
+      body: JSON.stringify(results),
+      contentType: 'application/json',
+    });
+    for (const r of results) {
+      expect(r.active, JSON.stringify(r)).toBe(true);
+      expect(r.end.y, JSON.stringify(r)).toBeCloseTo(-98.4149, 1);
+      expect(r.end.z, JSON.stringify(r)).toBeGreaterThan(7.5);
+    }
+  });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race restarts uphill across its walkable slope families at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    await page.route('**/up-slope-families', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-slope-families');
+    const results = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (name: string) =>
+        parseMeshWorld(
+          new Uint8Array(
+            await (
+              await fetch(`/__local-roms/hamsterball/Levels/${name}.MESHWORLD`)
+            ).arrayBuffer(),
+          ),
+        );
+
+      const source = await load('LevelUp');
+      const spawn = { x: 0, y: 0, z: 0 };
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: spawn,
+        spawn2P: [spawn, spawn] as const,
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+      );
+      const physics = await createHamsterballPhysics(view.scene, world, false);
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_UP_RACE,
+        physics,
+        false,
+      );
+      const samples = [
+        {
+          name: 'post-lifter',
+          x: -71.7528,
+          y: -68.4732,
+          z: 27.3908,
+          dx: 0,
+          dz: 1,
+        },
+        { name: 'goal', x: -112.9521, y: -50.4257, z: 36.5323, dx: -1, dz: 0 },
+        {
+          name: 'goal-front-approach',
+          x: -104.2,
+          y: -51.617,
+          z: 35.3044,
+          dx: -1,
+          dz: 0,
+        },
+        {
+          name: 'goal-rear-approach',
+          x: -102.5625,
+          y: -51.975,
+          z: 52.793,
+          dx: -1,
+          dz: 0,
+        },
+        {
+          name: 'upper-cylinder-approach',
+          x: -71.3439,
+          y: -68.1376,
+          z: 45.7415,
+          dx: -1,
+          dz: 0,
+        },
+        {
+          name: 'first-left',
+          x: -13.0275,
+          y: -98.8121,
+          z: 4.291,
+          dx: 0,
+          dz: 1,
+        },
+        {
+          name: 'first-right',
+          x: -4.2775,
+          y: -98.8121,
+          z: 11.791,
+          dx: -1,
+          dz: 0,
+        },
+        { name: 'maze', x: -20.3269, y: -94.2482, z: 30.7377, dx: -1, dz: 0 },
+      ];
+      const results = [];
+      const marble = view.scene.getMeshByName('hb-phys-marble-0')!;
+      const zero = marble.position.clone().setAll(0);
+      for (const sample of samples) {
+        Object.assign(spawn, sample);
+        spawn.y += 0.04;
+        sim.reset();
+        sim.skipOpening();
+        sim.setTimerFrozen(true);
+        for (let n = 0; n < hz / 2; n++) sim.step(1 / hz, []);
+        // Isolate restart on the actual slope from the preceding downhill roll.
+        physics.setMarbleVelocity?.(0, zero);
+        marble.physicsBody!.setAngularVelocity(zero);
+        const before = { ...sim.snapshot.players[0]!.position };
+        let active = true;
+        for (let n = 0; n < hz * 2; n++) {
+          const snap = sim.step(1 / hz, [
+            {
+              x: sample.dx * 0.15,
+              z: sample.dz * 0.15,
+              boost: false,
+              agility: 1.15,
+            },
+          ]);
+          active &&= snap.players[0]!.life === 'active';
+        }
+        const end = { ...sim.snapshot.players[0]!.position };
+        results.push({
+          name: sample.name,
+          active,
+          before,
+          end,
+          progress:
+            (end.x - before.x) * sample.dx + (end.z - before.z) * sample.dz,
+        });
+      }
+      physics.dispose();
+      view.dispose();
+      engine.dispose();
+      return results;
+    }, hz);
+    await test.info().attach('all-walkable-slope-families', {
+      body: JSON.stringify(results),
+      contentType: 'application/json',
+    });
+    for (const r of results) {
+      expect(r.active, JSON.stringify(r)).toBe(true);
+      expect(r.progress, JSON.stringify(r)).toBeGreaterThan(0.1);
+      expect(r.end.y - r.before.y, JSON.stringify(r)).toBeGreaterThan(0.02);
+    }
+  });

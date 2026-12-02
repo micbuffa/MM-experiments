@@ -1405,7 +1405,13 @@ Le backend ajoute une compensation de la gravité le long de la pente seulement
 si une normale de support valide et une commande montante sont présentes, à
 vitesse≤11,2. Aucune aide sur le plat, en l'air ou en descente. Les normales sont
 mémorisées par contact et joueur, effacées à la sortie du contact, téléportation
-et destruction. Vitesse ordinaire Up8,4, cinq autres parcours11,2inchangés.
+et destruction. Au raccord plat/pente, trois sondes de l'empreinte (centre,
+avant/arrière à un rayon) interrogent Havok avec ignoreBody ; seuls les corps
+statiques possédés par le backend sont admis. Vecteurs, résultat et requêtes
+réutilisés, aucune allocation par sonde. Une impulsion angulaire proportionnelle
+à la commande de base entraîne la bille supportée depuis l'arrêt ; la compensation
+de pente reste linéaire et n'ajoute pas de couple. Vitesse ordinaire Up8,4,
+cinq autres parcours11,2inchangés.
 
 La demande d'Up est intégrée en force*dt avant les sous-pas Havok, puis effacée.
 La simulation suspend les commandes pendant l'inscription au cylindre (adaptation
@@ -1418,7 +1424,9 @@ vitesse explicite encore supérieure au plafond ordinaire, Up ne coupe plus la
 composanteY descendante au plafond de chute normal.
 
 `HamsterballOpeningOptions` permet à la scène Up de retourner le cap de180°,
-maintenir le survol au-dessus de courseBounds.maxY+8 (et au moins40au-dessus du
-point visé), puis rejoindre progressivement le cap du gameplay avant le gros plan.
+maintenir le survol à24unités au-dessus du point visé, puis rejoindre
+progressivement le cap du gameplay avant le gros plan. La contrainte sur
+l'altitude maximale globale est retirée : elle éloignait trop la caméra dans
+les portions basses du parcours.
 Calcul pur sans timer ni nouvelle ressource ; les autres introductions restent
 sur leurs options existantes.

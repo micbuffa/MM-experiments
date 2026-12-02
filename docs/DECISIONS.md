@@ -1557,3 +1557,23 @@ Vecteur65source et durée176updates restent identiques.
 Michel demande également un survol plus haut, retourné de180°. Pour Up seulement,
 la caméra reste au-dessus du décor pendant le parcours, puis interpole le cap
 vers l'orientation de jeu à l'approche du départ ; gros plan conservé.
+
+## Up Race : reprise à l'arrêt sur les pentes et survol abaissé — 2 décembre 2026
+
+Michel précise que toutes les pentes posent problème. Les essais précédents
+conservaient de l'élan : un arrêt au raccord de la pente gauche reste bloqué.
+Deux adaptations générales Up : sondes de sol sur l'empreinte pour trouver la
+normale montante même quand le contact courant est encore plat ; entraînement
+angulaire de base r×F*dt pour démarrer le roulement, en plus de l'impulsion
+linéaire. La correction de gravité n'est pas ajoutée au couple. Ni hausse de
+vitesse maximale, ni modification du terrain, ni changement aux autres courses.
+L'essai de désactivation du sommeil Havok n'apportait pas la correction et n'est
+pas conservé.
+
+APIs vérifiées dans Babylon9.33.2 installé : HavokPlugin.raycast avec ignoreBody,
+PhysicsRaycastResult et PhysicsBody.applyAngularImpulse. Probes réutilisées et
+limitées à une bille supportée, commandée et à faible vitesse ; les autres corps
+et les phases de lancement ne reçoivent pas cette aide.
+
+Le survol précédent40unités/altitude maximale globale est rejeté par Michel.
+Remplacement par24unités locales ; cap inversé et arrivée alignée conservés.

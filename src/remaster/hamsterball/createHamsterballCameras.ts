@@ -28,7 +28,7 @@ export function createHamsterballCameras(
   )
     ? {
         reverseHeading: true,
-        minimumFlyoverY: world.courseBounds.maxY + 8,
+        flyoverHeight: 24,
         finalHeading: Math.atan2(-19.5, 15.5),
       }
     : undefined;

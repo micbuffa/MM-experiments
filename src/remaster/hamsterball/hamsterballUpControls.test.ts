@@ -30,3 +30,23 @@ it('never adds ramp assistance during a fast launch or on a near-vertical surfac
     expect(out.z).toBe(7.4);
   }
 });
+it('lets weak uphill commands overcome gravity in every horizontal direction', () => {
+  const out = { x: 0, y: 0, z: 0 };
+  for (const angle of [0.1, 0.16, 0.3, 0.5])
+    for (const [x, z] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const normal = {
+        x: x! * Math.sin(angle),
+        y: Math.cos(angle),
+        z: z! * Math.sin(angle),
+      };
+      upRaceSteeringForce(out, -x! * 0.12, -z! * 0.12, normal, 0, 104);
+      const uphillForce =
+        -(out.x * x! + out.z * z!) * normal.y - 104 * Math.sin(angle);
+      expect(uphillForce).toBeGreaterThan(0);
+    }
+});

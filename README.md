@@ -83,8 +83,12 @@ Pour préparer uniquement sa musique originale localement :
 sélecteur**, en 1P ou en split screen vertical 2P. Ascenseurs, deux aspirateurs,
 deux cylindres de lancement et cible de bonus **+5 secondes** sont raccordés.
 La réception des deux lancements a été vérifiée dans Chrome à 30/60/120 Hz.
-Les deux petites rampes après le premier tuyau se montent avec une commande
-modérée sans boost ; le rapport force/gravité d’Up est désormais rééquilibré.
+Les rampes après le premier tuyau sont assistées uniquement à la montée,
+sans boost. Les commandes sur le plat sont adoucies et la vitesse ordinaire
+réduite pour Up seulement. La réception du premier looping est testée depuis
+neuf positions d'approche à 30/60/120 Hz, avec commande maintenue au lancement
+puis relâchée sur la plateforme. Son survol d'introduction passe au-dessus du
+décor, avec une orientation retournée de 180° et une arrivée alignée sur le jeu.
 La traversée complète et le confort des commandes restent à tester : Up ne fait
 pas encore partie de l'enchaînement automatique de la campagne. Son secret est
 sauvegardé séparément ; l'arène Up reste à porter.

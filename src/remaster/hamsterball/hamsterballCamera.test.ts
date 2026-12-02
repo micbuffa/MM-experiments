@@ -253,3 +253,39 @@ describe('Chomper camera framing', () => {
     }
   });
 });
+
+it('raises the Up overview above the scenery, reverses the view and arrives facing the gameplay direction', () => {
+  const path = createHamsterballCameraPath(world),
+    old = pose(),
+    up = pose();
+  const options = {
+    reverseHeading: true,
+    minimumFlyoverY: 45,
+    finalHeading: Math.atan2(-19.5, 15.5),
+  };
+  sampleHamsterballOpeningToRef(path, 0.3, 1, 1.5, old);
+  sampleHamsterballOpeningToRef(path, 0.3, 1, 1.5, up, options);
+  expect(up.position.y).toBeGreaterThanOrEqual(45);
+  expect(up.position.x - up.target.x).toBeCloseTo(
+    -(old.position.x - old.target.x),
+  );
+  for (let i = 0; i <= 60; i++) {
+    sampleHamsterballOpeningToRef(path, i / 100, 1, 1.5, up, options);
+    expect(up.position.y).toBeGreaterThanOrEqual(45);
+  }
+  sampleHamsterballOpeningToRef(path, 0.85, 1, 1.5, up, options);
+  expect(up.position.x - up.target.x).toBeGreaterThan(0);
+  expect(up.position.z - up.target.z).toBeLessThan(0);
+  const a = pose();
+  for (const boundary of [0.6, 0.72, 0.9, 1]) {
+    sampleHamsterballOpeningToRef(path, boundary - 1e-8, 1, 0.5, a, options);
+    sampleHamsterballOpeningToRef(path, boundary + 1e-8, 1, 0.5, up, options);
+    expect(
+      Math.hypot(
+        a.position.x - up.position.x,
+        a.position.y - up.position.y,
+        a.position.z - up.position.z,
+      ),
+    ).toBeLessThan(0.0001);
+  }
+});

@@ -1,5 +1,47 @@
 # Handoff
 
+## Up Race : commandes douces, première plateforme, looping et survol — 2 décembre 2026
+
+- Retours de Michel : commande trop vive, pente de la photo toujours difficile,
+  sortie du premier looping ratée, survol traversant les murs et mal orienté.
+- Le gain général3,456 de la précédente livraison est retiré. Force de base18,5
+  restaurée sur le plat/en vol, vitesse ordinaire Up8,4 (−25%). Module pur
+  hamsterballUpControls : compensation montante d'après normale de support et
+  gravité, saturée à0,08 de commande, uniquement à faible vitesse. Pas de traction
+  automatique sans commande ni d'aide en descente. Normales en maps par joueur,
+  vecteurs réutilisés ; nettoyage contact/reset/dispose. Autres courses inchangées.
+- Première plateforme : nouveau test depuis le départ réel, premier aspirateur
+  puis pied de la rampe photographiée, commande limitée0,12/sensibilité1,15 sans
+  boost ni téléportation. SommetY−98,4149 atteint en~25s. Le test précédent ne
+  couvrait pas cette approche faible depuis la vraie sortie.
+- Premier looping : sa piste anonyme/texturée est continue, friction0,02 et
+  restitution0 même quand sa normale devient verticale/inversée. Sélection locale
+  autour du cylindre heading360, triangles source inchangés. Nouveau collider
+  détenu/nettoyé par le backend. Le plafond de chute−28 n'est plus appliqué à Up
+  pendant le budget d'une vitesse native explicite. Compteur176 et vecteur65source
+  inchangés. Commandes suspendues pendant l'inscription au cylindre (adaptation
+  Havok de sa coque stationnaire), sans ancrage de la position de la bille.
+- Réception durable :9approches localesX0,6/1,7/2,8 etZ−0,5/0/0,5 à30/60/120Hz,
+  commandeZ0,3 maintenue jusqu'au contact d'arrivée puis relâchée ; les27cas sont
+  actifs sur la plateformeY−73,4732 à5s. Ne plus certifier la réception avec un
+  simple contact bref. Capture /tmp/up-first-loop-fixed.png inspectée.
+- Survol Up uniquement : cap retourné180°, hauteur au moins40au-dessus du point
+  visé et courseBounds.maxY+8, puis cap interpolé vers la vue de jeu avant le gros
+  plan. Pas de nouvelle ressource/boucle/timer. Captures inspectées :
+  /tmp/up-opening-fixed-0.3.png et /tmp/up-opening-fixed-0.85.png.
+- `npm run check` réussi :1022tests/158fichiers ; couverture95,26%statements,
+  91,49%branches,96,87%fonctions,95,76%lignes. Chrome complet69/69 (1,7min).
+  /tmp/up-control-loop-final-check.log et /tmp/up-control-loop-final-browser.log.
+  Premier run précédent :66/68 avec deux timeouts Chrome page.evaluate (pas une
+  assertion physique) ; nouvelle suite finale complète réussie sans assouplissement.
+- Build contributeur réussi310fichiers/54,7MiB, /tmp/up-control-loop-final-package.log.
+  Preview statique9/9 réussis, /tmp/up-control-loop-final-static.log avant publication.
+  Lire la dernière section de l'audit et DECISIONS : adaptations Havok explicites,
+  aucune prétention de reproduire intégralement le solveur natif.
+- Prochaines actions : publier puis retest trackpad de Michel, traversée complète
+  et intégration campagne après validation. Up reste aperçu hors campagne/arène.
+  Préserver les quatre VGM non suivis.
+
 ## Up Race : petites pentes après le premier tuyau — 2 décembre 2026
 
 - Michel signale une montée impossible au trackpad et demande de vérifier une

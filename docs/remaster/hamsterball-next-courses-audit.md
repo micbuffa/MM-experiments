@@ -315,3 +315,24 @@ gauche bloquée aux cadences30/60Hz ; après correction les deux billes rejoigne
 le plateauY−98,4149 à30/60/120Hz. Les deux réceptions de cylindre restent actives.
 Il s'agit de commandes analogiques synthétiques ; le confort d'un geste réel
 sur le trackpad reste à confirmer par Michel.
+
+### Retours de Michel : commandes douces, looping et survol
+
+Le gain général3,456 est abandonné : il perturbait les commandes hors pente.
+Module pur hamsterballUpControls, base18,5, aide montante conditionnelle depuis
+les normales, seuil de saturation0,08. Plafond ordinaire8,4 pour Up seulement.
+Une nouvelle vérification part du départ réel, traverse VAC1, rejoint le pied de
+la rampe photographiée puis son sommet avec une commande plafonnée0,12, sans
+boost ni téléportation. La plateformeY−98,4149 est atteinte en environ25s.
+
+La réception n'est plus vérifiée par un seul contact bref : neuf approches du
+cylindre (positions localesX0,6/1,7/2,8 etZ−0,5/0/0,5), commandeZ0,3 maintenue
+jusqu'à la réception puis relâchée, bilan à5s, à30/60/120Hz. Les27cas atteignent
+la plateforme et restent actifs àY−73,4732. Matériau de piste continu friction0,02,
+restitution0, plafondY normal retiré pendant le lancement ; charge protégée des
+commandes. Vecteur/compteur de lancement natifs conservés, adaptations Havok
+explicitement distinctes du solveur original.
+
+Survol Up : hauteur minimale courseBounds.maxY+8 et40au-dessus du point visé,
+cap retourné de180°, puis alignement avec le gameplay avant gros plan. Captures
+/tmp/up-opening-fixed-0.3.png et /tmp/up-opening-fixed-0.85.png inspectées.

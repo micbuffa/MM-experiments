@@ -1398,17 +1398,27 @@ de campagne validé. Le paquet contributeur inclut ses quatre MESHWORLD et sa
 musique6 ; la progression conserve un déblocage de secret Up distinct sans
 présenter une arène encore absente.
 
-## Up Race : force de commande et pas de temps — 2 décembre 2026
+## Up Race : commandes, piste du looping et survol — 2 décembre 2026
 
-Le backend conserve la gravité native d'Up vers−Y, mais adapte la force des
-commandes au rapport entre cette gravité et les−30unités/s² de la calibration
-commune. Le gain est calculé une fois ; le plafond ordinaire de vitesse et les
-vitesses explicites des cylindres restent identiques. Les autres courses
-conservent leurs paramètres.
+`hamsterballUpControls` calcule dans un vecteur réutilisé une force de base18,5.
+Le backend ajoute une compensation de la gravité le long de la pente seulement
+si une normale de support valide et une commande montante sont présentes, à
+vitesse≤11,2. Aucune aide sur le plat, en l'air ou en descente. Les normales sont
+mémorisées par contact et joueur, effacées à la sortie du contact, téléportation
+et destruction. Vitesse ordinaire Up8,4, cinq autres parcours11,2inchangés.
 
-Pour Up, `applyPlayerForce` conserve la force demandée dans un vecteur réutilisé
-par joueur. `step(dt)` applique une impulsion force*dt avant les sous-pas Havok,
-puis efface la demande ; téléportation/reset l'effacent également. Cette
-intégration explicite évite `HavokPlugin.applyForce`, qui utilise le pas du plugin
-(1/60s) même lorsque la simulation demande une autre durée. Aucun nouvel objet
-GPU, observer ou timer ; les vecteurs appartiennent au backend.
+La demande d'Up est intégrée en force*dt avant les sous-pas Havok, puis effacée.
+La simulation suspend les commandes pendant l'inscription au cylindre (adaptation
+Havok de la charge, sans immobiliser la position). Les surfaces texturées anonymes
+du premier looping, identifiées dans son repère natif relatif au cylindre, ont
+un collider de piste continu à friction0,02 et restitution nulle ; les parois
+conservent leur collider. Les triangles source ne sont pas modifiés. Ce collider
+est possédé/nettoyé par le backend comme les autres corps statiques. Pendant une
+vitesse explicite encore supérieure au plafond ordinaire, Up ne coupe plus la
+composanteY descendante au plafond de chute normal.
+
+`HamsterballOpeningOptions` permet à la scène Up de retourner le cap de180°,
+maintenir le survol au-dessus de courseBounds.maxY+8 (et au moins40au-dessus du
+point visé), puis rejoindre progressivement le cap du gameplay avant le gros plan.
+Calcul pur sans timer ni nouvelle ressource ; les autres introductions restent
+sur leurs options existantes.

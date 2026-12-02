@@ -12,6 +12,12 @@ export interface HamsterballCameraPath {
   readonly distances: readonly number[];
   readonly length: number;
 }
+export interface HamsterballOpeningOptions {
+  readonly reverseHeading?: boolean;
+  readonly minimumFlyoverY?: number;
+  readonly finalHeading?: number;
+}
+
 export interface HamsterballCameraPose {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };
@@ -178,6 +184,7 @@ export function sampleHamsterballOpeningToRef(
   visualRadius: number,
   aspect: number,
   out: HamsterballCameraPose,
+  options?: HamsterballOpeningOptions,
 ): void {
   const p = clamp(progress),
     distance = ease(Math.min(1, p / HAMSTERBALL_FLYOVER_END)) * path.length;
@@ -208,10 +215,27 @@ export function sampleHamsterballOpeningToRef(
         (HAMSTERBALL_CLOSEUP_START - HAMSTERBALL_FLYOVER_END),
     ),
   );
+  if (options?.reverseHeading) {
+    dx = -dx;
+    dz = -dz;
+  }
+  if (options?.finalHeading !== undefined) {
+    const angle = Math.atan2(dx, dz);
+    const turn = Math.atan2(
+      Math.sin(options.finalHeading - angle),
+      Math.cos(options.finalHeading - angle),
+    );
+    const heading = angle + turn * close;
+    dx = Math.sin(heading);
+    dz = Math.cos(heading);
+  }
   const fit = aspect > 0 ? Math.max(1, 1 / aspect) : 1;
   const offset = 25 + (4.24 * fit - 25) * close;
   out.position.x = x - dx * offset;
-  out.position.y = y + 13.2 + (0.35 * fit - 13.2) * close;
+  const flyoverY = options
+    ? Math.max(y + 40, options.minimumFlyoverY ?? -Infinity)
+    : y + 13.2;
+  out.position.y = flyoverY + (y + 0.35 * fit - flyoverY) * close;
   out.position.z = z - dz * offset;
   out.target.x = x;
   out.target.y = y;

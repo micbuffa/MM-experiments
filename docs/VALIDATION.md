@@ -3509,3 +3509,31 @@ Build contributeur réussi310fichiers/54,7MiB, /tmp/up-ramp-package.log.
 Publication du correctif : sourcec437d9b, Pagesca029d0, statut built.
 version.json public confirmec437d9b ; Chrome en ligne **2/2 réussis** (Up et
 split2P), /tmp/up-ramp-live.log.
+
+## Up Race : commandes douces, réception durable et survol — 2 décembre 2026
+
+- Régression du premier looping : neuf positions d'approche à30/60/120Hz,
+  commandeZ0,3 maintenue jusqu'à la réception puis relâchée. Les27cas restent
+  actifs sur le plateau à5s. L'ancien test ne couvrait ni cette entrée ni cette
+  stabilité. Capture /tmp/up-first-loop-fixed.png inspectée.
+- Plateforme photographiée : depuis le départ réel et VAC1, faible commande0,12,
+  sensibilité1,15, sans boost ni téléportation. Sommet atteint àY−98,4149 en~25s.
+  Deux rampes également vérifiées en2P à30/60/120Hz avec commandes0,4 ; régulateurs
+  d'arrêt séparés pour ne pas pousser l'autre joueur après leur montée.
+- Intro Up : caméra au-dessus de courseBounds.maxY+8 durant le survol, cap inversé,
+  arrivée avecXcaméra>Xdépart etZcaméra<Zdépart comme la vue de jeu. Continuité et
+  seeking testés en unités. Captures du survol/gros plan inspectées :
+  /tmp/up-opening-fixed-0.3.png, /tmp/up-opening-fixed-0.85.png.
+- `npm run check` réussi :1022tests/158fichiers, couverture95,26%statements,
+  91,49%branches,96,87%fonctions,95,76%lignes ;
+  /tmp/up-control-loop-final-check.log. Build réussi avec avertissement de chunks
+  préexistant. Chrome complet69/69 (1,7min), /tmp/up-control-loop-final-browser.log.
+- Un run antérieur avait terminé66/68 avec deux timeouts page.evaluate dans
+  Chrome ; le run final complet passe, sans allonger les limites ni retirer
+  d'assertion. Build contributeur310assets/54,7MiB réussi,
+  /tmp/up-control-loop-final-package.log.
+- Gestes réels et confort au trackpad restent à retester par Michel. Les tests
+  utilisent des commandes synthétiques ; la fidélité totale au solveur natif et
+  la traversée complète du niveau ne sont pas déclarées validées.
+
+Paquet statique final : **9/9 tests réussis**, /tmp/up-control-loop-final-static.log.

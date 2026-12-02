@@ -23,6 +23,15 @@ export function createHamsterballCameras(
   engine: AbstractEngine,
   world: ParsedMeshWorld,
 ) {
+  const upOpening = world.markers.some((m) =>
+    m.name.startsWith('SPEEDCYLINDER'),
+  )
+    ? {
+        reverseHeading: true,
+        minimumFlyoverY: world.courseBounds.maxY + 8,
+        finalHeading: Math.atan2(-19.5, 15.5),
+      }
+    : undefined;
   const cameras = [
     new FreeCamera('hb-camera', Vector3.Zero(), scene),
     new FreeCamera('hb-camera-2', Vector3.Zero(), scene),
@@ -78,6 +87,7 @@ export function createHamsterballCameras(
           CHACHABALL_VISUAL_RADIUS,
           engine.getAspectRatio(cam),
           openingPose,
+          upOpening,
         );
         cam.position.copyFrom(desiredPos);
         camTarget.copyFrom(desiredTarget);

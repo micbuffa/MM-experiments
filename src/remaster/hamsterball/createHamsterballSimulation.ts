@@ -1162,6 +1162,7 @@ export function createHamsterballSimulation(
           if (
             inp &&
             !catapults.some((c) => c.carrier === idx) &&
+            !cylinders.some((c) => c.state.passengers.includes(idx)) &&
             p.noControl <= 0 &&
             !p.crossedFallLimit &&
             p.dizzySeconds <= 80 * HAMSTERBALL_TICK_SECONDS

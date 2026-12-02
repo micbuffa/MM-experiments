@@ -1533,3 +1533,27 @@ de confort Havok, pas une constante prétendument extraite du jeu original.
 applyForce, intègre avec getTimeStep() : la demande d'Up est donc intégrée
 explicitement en force*dt dans le backend. Les cinq autres parcours restent
 sur leur calibration actuelle.
+
+## Up Race : remplacer le gain général et fiabiliser le looping — 2 décembre 2026
+
+Le retour de Michel invalide le confort du gain3,456 de la précédente livraison.
+Il est supprimé : force18,5 sur le plat, vitesse ordinaire8,4 (−25%), aide montante
+calculée depuis la normale Havok et la gravité, saturée pour une commande0,08.
+La bille n'est pas attirée vers le haut sans commande ; à vitesse de lancement
+l'aide est désactivée. Tout ceci est limité à Up, sans nouveau réglage global.
+
+Le test de réception précédent était trop court et ne couvrait pas les commandes
+maintenues. La perte d'énergie du premier looping vient aussi de sa friction de
+sol ordinaire et du plafond vertical−28. Adaptation Havok : surfaces de piste
+anonymes/texturées autour du cylindre heading360 (centre triangle relatifX−3..6,
+Y−1..25,Z−11..16, relevés dans LevelUp), friction0,02/restitution0 quelle que soit
+leur normale, sans modification de géométrie ; ne pas couperY pendant le budget
+de vitesse explicite. Les murs S:WALLS conservent leur matériau. Les commandes
+sont inhibées pendant l'inscription au cylindre afin de ne pas faire dériver la
+bille avant le lancement de sa coque stationnaire. Il s'agit d'adaptations au
+solveur Havok, pas de constantes physiques prétendument extraites de l'original.
+Vecteur65source et durée176updates restent identiques.
+
+Michel demande également un survol plus haut, retourné de180°. Pour Up seulement,
+la caméra reste au-dessus du décor pendant le parcours, puis interpole le cap
+vers l'orientation de jeu à l'approche du départ ; gros plan conservé.

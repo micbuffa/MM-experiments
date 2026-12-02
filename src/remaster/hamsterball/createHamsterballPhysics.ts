@@ -2,6 +2,7 @@ import {
   upInertiaAcceleration,
   upMomentumSpeedLimit,
 } from './hamsterballUpInertia';
+import { upRaceSteeringForce } from './hamsterballUpControls';
 import { UP_VACUUM_EXIT_RADIUS } from './hamsterballUpVacuum';
 import {
   pipeCollisionOpenings,
@@ -93,6 +94,12 @@ export async function createHamsterballPhysics(
 
   const pipeIndices: number[] = [];
   const floorIndices: number[] = [];
+  const loopIndices: number[] = [];
+  const loopCylinders = world.markers.filter(
+    (m) =>
+      m.name.startsWith('SPEEDCYLINDER') &&
+      Math.trunc(360 - Math.fround(m.rotation.y)) % 360 === 0,
+  );
   const wallIndices: number[] = [];
   const pos = world.positions;
   const collisionPositions = [...pos];
@@ -147,11 +154,22 @@ export async function createHamsterballPhysics(
       const nz = vx * uy - vy * ux;
       const len = Math.hypot(nx, ny, nz);
       if (len < 1e-6) continue;
+      const loopSurface =
+        !batch.name &&
+        batch.material.textures.length > 0 &&
+        loopCylinders.some((m) => {
+          const x = (ax + bx + cx) / 3 - m.position.x,
+            y = (ay + by + cy) / 3 - m.position.y,
+            z = (az + bz + cz) / 3 - m.position.z;
+          return x > -3 && x < 6 && y > -1 && y < 25 && z > -11 && z < 16;
+        });
       const indices = isPipeShell
         ? pipeIndices
-        : ny / len >= 0.22
-          ? floorIndices
-          : wallIndices;
+        : loopSurface
+          ? loopIndices
+          : ny / len >= 0.22
+            ? floorIndices
+            : wallIndices;
       if (isBackdropWall && openings.length) {
         const triangle = [
           { x: ax, y: ay, z: az },
@@ -208,6 +226,13 @@ export async function createHamsterballPhysics(
     'hb-pipe-collider',
     pipeIndices,
     0,
+    0,
+    PhysicsMaterialCombineMode.MULTIPLY,
+  );
+  addStaticCollider(
+    'hb-up-loop-collider',
+    loopIndices,
+    0.02,
     0,
     PhysicsMaterialCombineMode.MULTIPLY,
   );
@@ -349,6 +374,7 @@ export async function createHamsterballPhysics(
   const marbleMeshes: Mesh[] = [];
   const marbleBodies: PhysicsBody[] = [];
   const contacts: Map<PhysicsBody, boolean>[] = [];
+  const supportNormals: Map<PhysicsBody, Vector3>[] = [];
   const normalMarbleShapes: PhysicsShape[] = [];
   const smallMarbleShapes: Array<PhysicsShapeSphere | undefined> = [];
   const marbleRadii = spawns.map((): number => REMASTER_PHYSICS.marbleRadius);
@@ -377,6 +403,8 @@ export async function createHamsterballPhysics(
     normalMarbleShapes.push(agg.shape);
     const contactMap = new Map<PhysicsBody, boolean>();
     contacts.push(contactMap);
+    const normals = new Map<PhysicsBody, Vector3>();
+    supportNormals.push(normals);
     agg.body.setCollisionCallbackEnabled(true);
     agg.body.setCollisionEndedCallbackEnabled(true);
     const collision = agg.body.getCollisionObservable(),
@@ -390,16 +418,26 @@ export async function createHamsterballPhysics(
           event.point.y <
             sphere.position.y - REMASTER_PHYSICS.marbleRadius * 0.2);
       contactMap.set(other, support);
+      if (isUpRace && support && event.normal) {
+        let normal = normals.get(other);
+        if (!normal) {
+          normal = Vector3.Zero();
+          normals.set(other, normal);
+        }
+        normal.copyFrom(event.normal).scaleInPlace(event.normal.y < 0 ? -1 : 1);
+      } else normals.delete(other);
     });
     const onEnded = ended.add((event) => {
-      contactMap.delete(
-        event.collider === agg.body ? event.collidedAgainst : event.collider,
-      );
+      const other =
+        event.collider === agg.body ? event.collidedAgainst : event.collider;
+      contactMap.delete(other);
+      normals.delete(other);
     });
     removeContactObservers.push(() => {
       collision.remove(onCollision);
       ended.remove(onEnded);
       contactMap.clear();
+      normals.clear();
     });
     ownedMeshes.push(sphere);
     ownedAggregates.push(agg);
@@ -438,18 +476,11 @@ export async function createHamsterballPhysics(
   const tmpForce = Vector3.Zero();
   const tmpVel = Vector3.Zero();
   const tmpPropQuat = Quaternion.Identity();
-  const MAX_XZ_SPEED = 11.2;
-  // Up's native launch gravity is stronger than the shared presentation gravity.
-  // Preserve the established control-to-weight ratio so modest trackpad input
-  // can climb its ramps, without changing launches or the ordinary speed cap.
-  const playerForce =
-    18.5 *
-    (isUpRace
-      ? upInertiaAcceleration(5) / Math.abs(REMASTER_PHYSICS.gravityY)
-      : 1);
+  const MAX_XZ_SPEED = isUpRace ? 8.4 : 11.2;
   const trapLaunched = spawns.map(() => false);
-  const nativeSpeedLimits = spawns.map(() => MAX_XZ_SPEED);
+  const nativeSpeedLimits = spawns.map((): number => MAX_XZ_SPEED);
   const pendingPlayerForces = spawns.map(() => Vector3.Zero());
+  const inertiaCaps = spawns.map(() => 5);
   let propTime = 0;
 
   function setMarbleSmall(index: 0 | 1, small: boolean) {
@@ -506,7 +537,10 @@ export async function createHamsterballPhysics(
     },
     setHamsterballMarbleSmall: setMarbleSmall,
     setHamsterballInertia(index, cap) {
-      if (isUpRace) marbleBodies[index]?.setGravityFactor(cap / 5);
+      if (isUpRace) {
+        inertiaCaps[index] = cap;
+        marbleBodies[index]?.setGravityFactor(cap / 5);
+      }
     },
     setHamsterballPropHeight(index, offset) {
       propHeights.set(index, offset);
@@ -568,7 +602,19 @@ export async function createHamsterballPhysics(
           for (const [index, force] of pendingPlayerForces.entries()) {
             // Havok applyForce uses the plugin's fixed time step (1/60), not
             // this simulation step. Integrate once with the actual dt instead.
-            force.scaleToRef(dt, tmpForce);
+            let support: Vector3 | undefined;
+            for (const normal of supportNormals[index]!.values())
+              if (!support || normal.y > support.y) support = normal;
+            marbleBodies[index]!.getLinearVelocityToRef(tmpVel);
+            upRaceSteeringForce(
+              tmpForce,
+              force.x,
+              force.z,
+              support,
+              tmpVel.length(),
+              upInertiaAcceleration(inertiaCaps[index]!),
+            );
+            tmpForce.scaleInPlace(dt);
             if (
               marbleBodies[index]!.getMotionType() === PhysicsMotionType.DYNAMIC
             )
@@ -607,7 +653,7 @@ export async function createHamsterballPhysics(
           tmpVel.z *= scale;
           changed = true;
         }
-        if (tmpVel.y < -28) {
+        if (tmpVel.y < -28 && !(isUpRace && limit > MAX_XZ_SPEED)) {
           tmpVel.y = -28;
           changed = true;
         }
@@ -641,10 +687,10 @@ export async function createHamsterballPhysics(
       const body = marbleBodies[index];
       if (!body || body.getMotionType() !== PhysicsMotionType.DYNAMIC) return;
       if (isUpRace) {
-        pendingPlayerForces[index]!.set(fx * playerForce, 0, fz * playerForce);
+        pendingPlayerForces[index]!.set(fx, 0, fz);
         return;
       }
-      tmpForce.set(fx * playerForce, 0, fz * playerForce);
+      tmpForce.set(fx * 18.5, 0, fz * 18.5);
       body.applyForce(tmpForce, marbleMeshes[index]!.position);
     },
 
@@ -657,6 +703,7 @@ export async function createHamsterballPhysics(
       if (!body || !mesh) return;
       trapLaunched[index] = false;
       contacts[index]?.clear();
+      supportNormals[index]?.clear();
       body.disablePreStep = false;
       mesh.position.set(pos3.x, pos3.y + marbleRadii[index]!, pos3.z);
       body.setLinearVelocity(Vector3.ZeroReadOnly);

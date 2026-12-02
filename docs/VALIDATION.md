@@ -3477,3 +3477,9 @@ les GOAL, les tuyaux déjà jouables, les mécanismes Tower, les arènes et le s
   Ce diagnostic ne valide pas encore la course entière ni son temps Normal.
   L'aperçu reste hors campagne ; commandes, sons et fidélité complète à valider
   par Michel. L'arène Up n'est pas encore portée.
+
+Publication : source5dadbda, Pages20104c7, statut built ; version.json public
+confirme la source. Premier essai live lancé pendant la construction encore
+sur l'ancienne version (5courses) : échec attendu de la nouvelle assertion6.
+Relance après built : **9/9 réussis (1,1min)** dans Chrome, six courses dont Up,
+deux arènes et split2P ; /tmp/up-preview-live-final.log.

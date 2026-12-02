@@ -27,7 +27,10 @@
   modification de géométrie pour contourner ce problème de pilotage.
   Timer Frozen (T) conseillé à Michel pour explorer. Secret sauvegardé séparément,
   arène Up encore à porter ; fidélité des trajectoires et écoute humaine à valider.
-- Publication de cet aperçu sous /remaster en cours après commit de la source.
+- Aperçu publié sous /remaster : source5dadbda, Pages20104c7, statut built.
+  version.json en ligne confirme5dadbda ; chargement Up réel réussi dans Chrome.
+  Premier essai live lancé trop tôt (Pages building) voyait encore cinq courses ;
+  relance après built9/9 réussis (1,1min), /tmp/up-preview-live-final.log.
   Prochaine tâche : retours de Michel, traversée complète et intégration campagne
   lorsque validée, puis arène Up. Préserver les quatre VGM non suivis.
 

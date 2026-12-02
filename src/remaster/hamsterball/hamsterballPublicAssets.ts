@@ -68,6 +68,9 @@ export const HAMSTERBALL_SOUND_FILES = [
   'bubble1',
   'bubble2',
   'buzzbonus',
+  'SpeedCylinder',
+  'explode',
+  'Vac-o-sux',
 ] as const;
 export function hamsterballPublicAssetBase(baseUrl: string): string {
   return `${baseUrl.endsWith('/') ? baseUrl : baseUrl + '/'}chachaball/`;

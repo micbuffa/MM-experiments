@@ -224,9 +224,12 @@ instructions x86 originales :185updates de11ms pour150unités source,
 sont raccordés et testés à30/60/120Hz sur le terrain original. La cible rouge
 «5» est raccordée : bouton abaissé une seule fois, son original et cinq secondes
 créditées progressivement au premier joueur, avec délai natif et protection
-contre un timeout pendant le transfert. Les cylindres et les aspirateurs restent
-à porter ; Up Race n'est pas
-encore proposé dans le menu.
+contre un timeout pendant le transfert. Les deux cylindres portent leurs cycles,
+sons et lancements ; les deux aspirateurs transportent la bille jusqu'à leur
+sortie, avec tremblement, disparition et taille de collision temporaire. Ces
+mécanismes sont vérifiés sur les modèles natifs à30/60/120Hz. Les réglages
+d'inertie, LIMIT locaux, secret et traversée complète restent à terminer :
+Up Race n'est pas encore proposé dans le menu.
 
 Vérification locale des ascenseurs, avec l'installation Hamsterball présente :
 `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts --grep "Up Race native lifters"`.

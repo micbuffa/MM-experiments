@@ -311,3 +311,10 @@ Up Race en préparation : le bouton natif `LevelUp-Button.MESHWORLD` reste local
 non inclus au paquet public tant que le parcours n’est pas prêt. Son effet
 `Sounds/buzzbonus.ogg` provient de la même installation Hamsterball locale ;
 il rejoint la liste explicite des sons du paquet contributeur autorisé.
+
+Les cylindres Up Race utilisent localement `LevelUp-SpeedCylinder.MESHWORLD`,
+toujours hors paquet public. Les effets `Sounds/SpeedCylinder.ogg`,
+`Sounds/explode.ogg` et `Sounds/Vac-o-sux.ogg` proviennent de la même installation
+Hamsterball ignorée par Git et rejoignent la liste explicite des sons contributeur.
+Les mouvements, amplitudes de tremblement et tests sont du code TypeScript ;
+aucun exécutable ni dump mémoire n'est distribué dans les sources.

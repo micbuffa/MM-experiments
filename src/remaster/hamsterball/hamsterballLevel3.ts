@@ -297,6 +297,7 @@ export interface HamsterballNativeProp {
   readonly motion:
     | 'upLifter'
     | 'upTimeButton'
+    | 'upSpeedCylinder'
     | 'static'
     | 'drawbridge'
     | 'towerCatapult'
@@ -314,6 +315,7 @@ export interface HamsterballNativeProp {
   readonly yaw?: number;
   readonly swirlDegreesPerTick?: number;
   readonly lifterTravelSource?: number;
+  readonly cylinderHeadingDegrees?: number;
 }
 
 /** Transform sphere into the same local space as the animated collider. */

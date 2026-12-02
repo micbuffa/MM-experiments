@@ -205,3 +205,73 @@ Prochaine action concrète : oracle des cylindres avec joueurs, port de leur
 rotation/vitesse ; ensuite trajet VAC et taille temporaire de collision, avec
 passage réel bas→haut sur les deux tuyaux à30/60/120Hz. Analyser HELPINERTIA et
 les LIMIT locaux avant de mettre Up Race dans le menu/campagne/paquet public.
+
+## Cylindres et aspiration raccordés — suite du 2 décembre 2026
+
+### Cylindres
+
+`hamsterballSpeedCylinder.ts` possède les cycles et inscriptions, en updates11ms.
+Le chargeur conserve le heading entier natif269/360, la scène tourne le modèle
+surX puisY, et la simulation tourne les coques des billes de2fois la vitesse.
+Le roulement ordinaire est suspendu pour ces coques pendant l'inscription,
+pas leur déplacement physique ; les taches de goudron suivent la même rotation.
+Coque Havok du cylindre stationnaire, adaptation analogue au Swirl pour éviter
+les impulsions parasites des arêtes polygonales. La vitesse native est appliquée
+explicitement au lancement ; aucune impulsionY ajoutée.
+
+Oracle `/tmp/up-cylinder-oracle.py` et `.json`, exécuté sur les instructions
+originales de calcul : occupé, updates1/2/78/79/175/176 donnent les angles
+−0,5/−1,25/−789,75/−809,75/−2729,75/−2749,75degrés. Après libération, vitesse
+19,8999996185au premier update vide, puis0,25au198e. Angle−4740,19873046875
+au200e update vide. Les écritures de lancement sont vérifiées pour269/360,
+avec noDizzy100 et effacement du flag31e. L'oracle n'exécute pas la méthode
+virtuelle Player+0x10 appelée après l'écriture : la collision/gravité complète
+originale, les matrices et les appareils audio ne sont pas certifiés par cet oracle.
+Sons identifiés et raccordés : `SpeedCylinder.ogg`, puis `explode.ogg`.
+
+Essais Chrome : les deux billes montent les rampes originales après un lancement
+horizontal dans les directions attendues. Un pas physique large produisait une
+forte variation à cette vitesse : à2,9s, l'écart de hauteur du premier lancement
+entre30et120Hz atteignait24unités. `hamsterballFastMotionSubsteps` subdivise les
+mouvements>40unités/s pour limiter le déplacement àun tiers du rayon par sous-pas.
+Même vecteur initial, aucune nouvelle boucle de rendu. L'écart mesuré descend
+sous1unité, pour des échantillons pris après les pas de chaque cadence. Le pas
+ordinaire reste inchangé. Ce sont des trajectoires Havok adaptées ; les tests
+couvrent le lancement et les premières rampes sur3s, pas une traversée native
+complète ni la réception finale du premier lancement.
+
+### Aspirateurs
+
+`hamsterballUpVacuum.ts` associe les suffixes VAC-IN/OUT/VEC, refuse les paires
+incomplètes et conserve le vecteur de sortie normalisé. États indépendants et
+propriétaire unique par appareil. Premières72updates : physique ordinaire et
+contrôle suspendu. Puis bille masquée et transport piloté avec les positions de
+l'oracle ; elle redevient dynamique au131eupdate àVAC-OUT. Le son original est
+`Vac-o-sux.ogg`, avec gain spatial ; le trigger E:VACPOPOUT rétablit la collision
+normale et émet Popout une fois lors de cette restauration.
+
+Le backend possède au plus une sphère de collision réduite par joueur, créée
+àla demande (20source=0,5monde), réutilisée et détruite après les corps. La
+sphère normale existante reste0,675monde ; elle est restaurée àla sortie ou au
+reset/respawn, en conservant le centre. La variable rayon sert aux conversions
+centre/pieds ; elle ne devient pas une vitesse. L'absence de rayon natif exact26
+sur la sphère normale est l'adaptation préexistante du prototype, conservée ici.
+
+Le flag visuel2d4 est aussi lu : `0x401e66..0x402037` produit trois décalages
+signés0..4unités source. Le port publie `hamsterballSuctionShake`, alimenté par
+l'aléatoire injecté aux updates natifs. Le modèle tremble jusqu'àl'aspiration,
+sans déplacer le centre physique ni la caméra. Le générateur natif complet
+n'est pas repris ; les amplitudes et la quantification le sont.
+
+Chrome30/60/120Hz vérifie les deux appareils simultanément en2P, modèles cachés
+pendant le transport, tremblement avant disparition, sorties effectives en
+1,43..1,47s selon le pas d'observation, restauration de collision/Popout avant
+reset, billes actives sur les sols de sortie à2,5s, reset et destruction.
+Captures `/tmp/up-race-native-cylinders.png` et `/tmp/up-race-native-vacuums.png`.
+Les enregistrements JSON des trajectoires sont joints aux résultats Playwright.
+L'écoute humaine et la fidélité physique complète au jeu original restent àvalider.
+
+Prochaine tâche : HELPINERTIA/UNHELPINERTIA, LIMIT des plateformes mobiles,
+secret Up, puis traversée complète et réception des lancements avant menu et
+paquet public. Le champ World+0x4344=50 ne doit pas être interprété comme une
+gravité sur la seule foi de sa valeur ; son usage ajoute un décalage àune pose.

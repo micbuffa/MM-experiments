@@ -1561,3 +1561,166 @@ it('presses only the bonus top, awards the first player once, defers timeout, an
       ),
   ).toBe(true);
 });
+
+it('spins enrolled cylinder passengers without anchoring them, then launches both horizontally and resets', () => {
+  const base = makeMockWorld();
+  const color = { r: 1, g: 1, b: 1, a: 1 };
+  const model: ParsedMeshWorld = {
+    ...base,
+    positions: new Float32Array([-2, 0, -2, 2, 0, -2, 0, 0, 2]),
+    batches: [
+      {
+        name: 'N:SPEEDCYLINDER',
+        kind: 'solid',
+        noCollide: false,
+        noShadow: false,
+        indices: [0, 1, 2],
+        material: {
+          diffuse: color,
+          ambient: color,
+          specular: color,
+          emissive: color,
+          flags: 0,
+          power: 0,
+          textures: [],
+        },
+      },
+    ],
+  };
+  const physics = makeStubPhysics();
+  const launches: Array<{ index: number; x: number; y: number; z: number }> =
+    [];
+  const sim = createHamsterballSimulation(
+    base,
+    HAMSTERBALL_UP_RACE,
+    {
+      ...physics,
+      setMarbleVelocity(index: 0 | 1, v: { x: number; y: number; z: number }) {
+        launches.push({ index, ...v });
+        physics.marbles[index] = {
+          ...physics.marbles[index]!,
+          velocity: { ...v },
+        };
+      },
+    },
+    true,
+    [0, 0],
+    () => 0.5,
+    [
+      {
+        world: model,
+        origin: { x: 0, y: 0, z: 0 },
+        motion: 'upSpeedCylinder',
+        cylinderHeadingDegrees: 269,
+      },
+    ],
+  );
+  sim.skipOpening();
+  sim.setTimerFrozen(true);
+  for (let i = 0; i < 2; i++)
+    physics.marbles[i] = {
+      ...physics.marbles[i]!,
+      position: { x: 0, y: 0, z: 0 },
+    };
+  expect(
+    sim
+      .step(0.011, [])
+      .events.filter(
+        (e) => e.type === 'hamsterballSfx' && e.sound === 'SpeedCylinder',
+      ),
+  ).toHaveLength(1);
+  for (let i = 0; i < 2; i++)
+    physics.marbles[i] = {
+      ...physics.marbles[i]!,
+      position: { x: 5 + i, y: 0, z: 0 },
+    };
+  let snap = sim.snapshot;
+  for (let n = 0; n < 175; n++) snap = sim.step(0.011, []);
+  expect(snap.players.map((p) => p.position.x)).toEqual([5, 6]);
+  expect(
+    snap.players.every((p) => Math.abs(p.hamsterballShellRotation!.z) > 0.01),
+  ).toBe(true);
+  expect(launches).toHaveLength(0);
+  snap = sim.step(0.011, []);
+  expect(
+    snap.events.filter(
+      (e) => e.type === 'hamsterballSfx' && e.sound === 'explode',
+    ),
+  ).toHaveLength(1);
+  expect(launches).toHaveLength(2);
+  for (const launch of launches) {
+    expect(launch.x).toBeLessThan(-147);
+    expect(launch.y).toBe(0);
+    expect(launch.z).toBe(0);
+  }
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropAngles).toEqual([0]);
+  expect(
+    sim.snapshot.players.every((p) => p.hamsterballShellRotation!.w === 1),
+  ).toBe(true);
+});
+
+it('reserves an intake for one player, hides only that player and cancels transit on reset', () => {
+  const base = makeMockWorld();
+  const marker = (name: string, x: number, y: number) => ({
+    name,
+    position: { x, y, z: 0 },
+    rotation: { x: 0, y: 0, z: 0 },
+    materials: [],
+  });
+  const world = {
+    ...base,
+    goalBounds: null,
+    markers: [
+      marker('VAC-IN', 0, 1),
+      marker('VAC-OUT', 5, 5),
+      marker('VAC-VEC', 6, 5),
+    ],
+  };
+  const physics = makeStubPhysics();
+  const sim = createHamsterballSimulation(
+    world,
+    HAMSTERBALL_UP_RACE,
+    physics,
+    true,
+  );
+  sim.skipOpening();
+  for (let i = 0; i < 2; i++)
+    physics.marbles[i] = {
+      ...physics.marbles[i]!,
+      position: { x: 0, y: 1, z: 0 },
+    };
+  const first = sim.step(0.011, []);
+  expect(
+    first.events.filter(
+      (e) => e.type === 'hamsterballSfx' && e.sound === 'Vac-o-sux',
+    ),
+  ).toHaveLength(1);
+  expect(first.players.map((p) => p.suctionVacuumIndex)).toEqual([
+    0,
+    undefined,
+  ]);
+  let snap = first;
+  for (let i = 0; i < 80; i++) snap = sim.step(0.011, []);
+  expect(snap.players.map((p) => p.pipeHidden)).toEqual([true, false]);
+  expect(snap.players[0]!.life).toBe('suctioned');
+  sim.reset();
+  expect(sim.snapshot.players.map((p) => p.pipeHidden)).toEqual([false, false]);
+  expect(sim.snapshot.players.map((p) => p.suctionVacuumIndex)).toEqual([
+    undefined,
+    undefined,
+  ]);
+  sim.skipOpening();
+  for (let i = 0; i < 2; i++)
+    physics.marbles[i] = {
+      ...physics.marbles[i]!,
+      position: { x: 0, y: 1, z: 0 },
+    };
+  expect(
+    sim
+      .step(0.011, [])
+      .events.some(
+        (e) => e.type === 'hamsterballSfx' && e.sound === 'Vac-o-sux',
+      ),
+  ).toBe(true);
+});

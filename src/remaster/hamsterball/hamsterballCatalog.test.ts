@@ -147,6 +147,12 @@ it('keeps Up Race preparation out of the playable campaign while defining its na
   });
   expect(HAMSTERBALL_UP_RACE.subMeshes).toEqual([
     {
+      markerName: 'SPEEDCYLINDER',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelUp-SpeedCylinder.MESHWORLD',
+      motion: 'upSpeedCylinder',
+    },
+    {
       markerName: 'TIMEBUTTON',
       meshWorldFile: 'LevelUp-Button.MESHWORLD',
       motion: 'upTimeButton',

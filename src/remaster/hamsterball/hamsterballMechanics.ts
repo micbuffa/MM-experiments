@@ -8,6 +8,7 @@ export interface HamsterballEnemyPhysics {
   resetBadBalls(): void;
   setBadBallsActive(active: boolean): void;
   resetHamsterballProps?(): void;
+  setHamsterballMarbleSmall?(index: 0 | 1, small: boolean): void;
   setHamsterballPropHeight?(index: number, offset: number): void;
   setHamsterballPropAngle?(index: number, radians: number): void;
 }
@@ -160,4 +161,17 @@ export function cascadeBumperVelocity(velocity: Vec3): Vec3 {
   const unit = 0.025 / HAMSTERBALL_TICK_SECONDS;
   const gain = Math.max(5 * unit, Math.min(10 * unit, speed * 4)) / speed;
   return { x: velocity.x * gain, y: 0, z: velocity.z * gain };
+}
+
+/** Resolve fast native launches with travel below a third of the sphere radius.
+ * Ordinary motion retains its existing step; the launch vector is unchanged.
+ */
+export function hamsterballFastMotionSubsteps(
+  dt: number,
+  speed: number,
+  radius: number,
+): number {
+  return speed > 40
+    ? Math.max(1, Math.ceil((Math.max(0, dt) * speed) / (radius / 3)))
+    : 1;
 }

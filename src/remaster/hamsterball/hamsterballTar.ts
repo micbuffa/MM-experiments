@@ -23,7 +23,42 @@ export function createHamsterballTar(random: () => number) {
     rotation.x = rotation.y = rotation.z = 0;
     rotation.w = 1;
   }
+  function rotate(ax: number, az: number, angle: number) {
+    const sine = Math.sin(angle / 2),
+      x = ax * sine,
+      z = az * sine,
+      w = Math.cos(angle / 2);
+    const q = rotation;
+    const qx = q.x,
+      qy = q.y,
+      qz = q.z,
+      qw = q.w;
+    rotation.x = w * qx + x * qw - z * qy;
+    rotation.y = w * qy + z * qx - x * qz;
+    rotation.z = w * qz + z * qw + x * qy;
+    rotation.w = w * qw - x * qx - z * qz;
+    const length = Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w);
+    rotation.x /= length;
+    rotation.y /= length;
+    rotation.z /= length;
+    rotation.w /= length;
+    const c = Math.cos(angle),
+      sn = Math.sin(angle);
+    for (const patch of patches) {
+      const n = patch.normal,
+        dot = ax * n.x + az * n.z;
+      const nx = n.x * c - az * n.y * sn + ax * dot * (1 - c);
+      const ny = n.y * c + (az * n.x - ax * n.z) * sn;
+      const nz = n.z * c + ax * n.y * sn + az * dot * (1 - c);
+      n.x = nx;
+      n.y = ny;
+      n.z = nz;
+    }
+  }
   return {
+    roll(axis: 'x' | 'z', angle: number) {
+      rotate(axis === 'x' ? 1 : 0, axis === 'z' ? 1 : 0, angle);
+    },
     patches,
     marks,
     rotation,
@@ -55,51 +90,18 @@ export function createHamsterballTar(random: () => number) {
       velocity: Vec3,
       grounded: boolean,
       radius: number,
+      overrideRolling = false,
     ) {
       remainder += Math.max(0, dt);
       while (remainder + 1e-9 >= HAMSTERBALL_TICK_SECONDS) {
         remainder -= HAMSTERBALL_TICK_SECONDS;
         const speed = Math.hypot(velocity.x, velocity.z);
-        if (speed > 0.04) {
-          const angle = (speed * HAMSTERBALL_TICK_SECONDS) / radius,
-            s = Math.sin(angle / 2);
-          const x = (velocity.z / speed) * s,
-            z = (-velocity.x / speed) * s,
-            w = Math.cos(angle / 2);
-          const q = rotation;
-          const qx = q.x,
-            qy = q.y,
-            qz = q.z,
-            qw = q.w;
-          rotation.x = w * qx + x * qw - z * qy;
-          rotation.y = w * qy + z * qx - x * qz;
-          rotation.z = w * qz + z * qw + x * qy;
-          rotation.w = w * qw - x * qx - z * qz;
-          const length = Math.hypot(
-            rotation.x,
-            rotation.y,
-            rotation.z,
-            rotation.w,
+        if (speed > 0.04 && !overrideRolling) {
+          rotate(
+            velocity.z / speed,
+            -velocity.x / speed,
+            (speed * HAMSTERBALL_TICK_SECONDS) / radius,
           );
-          rotation.x /= length;
-          rotation.y /= length;
-          rotation.z /= length;
-          rotation.w /= length;
-          // Rotate the patch normals by the same step as the shell (Rodrigues).
-          const ax = velocity.z / speed,
-            az = -velocity.x / speed,
-            c = Math.cos(angle),
-            sn = Math.sin(angle);
-          for (const patch of patches) {
-            const n = patch.normal,
-              dot = ax * n.x + az * n.z;
-            const nx = n.x * c - az * n.y * sn + ax * dot * (1 - c);
-            const ny = n.y * c + (az * n.x - ax * n.z) * sn;
-            const nz = n.z * c + ax * n.y * sn + az * dot * (1 - c);
-            n.x = nx;
-            n.y = ny;
-            n.z = nz;
-          }
         }
         let low = 0;
         for (let i = patches.length - 1; i >= 0; i--) {

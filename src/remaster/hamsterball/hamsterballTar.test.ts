@@ -82,3 +82,24 @@ it('bounds the footprint pool and leaves old floor marks when the shell is clear
   tar.step(5, origin, stopped, false, 10);
   expect(tar.marks).toHaveLength(0);
 });
+
+it('rotates coating with a native cylinder override without adding ordinary velocity rolling', () => {
+  const tar = createHamsterballTar(() => 0.5);
+  tar.touch();
+  tar.roll('x', Math.PI / 2);
+  expect(tar.rotation.x).toBeCloseTo(Math.SQRT1_2);
+  expect(tar.patches[0]!.normal.z).toBeCloseTo(-1);
+  const rotation = { ...tar.rotation };
+  tar.step(
+    0.011,
+    { x: 0, y: 0, z: 0 },
+    { x: 4, y: 0, z: 2 },
+    false,
+    0.675,
+    true,
+  );
+  expect(tar.rotation).toEqual(rotation);
+  tar.roll('z', Math.PI / 2);
+  expect(tar.patches[0]!.normal.z).toBeCloseTo(-1);
+  expect(Math.hypot(...Object.values(tar.rotation))).toBeCloseTo(1);
+});

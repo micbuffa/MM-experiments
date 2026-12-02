@@ -3,6 +3,7 @@ import { nativeBridgePose } from './hamsterballBridge';
 export type HamsterballPropMotion =
   | 'upLifter'
   | 'upTimeButton'
+  | 'upSpeedCylinder'
   | 'static'
   | 'drawbridge'
   | 'towerCatapult'
@@ -269,6 +270,12 @@ export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   name: 'Up Race',
   meshWorldFile: 'LevelUp.MESHWORLD',
   subMeshes: [
+    {
+      markerName: 'SPEEDCYLINDER',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelUp-SpeedCylinder.MESHWORLD',
+      motion: 'upSpeedCylinder',
+    },
     {
       markerName: 'TIMEBUTTON',
       meshWorldFile: 'LevelUp-Button.MESHWORLD',

@@ -751,16 +751,17 @@ export function createHamsterballScene(
       syncActors(snapshot.hamsterballActors ?? []);
       // Sync animated moving props (e.g. Level 2 drawbridge)
       for (const prop of animatedPropNodes) {
-        const angle = prop.motion.startsWith('tower')
-          ? (snapshot.hamsterballPropAngles?.[prop.index] ?? 0)
-          : prop.motion === 'drawbridge'
-            ? computeDrawbridgeAngle(snapshot.bridgePhase)
-            : level3PropAngle(
-                prop.motion,
-                snapshot.bridgePhase,
-                prop.index,
-                prop.swirlDegreesPerTick,
-              );
+        const angle =
+          prop.motion.startsWith('tower') || prop.motion === 'upSpeedCylinder'
+            ? (snapshot.hamsterballPropAngles?.[prop.index] ?? 0)
+            : prop.motion === 'drawbridge'
+              ? computeDrawbridgeAngle(snapshot.bridgePhase)
+              : level3PropAngle(
+                  prop.motion,
+                  snapshot.bridgePhase,
+                  prop.index,
+                  prop.swirlDegreesPerTick,
+                );
         if (prop.motion === 'upLifter' || prop.motion === 'upTimeButton')
           prop.root.position.y =
             prop.originY + (snapshot.hamsterballPropHeights?.[prop.index] ?? 0);
@@ -770,6 +771,7 @@ export function createHamsterballScene(
               snapshot.hamsterballSecretOpacity?.[prop.index] ?? 0;
         prop.root.rotation.set(
           prop.motion === 'waterwheel' ||
+            prop.motion === 'upSpeedCylinder' ||
             (prop.motion.startsWith('tower') &&
               prop.motion !== 'towerDrawbridge' &&
               prop.motion !== 'towerMace')

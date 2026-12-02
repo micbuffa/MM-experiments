@@ -1,4 +1,21 @@
 import {
+  writeUpVacuumShake,
+  collectUpVacuums,
+  initialUpVacuum,
+  upVacuumCanCapture,
+  captureUpVacuum,
+  stepUpVacuum,
+  upVacuumLaunchVelocity,
+  UP_VACUUM_EXIT_RADIUS,
+} from './hamsterballUpVacuum';
+import {
+  initialSpeedCylinder,
+  touchSpeedCylinder,
+  stepSpeedCylinder,
+  speedCylinderAxis,
+  speedCylinderLaunchVelocity,
+} from './hamsterballSpeedCylinder';
+import {
   initialHamsterballTimeBonus,
   awardHamsterballTimeBonus,
   stepHamsterballTimeBonus,
@@ -127,6 +144,8 @@ interface MutableHamsterPlayer {
   airPhysicsSeconds: number;
   dizzySeconds: number;
   sinkStartY: number;
+  readonly suctionShake: { x: number; y: number; z: number };
+  collisionRadius: number;
   noControl: number;
   noDizzy: number;
   swirlRelease: number;
@@ -243,6 +262,32 @@ export function createHamsterballSimulation(
     initialHamsterballTimeBonus(),
     initialHamsterballTimeBonus(),
   ];
+  const cylinders = movingProps.flatMap((prop, index) =>
+    prop.motion === 'upSpeedCylinder'
+      ? [
+          {
+            prop,
+            index,
+            state: initialSpeedCylinder(),
+            heading: prop.cylinderHeadingDegrees ?? 360,
+            contact: {
+              ...prop.world,
+              batches: prop.world.batches.filter((b) =>
+                b.name.startsWith('N:SPEEDCYLINDER'),
+              ),
+            },
+          },
+        ]
+      : [],
+  );
+  const vacuums = collectUpVacuums(world.markers).map((config) => ({
+    config,
+    state: initialUpVacuum(),
+  }));
+  const vacuumPopouts = world.batches
+    .filter((b) => b.name === 'E:VACPOPOUT')
+    .map((b) => ({ ...world, batches: [{ ...b, noCollide: false }] }));
+  const cylinderRolling = [false, false];
   const passengerPoint = { x: 0, y: 0, z: 0 };
   const towerProps = movingProps
     .map((prop, index) => ({ prop, index }))
@@ -362,6 +407,8 @@ export function createHamsterballSimulation(
       airPhysicsSeconds: 0,
       dizzySeconds: 0,
       sinkStartY: 0,
+      suctionShake: { x: 0, y: 0, z: 0 },
+      collisionRadius: REMASTER_PHYSICS.marbleRadius,
       noControl: 0,
       noDizzy: 0,
       swirlRelease: 0,
@@ -451,6 +498,9 @@ export function createHamsterballSimulation(
       const p = players[idx]!;
       const s = spawnOf(idx);
       p.life = 'active';
+      p.suctionShake.x = p.suctionShake.y = p.suctionShake.z = 0;
+      p.collisionRadius = REMASTER_PHYSICS.marbleRadius;
+      physics.setHamsterballMarbleSmall?.(idx, false);
       tar[idx]!.reset();
       p.stateTimer = 0;
       p.respawnScale = 1;
@@ -484,6 +534,13 @@ export function createHamsterballSimulation(
     physics.resetBadBalls?.();
     physics.resetHamsterballProps?.();
     propHeights.fill(0);
+    for (const vacuum of vacuums) vacuum.state = initialUpVacuum();
+    cylinderRolling.fill(false);
+    for (const cylinder of cylinders) {
+      cylinder.state = initialSpeedCylinder();
+      propAngles[cylinder.index] = 0;
+      physics.setHamsterballPropAngle?.(cylinder.index, 0);
+    }
     for (const bonus of timeBonuses)
       Object.assign(bonus, initialHamsterballTimeBonus());
     for (const button of timeButtons) {
@@ -548,6 +605,9 @@ export function createHamsterballSimulation(
         normal: { ...patch.normal },
       })),
       hamsterballShellRotation: { ...tar[index]!.rotation },
+      ...(vacuums.length
+        ? { hamsterballSuctionShake: { ...p.suctionShake } }
+        : {}),
       hamsterballTarMarks: tar[index]!.marks.map((mark) => ({
         position: { ...mark.position },
         size: mark.size,
@@ -556,9 +616,12 @@ export function createHamsterballSimulation(
       scoreAward: p.scoreAward ? { ...p.scoreAward } : undefined,
       lastSafe: { ...p.lastSafe },
       maxProgress: p.maxDistFromStart,
-      pipeHidden: false,
+      pipeHidden: p.life === 'suctioned',
       wormSwallowed: false,
-      suctionVacuumIndex: undefined,
+      suctionVacuumIndex: (() => {
+        const i = vacuums.findIndex((v) => v.state.player === index);
+        return i < 0 ? undefined : i;
+      })(),
     }));
     return {
       phase,
@@ -573,7 +636,9 @@ export function createHamsterballSimulation(
       ...(upLifters.length || timeButtons.length
         ? { hamsterballPropHeights: [...propHeights] }
         : {}),
-      ...(towerProps.length ? { hamsterballPropAngles: [...propAngles] } : {}),
+      ...(towerProps.length || cylinders.length
+        ? { hamsterballPropAngles: [...propAngles] }
+        : {}),
       ...(bumpers.length
         ? { hamsterballBumperFlashes: { ...bumperFlashes } }
         : {}),
@@ -709,7 +774,96 @@ export function createHamsterballSimulation(
           bumperFlashes[name]! - nativeUpdates * 0.05,
         );
       maceImpacts.clear();
+      cylinderRolling.fill(false);
       for (let n = 0; n < nativeUpdates; n++) {
+        for (const vacuum of vacuums) {
+          const idx = vacuum.state.player;
+          if (idx === undefined) continue;
+          const player = players[idx]!;
+          if (player.life !== 'active' && player.life !== 'suctioned') {
+            vacuum.state = initialUpVacuum();
+            player.suctionShake.x =
+              player.suctionShake.y =
+              player.suctionShake.z =
+                0;
+            continue;
+          }
+          const center = {
+            ...player.position,
+            y: player.position.y + player.collisionRadius,
+          };
+          const pose = stepUpVacuum(vacuum.state, center, vacuum.config);
+          if (vacuum.state.stage === 0 && !pose.released)
+            writeUpVacuumShake(player.suctionShake, random);
+          else
+            player.suctionShake.x =
+              player.suctionShake.y =
+              player.suctionShake.z =
+                0;
+          if (pose.hidden) {
+            player.life = 'suctioned';
+            player.velocity = { x: 0, y: 0, z: 0 };
+            physics.setMarbleKinematic(idx, true);
+          }
+          if (pose.released) {
+            player.collisionRadius = UP_VACUUM_EXIT_RADIUS;
+            physics.setHamsterballMarbleSmall?.(idx, true);
+            player.life = 'active';
+            player.noControl = 0;
+            player.airPhysicsSeconds = 0;
+            player.crossedFallLimit = false;
+            player.dizzySeconds = 0;
+            player.wasGrounded = false;
+          }
+          if (pose.hidden || pose.released) {
+            player.position = {
+              ...pose.position,
+              y: pose.position.y - player.collisionRadius,
+            };
+            physics.setMarblePosition(idx, player.position);
+          }
+          if (pose.released) {
+            physics.setMarbleKinematic(idx, false);
+            player.velocity = upVacuumLaunchVelocity(vacuum.config);
+            physics.setMarbleVelocity?.(idx, player.velocity);
+          }
+        }
+        for (const cylinder of cylinders) {
+          const launch = stepSpeedCylinder(cylinder.state);
+          propAngles[cylinder.index] =
+            (cylinder.state.angleDegrees * Math.PI) / 180;
+          physics.setHamsterballPropAngle?.(
+            cylinder.index,
+            propAngles[cylinder.index]!,
+          );
+          for (const idx of cylinder.state.passengers) {
+            const player = players[idx]!;
+            if (player.life !== 'active') continue;
+            cylinderRolling[idx] = true;
+            tar[idx]!.roll(
+              speedCylinderAxis(cylinder.heading),
+              (2 * cylinder.state.speedDegrees * Math.PI) / 180,
+            );
+            if (launch) {
+              player.velocity = speedCylinderLaunchVelocity(cylinder.heading);
+              player.noDizzy = 100 * HAMSTERBALL_TICK_SECONDS;
+              physics.setMarbleVelocity?.(idx, player.velocity);
+            }
+          }
+          if (launch) {
+            cylinder.state.passengers.length = 0;
+            cylinder.state.occupiedUpdates = 0;
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound: 'explode',
+              gain: hamsterballSoundGain(
+                cylinder.prop.origin,
+                players.map((p) => p.position),
+              ),
+            });
+          }
+        }
         for (const lift of upLifters) {
           const before = lift.state,
             sound = upLifterSound(before);
@@ -718,8 +872,7 @@ export function createHamsterballSimulation(
             const player = players[i]!;
             if (player.life !== 'active' && player.life !== 'falling') continue;
             passengerPoint.x = player.position.x;
-            passengerPoint.y =
-              player.position.y + REMASTER_PHYSICS.marbleRadius;
+            passengerPoint.y = player.position.y + player.collisionRadius;
             passengerPoint.z = player.position.z;
             const delta = upLifterPassengerDelta(
               passengerPoint,
@@ -1025,6 +1178,8 @@ export function createHamsterballSimulation(
           p.stateTimer -= dt;
           if (p.stateTimer <= 0) {
             p.life = 'respawning';
+            p.collisionRadius = REMASTER_PHYSICS.marbleRadius;
+            physics.setHamsterballMarbleSmall?.(idx, false);
             tar[idx]!.clearShell();
             p.stateTimer = isArena
               ? ARENA_RESPAWN_DURATION
@@ -1171,12 +1326,75 @@ export function createHamsterballSimulation(
             bridgeContact || (snap.hasContact ?? p.grounded),
             nativeUpdates,
           );
-          const radius = REMASTER_PHYSICS.marbleRadius;
+          const radius = p.collisionRadius;
           const center = {
             x: p.position.x,
             y: p.position.y + radius,
             z: p.position.z,
           };
+          if (
+            p.collisionRadius < REMASTER_PHYSICS.marbleRadius &&
+            vacuumPopouts.some((mesh) =>
+              touchesMousetrap(center, radius, { x: 0, y: 0, z: 0 }, 0, mesh),
+            )
+          ) {
+            p.collisionRadius = REMASTER_PHYSICS.marbleRadius;
+            physics.setHamsterballMarbleSmall?.(idx, false);
+            p.position = { ...p.position, y: center.y - p.collisionRadius };
+            events.push({
+              type: 'hamsterballSfx',
+              player: p.id,
+              sound: 'Popout',
+              gain: hamsterballSoundGain(
+                center,
+                players.map((p) => p.position),
+              ),
+            });
+          }
+          if (!vacuums.some((v) => v.state.player === idx))
+            for (const vacuum of vacuums) {
+              if (
+                vacuum.state.player !== undefined ||
+                !upVacuumCanCapture(center, vacuum.config.entry)
+              )
+                continue;
+              captureUpVacuum(vacuum.state, idx);
+              p.noControl = 1000 * HAMSTERBALL_TICK_SECONDS;
+              events.push({
+                type: 'hamsterballSfx',
+                player: p.id,
+                sound: 'Vac-o-sux',
+                gain: hamsterballSoundGain(
+                  vacuum.config.entry,
+                  players.map((p) => p.position),
+                ),
+              });
+              break;
+            }
+          for (const cylinder of cylinders) {
+            if (
+              !touchesMousetrap(
+                center,
+                radius + 0.03,
+                cylinder.prop.origin,
+                cylinder.prop.yaw ?? 0,
+                cylinder.contact,
+              )
+            )
+              continue;
+            const first = touchSpeedCylinder(cylinder.state, idx);
+            p.noControl = 10 * HAMSTERBALL_TICK_SECONDS;
+            if (first)
+              events.push({
+                type: 'hamsterballSfx',
+                player: p.id,
+                sound: 'SpeedCylinder',
+                gain: hamsterballSoundGain(
+                  cylinder.prop.origin,
+                  players.map((p) => p.position),
+                ),
+              });
+          }
           for (const button of timeButtons) {
             if (
               button.pressed ||
@@ -1795,7 +2013,8 @@ export function createHamsterballSimulation(
           p.position,
           p.life === 'active' ? p.velocity : { x: 0, y: 0, z: 0 },
           p.life === 'active' && p.grounded,
-          REMASTER_PHYSICS.marbleRadius,
+          p.collisionRadius,
+          cylinderRolling[idx],
         );
         if (p.life !== 'goal') allAtGoal = false;
         if (

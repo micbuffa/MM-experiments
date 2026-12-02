@@ -110,3 +110,15 @@ it('reproduces Cascade bumper horizontal acceleration and native speed clamps', 
   const diagonal = cascadeBumperVelocity({ x: 3, y: 2, z: 4 });
   expect(diagonal).toEqual({ x: 12, y: 0, z: 16 });
 });
+
+it('bounds fast launch travel per physics step while preserving ordinary motion cadence', async () => {
+  const { hamsterballFastMotionSubsteps } =
+    await import('./hamsterballMechanics');
+  expect(hamsterballFastMotionSubsteps(1 / 30, 40, 0.675)).toBe(1);
+  expect(hamsterballFastMotionSubsteps(0, 150, 0.675)).toBe(1);
+  for (const hz of [30, 60, 120]) {
+    const steps = hamsterballFastMotionSubsteps(1 / hz, 150, 0.675);
+    expect(150 / hz / steps).toBeLessThanOrEqual(0.675 / 3);
+    expect(steps).toBeGreaterThan(1);
+  }
+});

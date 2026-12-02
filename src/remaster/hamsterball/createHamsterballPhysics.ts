@@ -1,3 +1,4 @@
+import { UP_VACUUM_EXIT_RADIUS } from './hamsterballUpVacuum';
 import {
   pipeCollisionOpenings,
   pipeShellContainsPortals,
@@ -23,6 +24,10 @@ import {
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin';
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate';
 import { PhysicsMaterialCombineMode } from '@babylonjs/core/Physics/v2/physicsMaterial';
+import {
+  PhysicsShapeSphere,
+  type PhysicsShape,
+} from '@babylonjs/core/Physics/v2/physicsShape';
 import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape';
 import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody';
 import type { Scene } from '@babylonjs/core/scene';
@@ -38,6 +43,7 @@ import {
 } from './hamsterballCatalog';
 import {
   HAMSTERBALL_TICK_SECONDS,
+  hamsterballFastMotionSubsteps,
   type HamsterballEnemyPhysics,
 } from './hamsterballMechanics';
 import type { ParsedMeshWorld } from './parseMeshWorld';
@@ -251,6 +257,7 @@ export async function createHamsterballPhysics(
     shape.material =
       prop.motion === 'upLifter' ||
       prop.motion === 'upTimeButton' ||
+      prop.motion === 'upSpeedCylinder' ||
       prop.motion === 'swirl' ||
       prop.motion === 'arenaSwirl' ||
       prop.motion === 'waterwheel' ||
@@ -276,6 +283,7 @@ export async function createHamsterballPhysics(
       mesh,
       prop.motion === 'upLifter' ||
         prop.motion === 'upTimeButton' ||
+        prop.motion === 'upSpeedCylinder' ||
         prop.motion === 'swirl' ||
         prop.motion === 'arenaSwirl' ||
         prop.motion === 'secret' ||
@@ -293,6 +301,7 @@ export async function createHamsterballPhysics(
     // the player explicitly; spinning a tessellated Havok shell ratchets its rim
     // into the sphere and injects vertical impulses absent from that rule.
     if (
+      prop.motion !== 'upSpeedCylinder' &&
       prop.motion !== 'swirl' &&
       prop.motion !== 'arenaSwirl' &&
       prop.motion !== 'secret' &&
@@ -326,6 +335,9 @@ export async function createHamsterballPhysics(
   const marbleMeshes: Mesh[] = [];
   const marbleBodies: PhysicsBody[] = [];
   const contacts: Map<PhysicsBody, boolean>[] = [];
+  const normalMarbleShapes: PhysicsShape[] = [];
+  const smallMarbleShapes: Array<PhysicsShapeSphere | undefined> = [];
+  const marbleRadii = spawns.map((): number => REMASTER_PHYSICS.marbleRadius);
   const removeContactObservers: (() => void)[] = [];
   for (let i = 0; i < spawns.length; i++) {
     const s = spawns[i]!;
@@ -348,6 +360,7 @@ export async function createHamsterballPhysics(
     agg.body.setMotionType(PhysicsMotionType.ANIMATED);
     marbleMeshes.push(sphere);
     marbleBodies.push(agg.body);
+    normalMarbleShapes.push(agg.shape);
     const contactMap = new Map<PhysicsBody, boolean>();
     contacts.push(contactMap);
     agg.body.setCollisionCallbackEnabled(true);
@@ -416,6 +429,25 @@ export async function createHamsterballPhysics(
   const nativeSpeedLimits = spawns.map(() => MAX_XZ_SPEED);
   let propTime = 0;
 
+  function setMarbleSmall(index: 0 | 1, small: boolean) {
+    const body = marbleBodies[index],
+      normal = normalMarbleShapes[index];
+    if (!body || !normal) return;
+    if (small && !smallMarbleShapes[index]) {
+      const shape = new PhysicsShapeSphere(
+        Vector3.Zero(),
+        UP_VACUUM_EXIT_RADIUS,
+        scene,
+      );
+      if (normal.material) shape.material = normal.material;
+      smallMarbleShapes[index] = shape;
+    }
+    body.shape = small ? smallMarbleShapes[index]! : normal;
+    marbleRadii[index] = small
+      ? UP_VACUUM_EXIT_RADIUS
+      : REMASTER_PHYSICS.marbleRadius;
+    contacts[index]?.clear();
+  }
   return {
     readBadBall(index) {
       const pos = badBallMeshes[index]!.position;
@@ -449,6 +481,7 @@ export async function createHamsterballPhysics(
           active ? PhysicsMotionType.DYNAMIC : PhysicsMotionType.ANIMATED,
         );
     },
+    setHamsterballMarbleSmall: setMarbleSmall,
     setHamsterballPropHeight(index, offset) {
       propHeights.set(index, offset);
     },
@@ -504,7 +537,19 @@ export async function createHamsterballPhysics(
         }
       }
       const engine = scene.getPhysicsEngine();
-      if (engine) engine._step(dt);
+      if (engine) {
+        let maxSpeed = 0;
+        for (const body of marbleBodies) {
+          body.getLinearVelocityToRef(tmpVel);
+          maxSpeed = Math.max(maxSpeed, tmpVel.length());
+        }
+        const substeps = hamsterballFastMotionSubsteps(
+          dt,
+          maxSpeed,
+          REMASTER_PHYSICS.marbleRadius,
+        );
+        for (let n = 0; n < substeps; n++) engine._step(dt / substeps);
+      }
       for (const [index, body] of marbleBodies.entries()) {
         body.getLinearVelocityToRef(tmpVel);
         let changed = false;
@@ -543,7 +588,7 @@ export async function createHamsterballPhysics(
       return {
         position: {
           x: mesh.position.x,
-          y: mesh.position.y - REMASTER_PHYSICS.marbleRadius,
+          y: mesh.position.y - marbleRadii[index]!,
           z: mesh.position.z,
         },
         velocity: { x: tmpVel.x, y: tmpVel.y, z: tmpVel.z },
@@ -561,6 +606,7 @@ export async function createHamsterballPhysics(
     },
 
     teleportMarble(index: 0 | 1, pos3: Vec3) {
+      setMarbleSmall(index, false);
       nativeSpeedLimits[index] = MAX_XZ_SPEED;
       const body = marbleBodies[index];
       const mesh = marbleMeshes[index];
@@ -568,7 +614,7 @@ export async function createHamsterballPhysics(
       trapLaunched[index] = false;
       contacts[index]?.clear();
       body.disablePreStep = false;
-      mesh.position.set(pos3.x, pos3.y + REMASTER_PHYSICS.marbleRadius, pos3.z);
+      mesh.position.set(pos3.x, pos3.y + marbleRadii[index]!, pos3.z);
       body.setLinearVelocity(Vector3.ZeroReadOnly);
       body.setAngularVelocity(Vector3.ZeroReadOnly);
     },
@@ -578,7 +624,7 @@ export async function createHamsterballPhysics(
       const mesh = marbleMeshes[index];
       if (!body || !mesh) return;
       body.disablePreStep = false;
-      mesh.position.set(pos3.x, pos3.y + REMASTER_PHYSICS.marbleRadius, pos3.z);
+      mesh.position.set(pos3.x, pos3.y + marbleRadii[index]!, pos3.z);
     },
 
     setMarbleKinematic(index: 0 | 1, kinematic: boolean) {
@@ -612,6 +658,7 @@ export async function createHamsterballPhysics(
       for (const agg of ownedAggregates) agg.dispose();
       for (const body of ownedBodies) body.dispose();
       for (const shape of ownedShapes) shape.dispose();
+      for (const shape of smallMarbleShapes) shape?.dispose();
       for (const mesh of ownedMeshes) mesh.dispose();
       scene.disablePhysicsEngine();
     },

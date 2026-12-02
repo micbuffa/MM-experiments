@@ -3412,3 +3412,32 @@ humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
 Suite Chrome ChaChaBall complète après intégration du bouton : **54/54** tests
 réussis (1,5min), journal `/tmp/up-button-browser-full.log`. Cela couvre également
 les GOAL, les tuyaux déjà jouables, les mécanismes Tower, les arènes et le split2P.
+
+## Up Race — cylindres et deux aspirateurs, 2 décembre 2026
+
+- Oracle x86 des calculs de cylindres exécuté : vitesse0,25→20, compteur176,
+  angles float32, décélération et écritures de lancement269/360. Méthode virtuelle
+  de mise àjour du joueur, collision originale et appareils audio non exécutés
+  dans cet oracle. Preuves et limites dans l'audit des prochains parcours.
+- Modules purs de cylindre et VAC, tests de bornes/temporisations, inscriptions
+  uniques en2P, transport et reset. Rayon temporaire réduit et restauré par le
+  backend, ressources réutilisées et libérées ; animation de tremblement séparée
+  du centre physique, taches entraînées par la rotation de coque du cylindre.
+- Un pas physique large faussait les collisions des lancements rapides. Après
+  subdivision des déplacements>40unités/s, le premier trajet à2,9s varie de
+  moins1unité en hauteur entre30/60/120Hz, contre24avant. Vecteur natif initial
+  conservé ; pas ordinaire inchangé. Cela valide une adaptation Havok et les
+  premières rampes sur3s, pas une réception complète identique àl'original.
+- `npm run check` réussi :1013tests/156fichiers ; couverture statements95,23%,
+  branches91,52%, fonctions96,96%, lignes95,74%. Build réussi, avertissement
+  de taille de chunks déjà connu. Journal `/tmp/up-mechanisms-check.log`.
+- Chrome ChaChaBall complet **60/60**,1,6min, journal
+  `/tmp/up-mechanisms-browser-full.log`. Nouvelles vérifications à30/60/120Hz :
+  deux cylindres/trajectoires et deux aspirateurs en2P. Pour VAC : tremblement
+  visuel, modèles réellement cachés, sortie en1,43..1,47s àl'observation, retour
+  au rayon normal/Popout avant reset, billes actives à2,5s, reset/dispose.
+  Les JSON de mesures sont joints aux résultats Playwright.
+- Captures `/tmp/up-race-native-cylinders.png` et `/tmp/up-race-native-vacuums.png`
+  inspectées. L'écoute humaine des sons et la fidélité des réceptions restent
+  àvalider. Inertie, LIMIT locaux, secret et traversée complète empêchent encore
+  l'inscription d'Up Race au menu/campagne/public.

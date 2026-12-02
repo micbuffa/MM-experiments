@@ -1,3 +1,4 @@
+import { speedCylinderHeading } from './hamsterball/hamsterballSpeedCylinder';
 import { hamsterballTimeCarry } from './hamsterball/hamsterballTimer';
 import {
   HAMSTERBALL_ASSET_BASE,
@@ -828,7 +829,19 @@ async function bootRemaster() {
                 z: marker.position.z + (ref.offset?.z ?? 0),
               },
               motion: ref.motion,
-              yaw: (-marker.rotation.y * Math.PI) / 180,
+              yaw:
+                ((ref.motion === 'upSpeedCylinder'
+                  ? speedCylinderHeading(marker.rotation.y)
+                  : -marker.rotation.y) *
+                  Math.PI) /
+                180,
+              ...(ref.motion === 'upSpeedCylinder'
+                ? {
+                    cylinderHeadingDegrees: speedCylinderHeading(
+                      marker.rotation.y,
+                    ),
+                  }
+                : {}),
               ...(ref.motion === 'upLifter'
                 ? {
                     lifterTravelSource:

@@ -248,6 +248,9 @@ export type RemasterEvent =
         | 'bubble1'
         | 'bubble2'
         | 'buzzbonus'
+        | 'SpeedCylinder'
+        | 'explode'
+        | 'Vac-o-sux'
         | 'Unlock'
         | 'Bumper'
         | 'Catapult'
@@ -276,6 +279,7 @@ export interface RemasterPlayerState {
   readonly hamsterballRespawnScale?: number;
   readonly hamsterballSticky?: boolean;
   readonly hamsterballTarPatches?: readonly { readonly normal: Vec3 }[];
+  readonly hamsterballSuctionShake?: Vec3;
   readonly hamsterballShellRotation?: {
     readonly x: number;
     readonly y: number;

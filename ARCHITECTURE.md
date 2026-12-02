@@ -1366,3 +1366,18 @@ Le module pur `hamsterballTimeButton.ts` porte le crédit différé du bouton Up
 et les pools individuels des joueurs ; le backend et la scène lisent le même
 offset `hamsterballPropHeights`. Le label de bonus appartient à la scène et
 réutilise `timeBonusTimer` ; aucune nouvelle boucle ni horloge murale.
+
+Les modules purs `hamsterballSpeedCylinder.ts` et `hamsterballUpVacuum.ts`
+portent les cycles Up Race en updates11ms. La simulation possède inscriptions,
+verrous, transport et événements audio ; la scène lit les angles et le tremblement
+visuel, sans influencer les positions physiques. `hamsterballTar` applique la
+rotation native de coque aux taches et inhibe le roulement ordinaire si nécessaire.
+
+Le backend Havok conserve la coque des cylindres fixe et applique le lancement
+explicitement. Les déplacements rapides sont subdivisés via
+`hamsterballFastMotionSubsteps` pour fiabiliser les contacts de rampe, sans
+modifier le pas ordinaire ni ajouter une boucle de rendu. Pour les sorties VAC,
+il possède une forme sphérique réduite par joueur, créée àla demande et réutilisée.
+`setHamsterballMarbleSmall` conserve le centre, change les conversions centre/pieds,
+restaure la forme normale au reset/respawn ; les formes réduites sont détruites
+avec le backend après les corps. Le rendu conserve sa taille visuelle existante.

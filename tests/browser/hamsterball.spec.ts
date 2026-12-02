@@ -5287,3 +5287,441 @@ for (const hz of [30, 60, 120])
     );
     expect(errors).toEqual([]);
   });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race native cylinders spin and launch independent players at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp-SpeedCylinder.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/up-cylinder-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-cylinder-test');
+    const result = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (name: string) =>
+        parseMeshWorld(
+          new Uint8Array(
+            await (
+              await fetch(`/__local-roms/hamsterball/Levels/${name}.MESHWORLD`)
+            ).arrayBuffer(),
+          ),
+        );
+      const source = await load('LevelUp'),
+        model = await load('LevelUp-SpeedCylinder');
+      const props = source.markers
+        .filter((m) => m.name.startsWith('SPEEDCYLINDER'))
+        .map((m) => {
+          const heading = Math.trunc(360 - Math.fround(m.rotation.y));
+          return {
+            world: model,
+            origin: m.position,
+            motion: 'upSpeedCylinder' as const,
+            yaw: (heading * Math.PI) / 180,
+            cylinderHeadingDegrees: heading,
+          };
+        });
+      const spawns = props.map((p) => ({
+        x: p.origin.x + Math.cos(p.yaw) * 1.7,
+        y: p.origin.y + 1,
+        z: p.origin.z - Math.sin(p.yaw) * 1.7,
+      }));
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: spawns[0]!,
+        spawn2P: [spawns[0]!, spawns[1]!] as const,
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+        props,
+      );
+      const physics = await createHamsterballPhysics(
+        view.scene,
+        world,
+        true,
+        props,
+      );
+      let frame = 0;
+      const launches: Array<{
+        player: number;
+        time: number;
+        velocity: { x: number; y: number; z: number };
+        position: { x: number; y: number; z: number };
+      }> = [];
+      const backend = {
+        ...physics,
+        setMarbleVelocity(
+          index: 0 | 1,
+          v: { x: number; y: number; z: number },
+        ) {
+          if (Math.hypot(v.x, v.z) > 140)
+            launches.push({
+              player: index,
+              time: frame / hz,
+              velocity: { ...v },
+              position: { ...physics.readMarble(index).position },
+            });
+          physics.setMarbleVelocity?.(index, v);
+        },
+      };
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_UP_RACE,
+        backend,
+        true,
+        [0, 0],
+        () => 0.5,
+        props,
+      );
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      const sounds: string[] = [],
+        paths: Array<
+          Array<{ time: number; x: number; y: number; z: number; life: string }>
+        > = [[], []];
+      let shellMoved = false;
+      for (; frame < hz * 3; frame++) {
+        const snap = sim.step(1 / hz, []);
+        view.sync(snap, 1 / hz);
+        for (const e of snap.events)
+          if (e.type === 'hamsterballSfx') sounds.push(e.sound);
+        if (frame === hz) {
+          shellMoved = snap.players.some(
+            (p) =>
+              Math.abs(p.hamsterballShellRotation!.x) +
+                Math.abs(p.hamsterballShellRotation!.z) >
+              0.1,
+          );
+          await view.scene.whenReadyAsync();
+          view.scene.render();
+        }
+        if (frame % Math.max(1, Math.round(hz / 10)) === 0)
+          snap.players.forEach((p, i) =>
+            paths[i]!.push({ time: frame / hz, ...p.position, life: p.life }),
+          );
+      }
+      const angles = sim.snapshot.hamsterballPropAngles!;
+      const renderAngles = props.map(
+        (_, i) => view.scene.getTransformNodeByName(`hb-prop-${i}`)!.rotation.x,
+      );
+      const colliderAngles = props.map(
+        (_, i) =>
+          view.scene
+            .getMeshByName(`hb-moving-prop-col-${i}`)!
+            .rotationQuaternion!.toEulerAngles().x,
+      );
+      Object.assign(window, {
+        upCylinderTest: {
+          dispose() {
+            physics.dispose();
+            view.dispose();
+            engine.dispose();
+          },
+        },
+      });
+      sim.reset();
+      view.sync(sim.snapshot, 0);
+      return {
+        launches,
+        sounds,
+        shellMoved,
+        paths,
+        angles,
+        renderAngles,
+        colliderAngles,
+        reset: sim.snapshot.hamsterballPropAngles,
+        views: view.scene.activeCameras?.length,
+      };
+    }, hz);
+    await test.info().attach('cylinder-trajectories', {
+      body: JSON.stringify({ hz, ...result }),
+      contentType: 'application/json',
+    });
+    expect(result.launches, JSON.stringify(result)).toHaveLength(2);
+    expect(result.sounds.filter((s) => s === 'SpeedCylinder')).toHaveLength(2);
+    expect(result.sounds.filter((s) => s === 'explode')).toHaveLength(2);
+    expect(result.shellMoved).toBe(true);
+    expect(result.views).toBe(2);
+    for (let i = 0; i < 2; i++) {
+      expect(result.renderAngles[i]).toBeCloseTo(result.angles[i]!, 5);
+      expect(result.colliderAngles[i]).toBeCloseTo(0, 5);
+      expect(result.launches[i]!.velocity.y).toBe(0);
+      expect(result.launches[i]!.time).toBeGreaterThan(1.936);
+      expect(result.launches[i]!.time).toBeLessThan(2.5);
+    }
+    for (const launch of result.launches) {
+      const flight = result.paths[launch.player]!.filter(
+        (p) => p.time > launch.time,
+      );
+      expect(flight.every((p) => p.life === 'active')).toBe(true);
+      expect(
+        Math.max(...flight.map((p) => p.y)) - launch.position.y,
+      ).toBeGreaterThan(12);
+      if (launch.velocity.x < 0) {
+        expect(Math.min(...flight.map((p) => p.x))).toBeLessThan(
+          launch.position.x - 20,
+        );
+        expect(
+          Math.max(...flight.map((p) => Math.abs(p.z - launch.position.z))),
+        ).toBeLessThan(0.3);
+      } else {
+        expect(Math.max(...flight.map((p) => p.z))).toBeGreaterThan(
+          launch.position.z + 8,
+        );
+        expect(
+          Math.max(...flight.map((p) => Math.abs(p.x - launch.position.x))),
+        ).toBeLessThan(0.3);
+      }
+    }
+    expect(result.reset).toEqual([0, 0]);
+    if (hz === 60)
+      await page.screenshot({ path: '/tmp/up-race-native-cylinders.png' });
+    await page.evaluate(() =>
+      (
+        window as unknown as { upCylinderTest: { dispose(): void } }
+      ).upCylinderTest.dispose(),
+    );
+    expect(errors).toEqual([]);
+  });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race native vacuums carry both players to their outlets and restore collision size at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/up-vacuum-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-vacuum-test');
+    const result = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const source = parseMeshWorld(
+        new Uint8Array(
+          await (
+            await fetch('/__local-roms/hamsterball/Levels/LevelUp.MESHWORLD')
+          ).arrayBuffer(),
+        ),
+      );
+      const entries = source.markers.filter((m) => m.name.startsWith('VAC-IN'));
+      const outlets = entries.map(
+        (m) =>
+          source.markers.find((o) => o.name === `VAC-OUT${m.name.slice(6)}`)!
+            .position,
+      );
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: entries[0]!.position,
+        spawn2P: [entries[0]!.position, entries[1]!.position] as const,
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true),
+        view = createHamsterballScene(
+          engine,
+          world,
+          '/__local-roms/hamsterball/Textures/',
+        );
+      const physics = await createHamsterballPhysics(view.scene, world, true);
+      let frame = 0;
+      const sizes: Array<{ player: number; small: boolean; time: number }> = [];
+      const backend = {
+        ...physics,
+        setHamsterballMarbleSmall(index: 0 | 1, small: boolean) {
+          sizes.push({ player: index, small, time: frame / hz });
+          physics.setHamsterballMarbleSmall?.(index, small);
+        },
+      };
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_UP_RACE,
+        backend,
+        true,
+        [0, 0],
+        () => 0.5,
+      );
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      const shaken = [false, false];
+      const sounds: string[] = [],
+        hidden = [false, false],
+        wasHidden = [false, false],
+        hiddenRoots = [false, false];
+      const exits: Array<{
+        player: number;
+        time: number;
+        position: { x: number; y: number; z: number };
+        life: string;
+      }> = [];
+      for (; frame < hz * 2.5; frame++) {
+        const snap = sim.step(1 / hz, []);
+        view.sync(snap, 1 / hz);
+        for (const e of snap.events)
+          if (e.type === 'hamsterballSfx') sounds.push(e.sound);
+        snap.players.forEach((p, i) => {
+          hidden[i] ||= p.pipeHidden;
+          if (p.suctionVacuumIndex !== undefined && !p.pipeHidden)
+            shaken[i] ||=
+              Math.abs(
+                view.scene.getTransformNodeByName(
+                  i === 0 ? 'chachaball-1' : 'chachaball-2',
+                )!.position.x - p.position.x,
+              ) > 0.05;
+          if (p.pipeHidden)
+            hiddenRoots[i] ||= !view.scene
+              .getTransformNodeByName(
+                i === 0 ? 'chachaball-1' : 'chachaball-2',
+              )!
+              .isEnabled();
+          if (wasHidden[i] && !p.pipeHidden)
+            exits.push({
+              player: i,
+              time: frame / hz,
+              position: { ...p.position },
+              life: p.life,
+            });
+          wasHidden[i] = p.pipeHidden;
+        });
+        if (frame === hz || frame === hz * 2) {
+          await view.scene.whenReadyAsync();
+          view.scene.render();
+        }
+      }
+      const end = sim.snapshot.players.map((p) => ({
+        life: p.life,
+        hidden: p.pipeHidden,
+        y: p.position.y,
+      }));
+      sim.reset();
+      view.sync(sim.snapshot, 0);
+      const reset = sim.snapshot.players.map((p) => ({
+        life: p.life,
+        hidden: p.pipeHidden,
+        vacuum: p.suctionVacuumIndex,
+      }));
+      Object.assign(window, {
+        upVacuumTest: {
+          dispose() {
+            physics.dispose();
+            view.dispose();
+            engine.dispose();
+          },
+        },
+      });
+      return {
+        outlets,
+        sizes,
+        sounds,
+        hidden,
+        hiddenRoots,
+        shaken,
+        exits,
+        end,
+        reset,
+      };
+    }, hz);
+    await test.info().attach('vacuum-transit', {
+      body: JSON.stringify({ hz, ...result }),
+      contentType: 'application/json',
+    });
+    expect(result.hidden, JSON.stringify(result)).toEqual([true, true]);
+    expect(result.hiddenRoots).toEqual([true, true]);
+    expect(result.shaken).toEqual([true, true]);
+    expect(result.end.every((p) => p.life === 'active' && !p.hidden)).toBe(
+      true,
+    );
+    expect(result.exits, JSON.stringify(result)).toHaveLength(2);
+    expect(result.sounds.filter((s) => s === 'Vac-o-sux')).toHaveLength(2);
+    for (const exit of result.exits) {
+      expect(exit.life).toBe('active');
+      expect(exit.time).toBeGreaterThan(1.4);
+      expect(exit.time).toBeLessThan(1.6);
+      expect(exit.position.y).toBeGreaterThan(
+        result.outlets[exit.player]!.y - 1.5,
+      );
+      expect(
+        result.sizes.some((s) => s.player === exit.player && s.small),
+      ).toBe(true);
+      expect(
+        result.sizes.some(
+          (s) =>
+            s.player === exit.player &&
+            !s.small &&
+            s.time >= exit.time &&
+            s.time < 2.5,
+        ),
+      ).toBe(true);
+    }
+    expect(result.sounds.filter((s) => s === 'Popout')).toHaveLength(2);
+    expect(result.reset.every((p) => !p.hidden && p.vacuum === undefined)).toBe(
+      true,
+    );
+    if (hz === 60)
+      await page.screenshot({ path: '/tmp/up-race-native-vacuums.png' });
+    await page.evaluate(() =>
+      (
+        window as unknown as { upVacuumTest: { dispose(): void } }
+      ).upVacuumTest.dispose(),
+    );
+    expect(errors).toEqual([]);
+  });

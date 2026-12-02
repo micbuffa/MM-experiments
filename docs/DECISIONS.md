@@ -1496,3 +1496,21 @@ API déjà présentes PhysicsBody.disablePreStep et PhysicsMotionType.STATIC ;
 validation réelle30/60/120Hz, sans éjection ni désalignement.
 Les définitions et paramètres d'Up Race restent hors catalogue jouable jusqu'au
 raccordement des autres mécanismes. Aucun nouvel asset commercial publié.
+
+## Up Race — collisions des lancements et aspiration, 2 décembre 2026
+
+Les cycles natifs des cylindres et VAC sont reproduits par des états purs, tandis
+que Havok reste le solveur adapté. La coque polygonale des cylindres reste fixe ;
+la rotation visible et l'impulsion source65 sont explicites, pour éviter une force
+verticale parasite issue du déplacement des triangles. Les essais ont mesuré un
+écart de24unités de hauteur entre30/120Hz sur un lancement rapide. Les mouvements
+supérieurs à40unités/s sont donc subdivisés pour parcourir au plus un tiers du
+rayon par sous-pas. Pas de nouvelle horloge ni modification de l'impulsion.
+
+VAC n'ajoute pas une force verticale inventée : les phases originales pilotent
+la position pendant la disparition, puis replacent la bille àVAC-OUT avec le
+vecteur VAC-VEC normalisé. Le rayon temporaire20source est porté physiquement ;
+la forme normale préexistante0,675reste inchangée. Les formes réduites sont
+possédées et réutilisées par le backend. Le tremblement visuel natif est séparé
+de la position de simulation et n'entraîne pas la caméra.
+Les limites et preuves exactes sont dans l'audit des prochains parcours.

@@ -1,5 +1,53 @@
 # Handoff
 
+## Up Race : cylindres et aspirateurs raccordés — 2 décembre 2026
+
+- Suite demandée par Michel, ycompris pendant le travail. Deux SPEEDCYLINDER
+  natifs, modèles/sons/rotation/lancements raccordés ; deux VAC-IN/OUT/VEC avec
+  attente, tremblement, disparition, déplacement piloté et sortie orientée.
+- hamsterballSpeedCylinder.ts : vitesse0,25initiale,+0,25occupé jusqu'à20,
+  −0,1vide, anglefloat32. Inscriptions uniques sans immobiliser la position,
+  lancement au176e update11ms ; vecteur source(0,0,65) ou(−65,0,0),Y=0,
+  noDizzy100. SonsSpeedCylinder puisexplode. Heading269/360 natif conservé
+  au chargeur. Snapshotangles pour scène ; coques cylindres stationnaires,
+  adaptation Havok pour éviter une impulsion polygonale parasite.
+- La coque de la bille et les taches de goudron tournent à2fois la vitesse du
+  cylindre, sans addition du roulement ordinaire. Reset remet cycles/coques àzéro.
+- Oracle /tmp/up-cylinder-oracle.py/.json exécuté pour compteurs/angles/écritures
+  de vitesse. Appel virtuel Player+10 et solveur original non exécutés : ne pas
+  présenter cela comme une preuve de trajectoire complète native.
+- Mesure d'un écart24unités en hauteur à2,9s entre30/120Hz sans sous-pas pour
+  ce lancement rapide. hamsterballFastMotionSubsteps borne le déplacement àun
+  tiers du rayon au-delà40unités/s, sans changer l'impulsion ni le pas ordinaire.
+  Écart désormais<1sur cet échantillon ; tests sur3s/les premières rampes,
+  réception finale encore non validée. Pas de nouvelle boucle de rendu.
+- hamsterballUpVacuum.ts : paires de suffixes validées, proximité entière native,
+  propriétaire unique.72updates visibles puis44petits pas cachés,15pas guidés,
+  sortie au131eupdate. PositionVAC-OUT et vecteur normalisé*10source/update.
+  Inputbloqué ; physique ordinaire jusqu'au masquage, puis transport piloté.
+- Rayons : sortie20source=0,5monde, triggerE:VACPOPOUT rétablit la forme normale
+  préexistante0,675 et jouePopout. Ne pas prendre20/26pour des vitesses !
+  setHamsterballMarbleSmall côté backend, forme réduite créée àla demande par
+  joueur, réutilisée et détruite après les corps. Conversions centre/pieds
+  suivent le rayon physique ; reset/respawn rétablissent le rayon normal.
+- Playerflag2d4 : lecture0x401e66..0x402037, jitter visuel signé0..4source sur
+  trois axes ; snapshothamsterballSuctionShake, aléatoire injecté et quantifié.
+  Aucun déplacement physique/caméra. Modèles masqués via pipeHidden.
+- npm run check réussi :1013tests/156fichiers ; couverture95,23/91,52/96,96/95,74%.
+  Chrome ChaChaBall complet60/60 (1,6min). Tests réels30/60/120Hz des deux
+  cylindres et des deuxVAC en2P, sorties/Popout/rayon restauré avant reset,
+  modèles cachés et tremblement vérifiés. Captures inspectées :
+  /tmp/up-race-native-cylinders.png et /tmp/up-race-native-vacuums.png.
+  Logs /tmp/up-mechanisms-check.log et /tmp/up-mechanisms-browser-full.log.
+- README/architecture/provenance/audit/VALIDATION/DECISIONS mis àjour. Up reste
+  hors menu/campagne/paquet public ; pas de déploiement de cette préparation.
+  Les quatre VGM non suivis sont conservés. L'écoute humaine reste àvalider.
+- Prochaine action concrète : analyser et porter HELPINERTIA/UNHELPINERTIA
+  (Player+2a4, usage0x4061df/0x406390), LIMIT des plateformes mobiles et secret Up.
+  Ensuite traversée complète, dont réception du premier lancement, avant de
+  proposer Up dans le menu. World+4344=50 est un décalage de pose, pas une
+  constante de gravité àreprendre sans analyse supplémentaire.
+
 ## Up Race : cible TIMEBUTTON portée — 2 décembre 2026
 
 - Michel a précisé la cible avec une capture du bouton rouge «5», près du GOAL.

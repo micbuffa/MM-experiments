@@ -467,11 +467,11 @@ export function createChaChaBall(
           ? (player.hamsterballRespawnScale ?? 0)
           : 1;
       root.scaling.setAll(respawnScale);
-      root.setEnabled(respawnScale > 0);
+      root.setEnabled(respawnScale > 0 && !player.pipeHidden);
       root.position.set(
-        player.position.x,
-        player.position.y + r,
-        player.position.z,
+        player.position.x + (player.hamsterballSuctionShake?.x ?? 0),
+        player.position.y + r + (player.hamsterballSuctionShake?.y ?? 0),
+        player.position.z + (player.hamsterballSuctionShake?.z ?? 0),
       );
 
       const patches = player.hamsterballTarPatches ?? [];

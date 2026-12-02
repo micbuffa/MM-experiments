@@ -77,3 +77,11 @@ montée60, haut135, descente185, bas223. Cycles2,035s et2,453s. Les tests de
 hamsterballUpLifter vérifient trois cycles, le dernier pas partiel et le défaut
 150du constructeur (suffixe vide/0). Prochaine action : raccorder les plateformes
 à Havok/rendu et porter le transport des passagers, puis SPEEDCYLINDER et VAC.
+
+Pour le prochain incrément passagers : la constante double à0x4f93e8 vaut50,
+soit1,25unité monde, et les bornes X/Z sont strictement±75source units
+(1,875monde). La condition est testée après chaque mouvement unitaire, jusqu'à
+3fois en montée et6en descente ; préserver ces sous-pas pour qu'un passager
+entrant dans la fenêtre en cours d'update soit transporté correctement.
+Cette condition a été lue dans le code ; le test d'exécution avec passagers
+reste à faire avant intégration.

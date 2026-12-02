@@ -21,10 +21,18 @@
 - npm run check réussi :994tests/153fichiers, couverture95,42/91,56/97,18/95,95%.
   Chrome complet113/113, capture /tmp/tower-arena-native.png inspectée.
   Logs /tmp/tower-arena-check-final.log et /tmp/tower-arena-browser-full.log.
-  Build contributeur300assets/45,7MiB, preview statique8/8 avant dernier rebuild.
-- README, architecture, provenance et audit mis à jour. Publication en préparation,
+  Build contributeur300assets/45,7MiB, preview statique final8/8.
+- README, architecture, provenance et audit mis à jour. Publication terminée,
   uniquement /remaster, racine historique conservée. Préserver les quatre VGM
   locaux non suivis ; aucune donnée commerciale ajoutée au dépôt source.
+- Sourceb6e452a poussée sur Remaster ; déploiementgh-pagesa5ae37c, Pages built,
+  version.json conforme. Site public8/8 après première tentative7/8 dont un
+  dépassement de5s au chargement Intermediate. Attente du niveau portée à15s
+  pour le réseau ; aucun changement runtime dans ce complément. Logs :
+  /tmp/tower-arena-preview-final.log et /tmp/tower-arena-live-final.log.
+- Les arènes conservent le profil Normal actuel du chargeur commun et le mode2P ;
+  le mode4P natif et les débris BREAKER ne sont pas inclus. À faire essayer par
+  Michel : combat continu, confort de cadrage et accès par son secret existant.
 - Prochaine tâche : Up Race, connecter les ascenseurs au rendu et à Havok avec
   transport des passagers, puis SPEEDCYLINDER/TIMEBUTTON/VAC. Données originales
   et limites dans docs/remaster/hamsterball-next-courses-audit.md ; pas Level5.

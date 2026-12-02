@@ -50,6 +50,7 @@ for (const course of [
       .click();
     await expect(page.locator('#hud-level-label')).toContainText(
       course.toUpperCase(),
+      { timeout: 15000 },
     );
     await page.keyboard.press('Space');
     await expect

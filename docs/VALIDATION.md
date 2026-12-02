@@ -3356,3 +3356,11 @@ humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
   validés en tests purs, couverture étendue à hamsterballUpLifter. Transport des
   passagers, rendu et collisions d'Up Race restent à implémenter. Pas de preuve
   de jouabilité globale d'Up Race. Débris secondaires BREAKER encore absents.
+
+- Publication finale : sourceb6e452a, gh-pagesa5ae37c, Pages built, version.json
+  vérifié. Preview du commit exact8/8 et site public8/8 ; premier passage public
+  7/8 avec délai5s dépassé sur Intermediate, attente réseau portée à15s puis
+  relance complète réussie. Aucun correctif runtime après les113tests Chrome.
+  Logs /tmp/tower-arena-preview-final.log et /tmp/tower-arena-live-final.log.
+  Le chargeur d'arène conserve son profil Normal actuel. Combat continu et
+  confort restent à essayer par Michel ; quatre joueurs non pris en charge.

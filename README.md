@@ -221,8 +221,11 @@ reste en cours de portage et ne figure pas encore dans la campagne.
 Le cycle des ascenseurs d'Up Race est maintenant porté et testé contre les
 instructions x86 originales :185updates de11ms pour150unités source,
 223updates pour225unités. Le transport des passagers, le rendu et les collisions des trois ascenseurs
-sont raccordés et testés à30/60/120Hz sur le terrain original. Les cylindres,
-le bouton de temps et les aspirateurs restent à porter ; Up Race n'est pas
+sont raccordés et testés à30/60/120Hz sur le terrain original. La cible rouge
+«5» est raccordée : bouton abaissé une seule fois, son original et cinq secondes
+créditées progressivement au premier joueur, avec délai natif et protection
+contre un timeout pendant le transfert. Les cylindres et les aspirateurs restent
+à porter ; Up Race n'est pas
 encore proposé dans le menu.
 
 Vérification locale des ascenseurs, avec l'installation Hamsterball présente :

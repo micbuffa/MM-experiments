@@ -1462,3 +1462,102 @@ it('carries each Up Race passenger vertically without borrowing the other player
   expect(sim.snapshot.hamsterballPropHeights).toEqual([0]);
   expect(heights.at(-1)).toBe(0);
 });
+
+it('presses only the bonus top, awards the first player once, defers timeout, and resets the button', () => {
+  const world = makeMockWorld();
+  const top = {
+    ...world,
+    positions: new Float32Array([-1, 1, -1, 1, 1, -1, 1, 1, 1, -1, 1, 1]),
+    batches: [
+      {
+        name: 'N:EXTRATIME',
+        indices: [0, 1, 2, 0, 2, 3],
+        material: {
+          diffuse: { r: 1, g: 1, b: 1, a: 1 },
+          ambient: { r: 1, g: 1, b: 1, a: 1 },
+          specular: { r: 1, g: 1, b: 1, a: 1 },
+          emissive: { r: 1, g: 1, b: 1, a: 1 },
+          power: 0,
+          flags: 0,
+          textures: [],
+        },
+        kind: 'solid' as const,
+        noCollide: false,
+        noShadow: false,
+      },
+    ],
+  };
+  const physics = makeStubPhysics();
+  const heights: number[] = [];
+  const sim = createHamsterballSimulation(
+    world,
+    { ...HAMSTERBALL_UP_RACE, timerSeconds: 0.1 },
+    {
+      ...physics,
+      setHamsterballPropHeight: (_i: number, y: number) => heights.push(y),
+    },
+    true,
+    [0, 0],
+    () => 0.5,
+    [{ world: top, origin: { x: 0, y: 0, z: 0 }, motion: 'upTimeButton' }],
+  );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    ...physics.marbles[0]!,
+    position: { x: 0, y: -0.5, z: 0 },
+  };
+  physics.marbles[1] = { ...physics.marbles[0]! };
+  expect(
+    sim
+      .step(0.011, [])
+      .events.filter(
+        (e) => e.type === 'hamsterballSfx' && e.sound === 'buzzbonus',
+      ),
+  ).toHaveLength(0);
+  for (let i = 0; i < 2; i++)
+    physics.marbles[i] = {
+      ...physics.marbles[i]!,
+      position: { x: 0, y: 0.99, z: 0 },
+    };
+  const pressed = sim.step(0.011, []);
+  expect(
+    pressed.events.flatMap((e) =>
+      e.type === 'hamsterballSfx' && e.sound === 'buzzbonus' ? [e.player] : [],
+    ),
+  ).toEqual([1]);
+  expect(pressed.hamsterballPropHeights).toEqual([-0.5]);
+  expect(pressed.players.map((p) => p.timeBonusTimer > 0)).toEqual([
+    true,
+    false,
+  ]);
+  let snap = pressed;
+  for (let i = 0; i < 100; i++) snap = sim.step(0.011, []);
+  expect(snap.phase).toBe('playing');
+  expect(snap.players[0]!.remainingTime).toBe(0);
+  for (let i = 0; i < 100; i++) {
+    snap = sim.step(0.011, []);
+    expect(
+      snap.events.filter(
+        (e) => e.type === 'hamsterballSfx' && e.sound === 'buzzbonus',
+      ),
+    ).toHaveLength(0);
+  }
+  expect(snap.players[0]!.remainingTime).toBeCloseTo(3.08);
+  expect(snap.players[1]!.remainingTime).toBe(0);
+  expect(heights).toContain(-0.5);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropHeights).toEqual([0]);
+  expect(sim.snapshot.players.map((p) => p.timeBonusTimer)).toEqual([0, 0]);
+  sim.skipOpening();
+  physics.marbles[0] = {
+    ...physics.marbles[0]!,
+    position: { x: 0, y: 0.99, z: 0 },
+  };
+  expect(
+    sim
+      .step(0.011, [])
+      .events.some(
+        (e) => e.type === 'hamsterballSfx' && e.sound === 'buzzbonus',
+      ),
+  ).toBe(true);
+});

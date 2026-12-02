@@ -3382,3 +3382,33 @@ humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
 - Pas de nouvel asset commercial ni de course incomplète dans la version
   publique. Essais de conduite humaine, cylindres, bouton de temps, aspirateurs,
   inertie et LIMIT locaux restent à réaliser avant publication du parcours.
+
+## Up Race — cible rouge de bonus, 2 décembre 2026
+
+- Oracle local du programme original : `0x44ae60` abaisse le bouton de20source,
+  un seul appui ; `0x458e20` attend100updates puis crédite500centisecondes en
+  100updates. Code exécuté dans Unicorn avec mémoire synthétique, appareil audio
+  non exécuté. Résultats `/tmp/up-button-oracle.json` ; adresses et limites dans
+  `docs/remaster/hamsterball-next-courses-audit.md`.
+- Implémentation : bouton natif, verrou partagé en2P, crédit individuel différé,
+  compteur signé et timeout différé pendant le bonus, reset complet, son
+  `buzzbonus.ogg`, notice `+5 SEC`. La notice réutilise le graphisme du projet ;
+  elle n'est pas le sprite EXTRA TIME original. Pas de nouveau timer/observer.
+- `npm run check` réussi :1003tests/154fichiers ; couverture statements95,48%,
+  branches91,49%, fonctions97,22%, lignes96,01%. Build réussi, avertissement
+  de taille de chunks déjà présent ; aucun seuil abaissé.
+- Chrome ciblé :3/3 tests sur le vrai terrain et le modèle natif à30/60/120Hz,
+  appui unique, délai/crédit, notice, hauteurs scène/coque et reset. Capture
+  `/tmp/up-race-native-time-button.png` inspectée. Journal ciblé
+  `/tmp/up-button-browser.log`. L'émission du bon événement audio est vérifiée ;
+  l'écoute humaine du son reste à valider.
+- Analyse suivante : trajet VAC occupé exécuté sur une bille synthétique,
+  131updates après capture, mouvement caché puis position de sortie et vitesse
+  selon VAC-VEC. Cela ne valide pas encore les collisions du parcours. La valeur
+  Player+0x284 ne doit pas être interprétée comme une impulsion verticale.
+  Le port des cylindres/VAC et la traversée complète restent à faire ;
+  Up Race demeure hors menu/campagne/paquet public.
+
+Suite Chrome ChaChaBall complète après intégration du bouton : **54/54** tests
+réussis (1,5min), journal `/tmp/up-button-browser-full.log`. Cela couvre également
+les GOAL, les tuyaux déjà jouables, les mécanismes Tower, les arènes et le split2P.

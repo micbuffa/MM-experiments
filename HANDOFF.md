@@ -1,5 +1,44 @@
 # Handoff
 
+## Up Race : cible TIMEBUTTON portée — 2 décembre 2026
+
+- Michel a précisé la cible avec une capture du bouton rouge «5», près du GOAL.
+  Identification native TIMEBUTTON/LevelUp-Button et décals T:BULLSEYE confirmée.
+- Nouveau module pur hamsterballTimeButton.ts, motion upTimeButton, contact limité
+  aux N:EXTRATIME. Verrou du bouton partagé en2P : premier joueur uniquement.
+  Hauteur−0,5monde pour modèle et coque, sans retour ; reset réarme le bouton.
+  Son original Sounds/buzzbonus.ogg (casse exacte), notice+5SEC avec ressources
+  appartenant à la scène. Sprite natif EXTRA TIME non repris, style projet.
+- Oracle x86 exécuté : bouton100→80 et deuxième appui sans effet ; crédit500cs
+  après100updates de délai puis5cs/update pendant100updates (1,1s+1,1s).
+  Le compte à rebours continue. Conserver un clock signé et différer timeout
+  tant que pending>0. Tests purs et intégration2P couvrent appui/reset/timeout.
+- npm run check réussi :1003tests/154fichiers, couverture95,48/91,49/97,22/96,01%.
+  Chrome ciblé3/3 sur vrai terrain/modèle à30/60/120Hz, capture inspectée
+  /tmp/up-race-native-time-button.png. Logs /tmp/up-button-check.log et
+  /tmp/up-button-browser.log. Suite Chrome ChaChaBall complète réussie :54/54, journal
+  /tmp/up-button-browser-full.log.
+- Analyse cylindres : vitesse0,25→20degrés/update,+0,25occupé,−0,1vide ;
+  coquille de bille à2fois la vitesse, libération après176updates ; vecteur
+  physique(0,0,65) ou(−65,0,0), sonsSpeedCylinder puisexplode. Aucun gel de
+  position déduit du flag31e : il inhibe seulement le roulement visuel normal.
+  Oracle du helper de conversion exécuté : rotation90,0000076→heading269,
+  rotation0→360. Ne pas arrondir aveuglément à270.
+- Analyse VAC : propriétaire unique ; attente116updates dont les44dernières
+  cachent la bille etY+0,25source, puis15updatesY+6,XZentrée ; sortie au131e,
+  positionVAC-OUT et vitesse normalize(VAC-VEC−VAC-OUT)*10source/update.
+  Oracle occupé exécuté, détails et limites documentés. Player+284 est une
+  dimension de collision (20àla sortie, rétablie26parE:VACPOPOUT), PAS une
+  vitesse verticale. Ne pas inventer une impulsion20/26 !
+- Preuves locales /tmp/up-button-oracle.py/.json, /tmp/up-vac-oracle.py/.json,
+  /tmp/up-cylinder-heading-oracle.py/.json ; audit durable dans
+  docs/remaster/hamsterball-next-courses-audit.md. Aucun binaire/dump ajouté.
+- Up reste hors lookup/menu/campagne/public tant que les autres mécanismes ne
+  sont pas raccordés. Pas de déploiement de ce travail préparatoire. Préserver
+  les quatre VGM non suivis. Prochaine action : oracle complet des cylindres,
+  port rotations/contacts/lancement et tests de trajectoire réelle, puisVAC
+  avec rayon temporaire, HELPINERTIA et LIMIT locaux avant traversée complète.
+
 ## Up Race : ascenseurs et passagers raccordés — 2 décembre 2026
 
 - Suite demandée par Michel : trois ascenseurs natifs sur LevelUp.MESHWORLD,

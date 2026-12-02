@@ -247,6 +247,7 @@ export type RemasterEvent =
         | 'PlatformTick'
         | 'bubble1'
         | 'bubble2'
+        | 'buzzbonus'
         | 'Unlock'
         | 'Bumper'
         | 'Catapult'

@@ -147,6 +147,11 @@ it('keeps Up Race preparation out of the playable campaign while defining its na
   });
   expect(HAMSTERBALL_UP_RACE.subMeshes).toEqual([
     {
+      markerName: 'TIMEBUTTON',
+      meshWorldFile: 'LevelUp-Button.MESHWORLD',
+      motion: 'upTimeButton',
+    },
+    {
       markerName: 'LIFTER',
       markerMatch: 'prefix',
       motion: 'upLifter',

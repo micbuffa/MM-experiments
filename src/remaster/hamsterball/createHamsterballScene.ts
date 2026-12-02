@@ -1,3 +1,4 @@
+import { createPracticeCatchUpLabel } from '../../rendering/createPracticeCatchUpLabel';
 import { createTowerChomper } from './createTowerChomper';
 import { createTowerBridgeChains } from './createTowerBridgeChains';
 import {
@@ -563,6 +564,10 @@ export function createHamsterballScene(
   );
   const firstDizzy = createDizzyStars(scene, 'hb-dizzy-1');
   const secondDizzy = createDizzyStars(scene, 'hb-dizzy-2');
+  const timeLabels = [
+    createPracticeCatchUpLabel(scene, 'hb-time-1', false, '+5'),
+    createPracticeCatchUpLabel(scene, 'hb-time-2', true, '+5'),
+  ];
   const firstAward = createScoreAward(scene, 'hb-award-1', false);
   const secondAward = createScoreAward(scene, 'hb-award-2', true);
 
@@ -735,6 +740,14 @@ export function createHamsterballScene(
         material.diffuseTexture = snapshot.hamsterballSecretUnlocked
           ? unlockedTileTexture
           : lockedTileTexture;
+      for (let i = 0; i < timeLabels.length; i++) {
+        const player = snapshot.players[i];
+        const visible = player && player.timeBonusTimer > 0;
+        timeLabels[i]!(
+          visible ? player.position : null,
+          visible ? 0 : undefined,
+        );
+      }
       syncActors(snapshot.hamsterballActors ?? []);
       // Sync animated moving props (e.g. Level 2 drawbridge)
       for (const prop of animatedPropNodes) {
@@ -748,7 +761,7 @@ export function createHamsterballScene(
                 prop.index,
                 prop.swirlDegreesPerTick,
               );
-        if (prop.motion === 'upLifter')
+        if (prop.motion === 'upLifter' || prop.motion === 'upTimeButton')
           prop.root.position.y =
             prop.originY + (snapshot.hamsterballPropHeights?.[prop.index] ?? 0);
         if (prop.motion === 'secret' || prop.motion === 'secretUnlock')

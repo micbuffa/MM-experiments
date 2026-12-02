@@ -2,6 +2,7 @@ import type { HamsterballDifficulty } from './hamsterballProgress';
 import { nativeBridgePose } from './hamsterballBridge';
 export type HamsterballPropMotion =
   | 'upLifter'
+  | 'upTimeButton'
   | 'static'
   | 'drawbridge'
   | 'towerCatapult'
@@ -268,6 +269,11 @@ export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   name: 'Up Race',
   meshWorldFile: 'LevelUp.MESHWORLD',
   subMeshes: [
+    {
+      markerName: 'TIMEBUTTON',
+      meshWorldFile: 'LevelUp-Button.MESHWORLD',
+      motion: 'upTimeButton',
+    },
     {
       markerName: 'LIFTER',
       markerMatch: 'prefix',

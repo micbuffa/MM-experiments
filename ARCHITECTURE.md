@@ -1360,3 +1360,9 @@ Reset remet cycles, offsets et coques à zéro ; meshes/corps restent possédés
 libérés par le backend et la scène existants. Aucun autre moteur, timer ou
 observer. La définition Up Race reste hors menu/campagne tant que ses autres
 mécanismes ne sont pas raccordés.
+
+Le module pur `hamsterballTimeButton.ts` porte le crédit différé du bouton Up Race
+(centisecondes et updates11ms). La simulation possède le verrou partagé du bouton
+et les pools individuels des joueurs ; le backend et la scène lisent le même
+offset `hamsterballPropHeights`. Le label de bonus appartient à la scène et
+réutilise `timeBonusTimer` ; aucune nouvelle boucle ni horloge murale.

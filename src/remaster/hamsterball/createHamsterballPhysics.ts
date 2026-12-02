@@ -246,9 +246,11 @@ export async function createHamsterballPhysics(
     // Neither support may amplify an edge contact into a launch. MULTIPLY
     // overrides the sphere's MAXIMUM restitution mode.
     const isSecret = prop.motion === 'secret' || prop.motion === 'secretUnlock';
-    const isGroundSupport = isSecret || prop.motion === 'upLifter';
+    const isGroundSupport =
+      isSecret || prop.motion === 'upLifter' || prop.motion === 'upTimeButton';
     shape.material =
       prop.motion === 'upLifter' ||
+      prop.motion === 'upTimeButton' ||
       prop.motion === 'swirl' ||
       prop.motion === 'arenaSwirl' ||
       prop.motion === 'waterwheel' ||
@@ -273,6 +275,7 @@ export async function createHamsterballPhysics(
     const body = new PhysicsBody(
       mesh,
       prop.motion === 'upLifter' ||
+        prop.motion === 'upTimeButton' ||
         prop.motion === 'swirl' ||
         prop.motion === 'arenaSwirl' ||
         prop.motion === 'secret' ||
@@ -484,13 +487,14 @@ export async function createHamsterballPhysics(
           );
           if (
             col.motion === 'upLifter' ||
+            col.motion === 'upTimeButton' ||
             col.motion === 'waterwheel' ||
             col.motion.startsWith('tower')
           ) {
             // Native mechanisms replace their pose directly. TELEPORT prevents
             // Havok from synthesizing a launch from their prescribed displacement.
             col.body.disablePreStep = false;
-            if (col.motion === 'upLifter')
+            if (col.motion === 'upLifter' || col.motion === 'upTimeButton')
               col.mesh.position.y =
                 col.originVec.y + (propHeights.get(col.index) ?? 0);
             col.mesh.rotationQuaternion!.copyFrom(tmpPropQuat);

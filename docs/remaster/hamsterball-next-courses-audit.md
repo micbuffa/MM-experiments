@@ -114,3 +114,94 @@ E:HELPINERTIA écrit2,5 dans Player+0x2a4, UNHELPINERTIA écrit5 ; analyser l'us
 de ce champ avant de l'assimiler à l'amortissement Havok. Auditer aussi les
 LIMIT locaux des sous-meshes. La définition Up reste volontairement hors menu
 et hors paquet public ; ces essais ne valident pas encore sa traversée entière.
+
+## Cible rouge «5», cylindres et aspirateurs — 2 décembre 2026
+
+La capture fournie par Michel montre **TIMEBUTTON**, au centre des deux groupes
+`T:BULLSEYE(NOCOLLIDE)` ; ces anneaux sont des décals du terrain, distincts du
+bouton `LevelUp-Button.MESHWORLD`. Aucun gestionnaire BULLSEYE n'a été trouvé.
+Ne pas assimiler cette cible à un bumper ni inventer un interrupteur de porte.
+
+### TIMEBUTTON — implémenté et mesuré
+
+- Contact `N:EXTRATIME`, callback `0x41ebcc..0x41ec81`. Le premier joueur
+  active le bouton ; le verrou appartient au bouton, donc partagé en2P.
+- `0x44ae60` enlève20unités source à son altitude, soit0,5monde. Aucun retour
+  élastique : il reste abaissé jusqu'au reset du niveau. Le modèle complet et
+  sa coque de collision se déplacent ensemble ; seuls ses triangles
+  `N:EXTRATIME` déclenchent le bonus.
+- Son `Game+0x50c`, enregistré à `0x430857`, fichier original
+  `Sounds/buzzbonus.ogg`. Gain spatial du joueur le plus proche, une seule fois.
+- Le callback réserve500centisecondes au joueur, initialise le compteur du
+  label à100 et active le crédit lent. `0x458e20` commence le transfert quand
+  ce compteur dépasse200 :100updates sans crédit, puis100updates à5centisecondes.
+  Avec11ms/update, délai1,1s et transfert1,1s. Le compte à rebours continue
+  simultanément ; il ne s'agit pas d'un ajout immédiat de5s.
+- `0x40ffcb` diffère le timeout tant que le pool en attente reste positif.
+  Conserver le compteur signé pendant ce délai, afficher zéro si négatif.
+- Oracle exécuté `/tmp/up-button-oracle.py`, résultat `.json` : hauteur100→80,
+  second appui80→80 ; compteur initial3000, updates100/101/150/199/200 donnent
+  3000/3005/3250/3495/3500, sans soustraction du compte à rebours dans cet oracle.
+  Les instructions de mutation et de crédit sont exécutées réellement ;
+  arrêt avant les appareils audio, qui ne sont pas exécutés par cet oracle.
+- Port : `hamsterballTimeButton.ts`, motion `upTimeButton`, snapshot des hauteurs,
+  backend statique téléporté, notice `+5 SEC` appartenant à la scène. Ressources
+  détruites par les propriétaires existants ; aucune boucle/timer supplémentaire.
+  Le style de la notice réutilise celui du projet, pas le sprite natif EXTRA TIME.
+
+### SPEEDCYLINDER — analyse, port encore à faire
+
+- Constructeur `0x44a510`, contact `0x44abd0`, update `0x44a690`.
+  Deux marqueurs SPEEDCYLINDER ; modèle `LevelUp-SpeedCylinder.MESHWORLD`,
+  axe localX, longueur3,625monde, rayon~0,75.
+- Au premier contact : son `SpeedCylinder` (`Game+0x504`, registre `0x430825`),
+  inscription unique du joueur, noControl10updates rafraîchi par contact.
+  L'inscription reste après la perte de contact jusqu'à la libération.
+- Vitesse visuelle initiale0,25°/update. Occupé :+0,25 jusqu'à20 ; vide :−0,1,
+  minimum0,25. Angle du cylindre décrémenté de cette vitesse à chaque update.
+  La coque de la bille tourne de deux fois cette vitesse, autour deX si
+  heading%360=0, sinonZ. `Player+0x31e` inhibe le roulement visuel ordinaire :
+  aucun ancrage ni blocage de position ne doit être déduit de ce seul champ.
+- Après176updates occupés (1,936s), vitesse physique source remplacée par
+  (0,0,65) ou(−65,0,0) selon ce même test de heading ; composanteY nulle.
+  Pas d'impulsion verticale inventée. noDizzy100updates, liste vidée et son
+  `explode.ogg` (`Game+0x4fc`, registre `0x4307f3`). La vitesse visuelle reste20
+  au moment de la libération puis décélère lorsque le cylindre est vide.
+- Le chargeur calcule un entier depuis360−rotationY ; une rotation native
+  90,0000076 produit269 plutôt que270 : oracle du helper x86 exécuté,
+  `/tmp/up-cylinder-heading-oracle.py` et `.json`, résultats360/270/269 pour
+  rotations0/90/90,0000076. Mesurer ensuite la trajectoire dans Chrome.
+  Les autres constantes sont lues dans le désassemblage ; l'oracle complet avec
+  joueurs et le passage réel sur les deux cylindres restent à faire.
+
+### VAC-IN/OUT/VEC — trajet piloté confirmé, port encore à faire
+
+- Chargeur `0x41e630`, association des suffixes à `0x41e790..0x41e848`,
+  constructeur `0x449b00`, update `0x449be0` ; deux appareils indépendants.
+- Le constructeur normalise VAC-VEC−VAC-OUT. Activation près de VAC-IN,
+  son `Vac-o-sux.ogg` (`Game+0x500`, registre `0x43080c`), noControl1000updates.
+  La proximité XZ est un calcul entier approché, pas une simple sphère Havok ;
+  la fenêtre verticale est issue de la constante double50source.
+- Phase initiale116updates : les72premières n'ajoutent pas de hauteur ;
+  les44suivantes cachent la bille et ajoutent0,25source àY par update.
+  Puis15updates avecXZfixés àVAC-IN etY+6source ; à la dernière, position
+  remplacée parVAC-OUT, visibilité rétablie et vitesse physique égale au vecteur
+  normalisé multiplié par10source/update. L'appareil libère alors le joueur.
+  Total131updates=1,441s après capture. Ce comportement piloté inclut donc une
+  relocalisation cachée vers la sortie, plutôt qu'une force ascensionnelle
+  continue sur toute la hauteur du tuyau.
+- Oracle `/tmp/up-vac-oracle.py` et `.json`, exécution réelle des phases occupées
+  `0x449d9a..0x449edc`, sans audio, collision ni gravité :Y100 jusqu'àl'update72,
+  100,25au73,111au116,117au117,195au130 ; sortie synthétiqueY500au131.
+  Vitesse finale(0,0,10), visibilité rétablie et propriétaire effacé.
+- **Attention àPlayer+0x284 : c'est une dimension/rayon de collision, pas une
+  vitesse verticale.** Son usage dans `0x405ad7..0x405b7f` forme des distances
+  de recherche de collision depuis la normale. L'aspirateur le réduit à20 ;
+  `E:VACPOPOUT` le rétablit à26, avec le son Popout. Ne pas convertir ces valeurs
+  en impulsions verticales ! Le backend actuel ne reproduit pas encore ce
+  changement temporaire de taille physique ni les phases VAC.
+
+Prochaine action concrète : oracle des cylindres avec joueurs, port de leur
+rotation/vitesse ; ensuite trajet VAC et taille temporaire de collision, avec
+passage réel bas→haut sur les deux tuyaux à30/60/120Hz. Analyser HELPINERTIA et
+les LIMIT locaux avant de mettre Up Race dans le menu/campagne/paquet public.

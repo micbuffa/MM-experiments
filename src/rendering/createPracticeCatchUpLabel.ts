@@ -54,7 +54,7 @@ export function createPracticeCatchUpLabel(
   scene: Scene,
   name: string,
   red: boolean,
-  bonus: boolean | number | '+3' = false,
+  bonus: boolean | number | '+3' | '+5' = false,
 ) {
   const digits = [
     ['###', '#.#', '#.#', '#.#', '###'],
@@ -76,11 +76,20 @@ export function createPracticeCatchUpLabel(
             .map((digit) => digits[Number(digit)]![row])
             .join('.'),
         )
-      : bonus === '+3'
-        ? bonus3Lettering
-        : bonus
-          ? bonusLettering
-          : penaltyLettering;
+      : bonus === '+5'
+        ? [
+            '..#...###..',
+            '..#...#....',
+            '.###..###..',
+            '..#.....#..',
+            '..#...###..',
+            ...bonus3Lettering.slice(5),
+          ]
+        : bonus === '+3'
+          ? bonus3Lettering
+          : bonus
+            ? bonusLettering
+            : penaltyLettering;
   const labelWidth = lettering[0]!.length;
   const labelHeight = lettering.length;
   const pixels = new Uint8Array(labelWidth * labelHeight * 4);

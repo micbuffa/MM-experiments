@@ -1,4 +1,10 @@
 import {
+  initialHamsterballTimeBonus,
+  awardHamsterballTimeBonus,
+  stepHamsterballTimeBonus,
+  UP_TIME_BUTTON_OFFSET,
+} from './hamsterballTimeButton';
+import {
   initialUpLifter,
   stepUpLifter,
   upLifterPassengerDelta,
@@ -42,7 +48,6 @@ import {
   carryTowerCatapultMarble,
   towerCatapultLaunchVelocity,
 } from './hamsterballTowerCatapult';
-import { hamsterballCountdown } from './hamsterballTimer';
 import { createHamsterballTar } from './hamsterballTar';
 import {
   arenaSpinnyPose,
@@ -217,6 +222,27 @@ export function createHamsterballSimulation(
         ]
       : [],
   );
+  const timeButtons = movingProps.flatMap((prop, index) =>
+    prop.motion === 'upTimeButton'
+      ? [
+          {
+            prop,
+            index,
+            pressed: false,
+            top: {
+              ...prop.world,
+              batches: prop.world.batches.filter((b) =>
+                b.name.startsWith('N:EXTRATIME'),
+              ),
+            },
+          },
+        ]
+      : [],
+  );
+  const timeBonuses = [
+    initialHamsterballTimeBonus(),
+    initialHamsterballTimeBonus(),
+  ];
   const passengerPoint = { x: 0, y: 0, z: 0 };
   const towerProps = movingProps
     .map((prop, index) => ({ prop, index }))
@@ -458,6 +484,12 @@ export function createHamsterballSimulation(
     physics.resetBadBalls?.();
     physics.resetHamsterballProps?.();
     propHeights.fill(0);
+    for (const bonus of timeBonuses)
+      Object.assign(bonus, initialHamsterballTimeBonus());
+    for (const button of timeButtons) {
+      button.pressed = false;
+      physics.setHamsterballPropHeight?.(button.index, 0);
+    }
     for (const lift of upLifters) {
       lift.state = initialUpLifter(lift.prop.lifterTravelSource ?? 150);
       physics.setHamsterballPropHeight?.(lift.index, 0);
@@ -508,7 +540,7 @@ export function createHamsterballSimulation(
       remainingTime: Math.max(0, p.remainingTime),
       stateTimer: p.stateTimer,
       catchUpTimer: 0,
-      timeBonusTimer: 0,
+      timeBonusTimer: timeBonuses[index]!.notice * HAMSTERBALL_TICK_SECONDS,
       dizzyTimer: p.dizzySeconds,
       hamsterballRespawnScale: p.respawnScale,
       hamsterballSticky: p.glueContact || p.life === 'melting',
@@ -538,7 +570,9 @@ export function createHamsterballSimulation(
       ...(chomperOrigin
         ? { hamsterballChomper: towerChomperPose(chomper) }
         : {}),
-      ...(upLifters.length ? { hamsterballPropHeights: [...propHeights] } : {}),
+      ...(upLifters.length || timeButtons.length
+        ? { hamsterballPropHeights: [...propHeights] }
+        : {}),
       ...(towerProps.length ? { hamsterballPropAngles: [...propAngles] } : {}),
       ...(bumpers.length
         ? { hamsterballBumperFlashes: { ...bumperFlashes } }
@@ -929,10 +963,17 @@ export function createHamsterballSimulation(
       for (let i = 0; i < players.length; i++) {
         const idx = i as 0 | 1;
         const p = players[idx]!;
-        if (!timerFrozen && p.life !== 'goal')
+        if (p.life !== 'goal')
           p.remainingTime = isArena
-            ? Math.max(0, p.remainingTime - dt)
-            : hamsterballCountdown(p.remainingTime, nativeUpdates);
+            ? timerFrozen
+              ? p.remainingTime
+              : Math.max(0, p.remainingTime - dt)
+            : stepHamsterballTimeBonus(
+                p.remainingTime,
+                timeBonuses[idx]!,
+                nativeUpdates,
+                timerFrozen,
+              );
         p.dizzySeconds = Math.max(0, p.dizzySeconds - dt);
         p.noControl = Math.max(0, p.noControl - dt);
         p.noDizzy = Math.max(0, p.noDizzy - dt);
@@ -1136,6 +1177,38 @@ export function createHamsterballSimulation(
             y: p.position.y + radius,
             z: p.position.z,
           };
+          for (const button of timeButtons) {
+            if (
+              button.pressed ||
+              !touchesMousetrap(
+                center,
+                radius,
+                button.prop.origin,
+                button.prop.yaw ?? 0,
+                button.top,
+              )
+            )
+              continue;
+            button.pressed = true;
+            propHeights[button.index] = UP_TIME_BUTTON_OFFSET;
+            physics.setHamsterballPropHeight?.(
+              button.index,
+              UP_TIME_BUTTON_OFFSET,
+            );
+            awardHamsterballTimeBonus(timeBonuses[idx]!);
+            events.push({
+              type: 'hamsterballSfx',
+              player: p.id,
+              sound: 'buzzbonus',
+              gain: hamsterballSoundGain(
+                {
+                  ...button.prop.origin,
+                  y: button.prop.origin.y + UP_TIME_BUTTON_OFFSET,
+                },
+                players.map((p) => p.position),
+              ),
+            });
+          }
           for (const contact of towerContacts) {
             if (
               !touchesMousetrap(
@@ -1253,7 +1326,8 @@ export function createHamsterballSimulation(
             physics.setMarbleKinematic(idx, true);
             events.push({ type: 'shatter', player: p.id });
             allAtGoal = false;
-            if (p.remainingTime > 0) anyTimeLeft = true;
+            if (p.remainingTime > 0 || timeBonuses[idx]!.pending > 0)
+              anyTimeLeft = true;
             continue;
           }
 
@@ -1649,7 +1723,8 @@ export function createHamsterballSimulation(
           }
           if (p.life !== 'active') {
             allAtGoal = false;
-            if (p.remainingTime > 0) anyTimeLeft = true;
+            if (p.remainingTime > 0 || timeBonuses[idx]!.pending > 0)
+              anyTimeLeft = true;
             continue;
           }
 
@@ -1723,7 +1798,12 @@ export function createHamsterballSimulation(
           REMASTER_PHYSICS.marbleRadius,
         );
         if (p.life !== 'goal') allAtGoal = false;
-        if (p.remainingTime > 0 || p.life === 'goal') anyTimeLeft = true;
+        if (
+          p.remainingTime > 0 ||
+          timeBonuses[idx]!.pending > 0 ||
+          p.life === 'goal'
+        )
+          anyTimeLeft = true;
       }
 
       // Native steering decision graph 0x407887..0x407ccd; Havok owns motion/collisions.

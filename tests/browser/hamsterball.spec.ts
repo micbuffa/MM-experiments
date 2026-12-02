@@ -5130,3 +5130,160 @@ for (const hz of [30, 60, 120])
     );
     expect(errors).toEqual([]);
   });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race native time button presses once and credits five seconds at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp-Button.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/up-button-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-button-test');
+    const result = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (name: string) =>
+        parseMeshWorld(
+          new Uint8Array(
+            await (
+              await fetch(`/__local-roms/hamsterball/Levels/${name}.MESHWORLD`)
+            ).arrayBuffer(),
+          ),
+        );
+      const source = await load('LevelUp'),
+        model = await load('LevelUp-Button');
+      const origin = source.markers.find(
+        (m) => m.name === 'TIMEBUTTON',
+      )!.position;
+      const props = [{ world: model, origin, motion: 'upTimeButton' as const }];
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: { ...origin, y: origin.y + 1.5 },
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+        props,
+      );
+      const physics = await createHamsterballPhysics(
+        view.scene,
+        world,
+        false,
+        props,
+      );
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_UP_RACE,
+        physics,
+        false,
+        [0, 0],
+        () => 0.5,
+        props,
+      );
+      sim.skipOpening();
+      let soundCount = 0,
+        sawNotice = false,
+        firstPress = -1;
+      for (let n = 0; n < hz * 4; n++) {
+        const snap = sim.step(1 / hz, []);
+        view.sync(snap, 1 / hz);
+        sawNotice ||= snap.players[0]!.timeBonusTimer > 0;
+        for (const e of snap.events)
+          if (e.type === 'hamsterballSfx' && e.sound === 'buzzbonus') {
+            soundCount++;
+            firstPress = n / hz;
+          }
+        if (n === hz) {
+          await view.scene.whenReadyAsync();
+          view.scene.render();
+        }
+      }
+      const before = {
+        soundCount,
+        sawNotice,
+        firstPress,
+        time: sim.snapshot.players[0]!.remainingTime,
+        pose: sim.snapshot.hamsterballPropHeights,
+        render:
+          view.scene.getTransformNodeByName('hb-prop-0')!.position.y - origin.y,
+        collision:
+          view.scene.getMeshByName('hb-moving-prop-col-0')!.position.y -
+          origin.y,
+        ringCount: source.batches.filter((b) => b.name.startsWith('T:BULLSEYE'))
+          .length,
+      };
+      Object.assign(window, {
+        upButtonTest: {
+          dispose() {
+            physics.dispose();
+            view.dispose();
+            engine.dispose();
+          },
+        },
+      });
+      sim.reset();
+      view.sync(sim.snapshot, 0);
+      sim.skipOpening();
+      sim.step(0.001, []);
+      return {
+        ...before,
+        resetPose: sim.snapshot.hamsterballPropHeights,
+        resetRender:
+          view.scene.getTransformNodeByName('hb-prop-0')!.position.y - origin.y,
+        resetCollision:
+          view.scene.getMeshByName('hb-moving-prop-col-0')!.position.y -
+          origin.y,
+      };
+    }, hz);
+    expect(result.soundCount).toBe(1);
+    expect(result.sawNotice).toBe(true);
+    expect(result.firstPress).toBeLessThan(1);
+    expect(result.time).toBeCloseTo(31.37, 2);
+    expect(result.pose).toEqual([-0.5]);
+    expect(result.render).toBeCloseTo(-0.5, 5);
+    expect(result.collision).toBeCloseTo(-0.5, 5);
+    expect(result.ringCount).toBeGreaterThanOrEqual(2);
+    expect(result.resetPose).toEqual([0]);
+    expect(result.resetRender).toBeCloseTo(0, 5);
+    expect(result.resetCollision).toBeCloseTo(0, 5);
+    if (hz === 60)
+      await page.screenshot({ path: '/tmp/up-race-native-time-button.png' });
+    await page.evaluate(() =>
+      (
+        window as unknown as { upButtonTest: { dispose(): void } }
+      ).upButtonTest.dispose(),
+    );
+    expect(errors).toEqual([]);
+  });

@@ -296,6 +296,7 @@ export interface HamsterballNativeProp {
   readonly origin: Vec3;
   readonly motion:
     | 'upLifter'
+    | 'upTimeButton'
     | 'static'
     | 'drawbridge'
     | 'towerCatapult'

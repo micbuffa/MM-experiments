@@ -306,3 +306,8 @@ LevelUp-Lifter.MESHWORLD de l'installation Hamsterball ignorée par Git. Ces
 fichiers ne sont pas ajoutés au paquet public à ce stade ; GearClank et
 BridgeSlam réutilisent les sons natifs déjà déclarés. Le code de transport et
 ses tests restent du TypeScript, sans copie de l'exécutable ou d'un dump.
+
+Up Race en préparation : le bouton natif `LevelUp-Button.MESHWORLD` reste local,
+non inclus au paquet public tant que le parcours n’est pas prêt. Son effet
+`Sounds/buzzbonus.ogg` provient de la même installation Hamsterball locale ;
+il rejoint la liste explicite des sons du paquet contributeur autorisé.

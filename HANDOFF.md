@@ -38,7 +38,10 @@
   Preview statique9/9 réussis, /tmp/up-control-loop-final-static.log avant publication.
   Lire la dernière section de l'audit et DECISIONS : adaptations Havok explicites,
   aucune prétention de reproduire intégralement le solveur natif.
-- Prochaines actions : publier puis retest trackpad de Michel, traversée complète
+- Publication terminée : source5718cdd, Pagesdcd0891, statut built, version.json
+  public confirme5718cdd. Chrome en ligne2/2 (Up et split2P),
+  /tmp/up-control-loop-final-live.log.
+  Prochaines actions : retest trackpad de Michel, traversée complète
   et intégration campagne après validation. Up reste aperçu hors campagne/arène.
   Préserver les quatre VGM non suivis.
 

@@ -3537,3 +3537,7 @@ split2P), /tmp/up-ramp-live.log.
   la traversée complète du niveau ne sont pas déclarées validées.
 
 Paquet statique final : **9/9 tests réussis**, /tmp/up-control-loop-final-static.log.
+
+Publication : source5718cdd, Pagesdcd0891, statut built ; version.json public
+confirme5718cdd. Chrome en ligne **2/2 réussis** (Up et split2P),
+/tmp/up-control-loop-final-live.log.

@@ -295,6 +295,7 @@ export interface HamsterballNativeProp {
   readonly world: ParsedMeshWorld;
   readonly origin: Vec3;
   readonly motion:
+    | 'upLifter'
     | 'static'
     | 'drawbridge'
     | 'towerCatapult'
@@ -311,6 +312,7 @@ export interface HamsterballNativeProp {
     | 'secretUnlock';
   readonly yaw?: number;
   readonly swirlDegreesPerTick?: number;
+  readonly lifterTravelSource?: number;
 }
 
 /** Transform sphere into the same local space as the animated collider. */

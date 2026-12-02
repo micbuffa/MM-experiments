@@ -1,4 +1,10 @@
 import {
+  initialUpLifter,
+  stepUpLifter,
+  upLifterPassengerDelta,
+  upLifterSound,
+} from './hamsterballUpLifter';
+import {
   HAMSTERBALL_RESPAWN_SECONDS,
   stepHamsterballRespawnScale,
 } from './hamsterballRespawn';
@@ -199,6 +205,19 @@ export function createHamsterballSimulation(
     ];
   });
   const propAngles = movingProps.map(() => 0);
+  const propHeights = movingProps.map(() => 0);
+  const upLifters = movingProps.flatMap((prop, index) =>
+    prop.motion === 'upLifter'
+      ? [
+          {
+            prop,
+            index,
+            state: initialUpLifter(prop.lifterTravelSource ?? 150),
+          },
+        ]
+      : [],
+  );
+  const passengerPoint = { x: 0, y: 0, z: 0 };
   const towerProps = movingProps
     .map((prop, index) => ({ prop, index }))
     .filter(({ prop }) => prop.motion.startsWith('tower'));
@@ -438,6 +457,11 @@ export function createHamsterballSimulation(
     maceImpacts.clear();
     physics.resetBadBalls?.();
     physics.resetHamsterballProps?.();
+    propHeights.fill(0);
+    for (const lift of upLifters) {
+      lift.state = initialUpLifter(lift.prop.lifterTravelSource ?? 150);
+      physics.setHamsterballPropHeight?.(lift.index, 0);
+    }
     for (const mace of maces)
       mace.state = initialTowerMace(mace.staggered, isArena);
     chomper = initialTowerChomper();
@@ -514,6 +538,7 @@ export function createHamsterballSimulation(
       ...(chomperOrigin
         ? { hamsterballChomper: towerChomperPose(chomper) }
         : {}),
+      ...(upLifters.length ? { hamsterballPropHeights: [...propHeights] } : {}),
       ...(towerProps.length ? { hamsterballPropAngles: [...propAngles] } : {}),
       ...(bumpers.length
         ? { hamsterballBumperFlashes: { ...bumperFlashes } }
@@ -651,6 +676,57 @@ export function createHamsterballSimulation(
         );
       maceImpacts.clear();
       for (let n = 0; n < nativeUpdates; n++) {
+        for (const lift of upLifters) {
+          const before = lift.state,
+            sound = upLifterSound(before);
+          lift.state = stepUpLifter(before);
+          for (let i = 0; i < players.length; i++) {
+            const player = players[i]!;
+            if (player.life !== 'active' && player.life !== 'falling') continue;
+            passengerPoint.x = player.position.x;
+            passengerPoint.y =
+              player.position.y + REMASTER_PHYSICS.marbleRadius;
+            passengerPoint.z = player.position.z;
+            const delta = upLifterPassengerDelta(
+              passengerPoint,
+              lift.prop.origin,
+              before.offsetSource,
+              lift.state.offsetSource,
+            );
+            if (delta !== 0) {
+              player.position = {
+                ...player.position,
+                y: player.position.y + delta,
+              };
+              physics.setMarblePosition(i as 0 | 1, player.position);
+            }
+          }
+          propHeights[lift.index] = lift.state.offsetSource * 0.025;
+          physics.setHamsterballPropHeight?.(
+            lift.index,
+            propHeights[lift.index]!,
+          );
+          if (sound) {
+            const soundOffset =
+              sound === 'GearClank'
+                ? before.offsetSource + (before.remaining % 40)
+                : lift.state.offsetSource;
+            events.push({
+              type: 'hamsterballSfx',
+              player: 1,
+              sound,
+              gain:
+                0.25 *
+                hamsterballSoundGain(
+                  {
+                    ...lift.prop.origin,
+                    y: lift.prop.origin.y + soundOffset * 0.025,
+                  },
+                  players.map((p) => p.position),
+                ),
+            });
+          }
+        }
         const bridgeStep = stepTowerDrawbridge(towerBridge);
         towerBridge = bridgeStep.state;
         towerTrapdoor = stepTowerTrapdoor(towerTrapdoor);

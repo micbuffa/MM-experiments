@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { initialUpLifter, stepUpLifter } from './hamsterballUpLifter';
+import {
+  initialUpLifter,
+  stepUpLifter,
+  upLifterPassengerDelta,
+  upLifterSound,
+} from './hamsterballUpLifter';
 
 // Checkpoints executed in the original x86 block0x44a0e8..0x44a4e9,
 // with audio-device calls skipped and an empty passenger list.
@@ -55,4 +60,78 @@ it('uses the native150-unit default and rejects invalid configured travels', () 
   expect(initialUpLifter(0)).toEqual(initialUpLifter());
   for (const value of [-1, 0.5, Infinity, NaN])
     expect(() => initialUpLifter(value)).toThrow(/travel/);
+});
+
+it('matches executed x86 passenger windows, including entering during an update and strict XZ edges', () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  for (const [x, y, z, finalY] of [
+    [0, 0, 0, 3],
+    [75, 0, 0, 0],
+    [-75, 0, 0, 0],
+    [0, 51, 0, 53],
+    [0, -49, 0, -49],
+    [0, -48.9, 0, -45.900001525878906],
+    [0, 0, 75, 0],
+    [0, 0, -75, 0],
+  ]) {
+    const point = { x: x! * 0.025, y: y! * 0.025, z: z! * 0.025 };
+    expect(
+      Math.fround(y!) + upLifterPassengerDelta(point, origin, 0, 3) / 0.025,
+    ).toBeCloseTo(finalY!, 6);
+  }
+  for (const [y, finalY] of [
+    [150, 144],
+    [199, 199],
+    [198, 192],
+    [100, 94],
+  ]) {
+    const point = { x: 0, y: y! * 0.025, z: 0 };
+    expect(
+      y! + upLifterPassengerDelta(point, origin, 150, 144) / 0.025,
+    ).toBeCloseTo(finalY!, 6);
+  }
+  expect(
+    upLifterPassengerDelta({ x: 0, y: 3 * 0.025, z: 0 }, origin, 3, 0),
+  ).toBeCloseTo(-0.075);
+  expect(
+    upLifterPassengerDelta({ x: 0, y: 52 * 0.025, z: 0 }, origin, 3, 0),
+  ).toBe(0);
+  expect(upLifterPassengerDelta(origin, origin, 0, 0)).toBe(0);
+});
+it('keeps transport translation-invariant on the negative-height Up Race platforms', () => {
+  const origin = {
+    x: -63.627801513671876,
+    y: -73.47320556640625,
+    z: 31.349090576171875,
+  };
+  expect(
+    upLifterPassengerDelta({ ...origin, y: origin.y + 0.35 }, origin, 0, 3),
+  ).toBeCloseTo(0.075);
+  expect(
+    upLifterPassengerDelta(
+      { ...origin, y: origin.y + 3.75 + 0.35 },
+      origin,
+      150,
+      144,
+    ),
+  ).toBeCloseTo(-0.15);
+});
+it('emits native movement sounds once at each threshold and on reaching the bottom', () => {
+  for (const [travel, count] of [
+    [150, 3],
+    [225, 5],
+  ]) {
+    let state = initialUpLifter(travel);
+    const sounds: string[] = [];
+    do {
+      const sound = upLifterSound(state);
+      if (sound) sounds.push(sound);
+      state = stepUpLifter(state);
+    } while (state.stage !== 0 || state.remaining !== 60);
+    expect(sounds.filter((s) => s === 'GearClank')).toHaveLength(count!);
+    expect(sounds.filter((s) => s === 'BridgeSlam')).toHaveLength(1);
+  }
+  expect(upLifterSound({ ...initialUpLifter(), stage: 1, remaining: 41 })).toBe(
+    'GearClank',
+  );
 });

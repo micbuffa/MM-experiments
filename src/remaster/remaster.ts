@@ -829,6 +829,12 @@ async function bootRemaster() {
               },
               motion: ref.motion,
               yaw: (-marker.rotation.y * Math.PI) / 180,
+              ...(ref.motion === 'upLifter'
+                ? {
+                    lifterTravelSource:
+                      Number.parseInt(marker.name.slice(6), 10) || 0,
+                  }
+                : {}),
               swirlDegreesPerTick:
                 hbProgress.difficulty === 'pipsqueak' ? 0.25 : 0.5,
             });

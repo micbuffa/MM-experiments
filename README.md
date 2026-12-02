@@ -220,5 +220,11 @@ reste en cours de portage et ne figure pas encore dans la campagne.
 
 Le cycle des ascenseurs d'Up Race est maintenant porté et testé contre les
 instructions x86 originales :185updates de11ms pour150unités source,
-223updates pour225unités. Le transport des passagers et l'intégration au
-terrain restent à réaliser ; Up Race n'est pas encore proposé dans le menu.
+223updates pour225unités. Le transport des passagers, le rendu et les collisions des trois ascenseurs
+sont raccordés et testés à30/60/120Hz sur le terrain original. Les cylindres,
+le bouton de temps et les aspirateurs restent à porter ; Up Race n'est pas
+encore proposé dans le menu.
+
+Vérification locale des ascenseurs, avec l'installation Hamsterball présente :
+`PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts --grep "Up Race native lifters"`.
+La campagne et la version publique restent à cinq courses à ce stade.

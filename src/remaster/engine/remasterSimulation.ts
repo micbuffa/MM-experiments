@@ -324,6 +324,7 @@ export interface RemasterSnapshot {
     readonly angle: number;
     readonly height: number;
   };
+  readonly hamsterballPropHeights?: readonly number[];
   readonly hamsterballPropAngles?: readonly number[];
   readonly hamsterballBumperFlashes?: Readonly<Record<string, number>>;
   readonly hamsterballSecretOpacity?: readonly number[];

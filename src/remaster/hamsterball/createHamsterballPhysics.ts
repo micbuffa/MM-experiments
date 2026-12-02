@@ -207,6 +207,7 @@ export async function createHamsterballPhysics(
   );
 
   const propAngles = new Map<number, number>();
+  const propHeights = new Map<number, number>();
 
   // Animated kinematic props (e.g. Level 2 drawbridge hinged at local origin).
   // Moving props use their original triangle geometry; no enlarged box deck.
@@ -245,7 +246,9 @@ export async function createHamsterballPhysics(
     // Neither support may amplify an edge contact into a launch. MULTIPLY
     // overrides the sphere's MAXIMUM restitution mode.
     const isSecret = prop.motion === 'secret' || prop.motion === 'secretUnlock';
+    const isGroundSupport = isSecret || prop.motion === 'upLifter';
     shape.material =
+      prop.motion === 'upLifter' ||
       prop.motion === 'swirl' ||
       prop.motion === 'arenaSwirl' ||
       prop.motion === 'waterwheel' ||
@@ -253,10 +256,10 @@ export async function createHamsterballPhysics(
       prop.motion === 'secret' ||
       prop.motion === 'secretUnlock'
         ? {
-            friction: isSecret ? 0.38 : 0,
-            staticFriction: isSecret ? 0.38 : 0,
+            friction: isGroundSupport ? 0.38 : 0,
+            staticFriction: isGroundSupport ? 0.38 : 0,
             restitution: 0,
-            frictionCombine: isSecret
+            frictionCombine: isGroundSupport
               ? PhysicsMaterialCombineMode.MINIMUM
               : PhysicsMaterialCombineMode.MULTIPLY,
             restitutionCombine: PhysicsMaterialCombineMode.MULTIPLY,
@@ -269,7 +272,8 @@ export async function createHamsterballPhysics(
           };
     const body = new PhysicsBody(
       mesh,
-      prop.motion === 'swirl' ||
+      prop.motion === 'upLifter' ||
+        prop.motion === 'swirl' ||
         prop.motion === 'arenaSwirl' ||
         prop.motion === 'secret' ||
         prop.motion === 'secretUnlock'
@@ -442,11 +446,15 @@ export async function createHamsterballPhysics(
           active ? PhysicsMotionType.DYNAMIC : PhysicsMotionType.ANIMATED,
         );
     },
+    setHamsterballPropHeight(index, offset) {
+      propHeights.set(index, offset);
+    },
     setHamsterballPropAngle(index, radians) {
       propAngles.set(index, radians);
     },
     resetHamsterballProps() {
       propAngles.clear();
+      propHeights.clear();
       propTime = 0;
     },
     step(dt: number): void {
@@ -474,10 +482,17 @@ export async function createHamsterballPhysics(
               : 0,
             tmpPropQuat,
           );
-          if (col.motion === 'waterwheel' || col.motion.startsWith('tower')) {
+          if (
+            col.motion === 'upLifter' ||
+            col.motion === 'waterwheel' ||
+            col.motion.startsWith('tower')
+          ) {
             // Native mechanisms replace their pose directly. TELEPORT prevents
-            // Havok from synthesizing a launch from their angular displacement.
+            // Havok from synthesizing a launch from their prescribed displacement.
             col.body.disablePreStep = false;
+            if (col.motion === 'upLifter')
+              col.mesh.position.y =
+                col.originVec.y + (propHeights.get(col.index) ?? 0);
             col.mesh.rotationQuaternion!.copyFrom(tmpPropQuat);
             col.body.setAngularVelocity(Vector3.ZeroReadOnly);
             col.body.setLinearVelocity(Vector3.ZeroReadOnly);

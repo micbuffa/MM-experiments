@@ -85,3 +85,32 @@ soit1,25unité monde, et les bornes X/Z sont strictement±75source units
 entrant dans la fenêtre en cours d'update soit transporté correctement.
 Cette condition a été lue dans le code ; le test d'exécution avec passagers
 reste à faire avant intégration.
+
+## Transport et intégration des ascenseurs — 2 décembre 2026
+
+Exécution réalisée avec passagers : /tmp/up-lifter-passengers-oracle.py et .json.
+Le bloc0x44a0e8..0x44a4e9 et sa fonction fabs0x4caa94/0x4ced6c s'exécutent ;
+seuls les appareils audio sont sautés. Entrées synthétiques aux bornes X/Z±75
+et hauteur±50. Un passager à hauteur51part de51et finit53en montée0→3 :
+il entre au deuxième sous-pas. Aux bornes X/Z exactes, aucun transport.
+Descente150→144 : passagers150→144,199→199,198→192,100→94 ; dernier pas3→0
+correct. Le calcul TypeScript reproduit ces cas, y compris les float32.
+
+Sources des sons vérifiées : GearClank = Game+0x474, enregistrement0x4304a1 ;
+BridgeSlam = Game+0x478,0x4304ba. Montée : son avant chaque mouvement dont le
+compteur restant est multiple40 ; descente : son au bas. Gain0,25 et position
+mobile, pas de nouveau fichier son commercial requis.
+
+Trois ascenseurs natifs raccordés aux poses de scène et aux coques Havok,
+transport simultané de joueurs indépendants, contrôle horizontal préservé,
+aucune impulsion verticale ajoutée. Coques statiques téléportées pour éviter
+l'éjection par un collider animé. Reset vérifié sur scène, coques et passagers.
+Oracle intégré aux tests purs ; Chrome30/60/120Hz sur le terrain original,
+2P en split screen, plusieurs cycles, capture inspectée.
+
+Prochaine étape : SPEEDCYLINDER (constructeur0x44a510, contact0x44abd0),
+TIMEBUTTON (0x44ac80, activation0x44ae60 et callback0x41ebe2), puis VAC-IN/OUT/VEC.
+E:HELPINERTIA écrit2,5 dans Player+0x2a4, UNHELPINERTIA écrit5 ; analyser l'usage
+de ce champ avant de l'assimiler à l'amortissement Havok. Auditer aussi les
+LIMIT locaux des sous-meshes. La définition Up reste volontairement hors menu
+et hors paquet public ; ces essais ne valident pas encore sa traversée entière.

@@ -256,6 +256,7 @@ export function createHamsterballScene(
     readonly motion: HamsterballPropMotion;
     readonly yaw: number;
     readonly index: number;
+    readonly originY: number;
     readonly swirlDegreesPerTick?: number;
     readonly meshes: readonly AbstractMesh[];
   }[] = [];
@@ -320,6 +321,7 @@ export function createHamsterballScene(
       motion: prop.motion,
       yaw: prop.yaw ?? 0,
       index: pIdx,
+      originY: prop.origin.y,
       swirlDegreesPerTick: prop.swirlDegreesPerTick ?? 0.5,
       meshes: root.getChildMeshes(),
     });
@@ -746,6 +748,9 @@ export function createHamsterballScene(
                 prop.index,
                 prop.swirlDegreesPerTick,
               );
+        if (prop.motion === 'upLifter')
+          prop.root.position.y =
+            prop.originY + (snapshot.hamsterballPropHeights?.[prop.index] ?? 0);
         if (prop.motion === 'secret' || prop.motion === 'secretUnlock')
           for (const mesh of prop.meshes)
             mesh.visibility =

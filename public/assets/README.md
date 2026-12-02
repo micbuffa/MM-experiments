@@ -300,3 +300,9 @@ Arena-Tower.MESHWORLD, issu de l'installation Hamsterball locale, et réutilise
 les modèles Level4-Mace/Catapult/Turret et Arena-SpawnPlatform déjà listés.
 Aucun binaire de jeu ajouté au dépôt. L'extraction locale Up Race reste hors
 campagne et hors paquet ; son modèle de cycle est du code TypeScript original.
+
+Les essais locaux d'ascenseurs Up Race utilisent LevelUp.MESHWORLD et
+LevelUp-Lifter.MESHWORLD de l'installation Hamsterball ignorée par Git. Ces
+fichiers ne sont pas ajoutés au paquet public à ce stade ; GearClank et
+BridgeSlam réutilisent les sons natifs déjà déclarés. Le code de transport et
+ses tests restent du TypeScript, sans copie de l'exécutable ou d'un dump.

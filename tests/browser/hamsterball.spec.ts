@@ -4918,3 +4918,215 @@ test('Tower Arena unlocks separately and runs its native maces,20-unit catapult 
   await page.screenshot({ path: '/tmp/tower-arena-native.png' });
   expect(errors).toEqual([]);
 });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race native lifters carry independent passengers without launching them at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp-Lifter.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.route('**/up-lifter-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-lifter-test');
+    const result = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (name: string) =>
+        parseMeshWorld(
+          new Uint8Array(
+            await (
+              await fetch(`/__local-roms/hamsterball/Levels/${name}.MESHWORLD`)
+            ).arrayBuffer(),
+          ),
+        );
+      const source = await load('LevelUp'),
+        model = await load('LevelUp-Lifter');
+      const props = source.markers
+        .filter((m) => m.name.startsWith('LIFTER'))
+        .map((m) => ({
+          origin: m.position,
+          motion: 'upLifter' as const,
+          world: model,
+          lifterTravelSource: Number.parseInt(m.name.slice(6), 10) || 0,
+        }));
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: props[0]!.origin,
+        spawn2P: [props[0]!.origin, props[1]!.origin] as const,
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true),
+        view = createHamsterballScene(
+          engine,
+          world,
+          '/__local-roms/hamsterball/Textures/',
+          props,
+        );
+      const physics = await createHamsterballPhysics(
+          view.scene,
+          world,
+          true,
+          props,
+        ),
+        sim = createHamsterballSimulation(
+          world,
+          HAMSTERBALL_UP_RACE,
+          physics,
+          true,
+          [0, 0],
+          () => 0.5,
+          props,
+        );
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      let maxRiseVelocity = 0,
+        maxError = 0,
+        minHeight = Infinity,
+        maxHeight = -Infinity;
+      const lives = new Set<string>(),
+        sounds: string[] = [];
+      for (let n = 0; n < Math.ceil(hz * 7.5); n++) {
+        const snap = sim.step(1 / hz, []);
+        view.sync(snap, 1 / hz);
+        for (let p = 0; p < 2; p++) {
+          const player = snap.players[p]!;
+          lives.add(player.life);
+          maxRiseVelocity = Math.max(maxRiseVelocity, player.velocity.y);
+          if (n > hz / 2)
+            maxError = Math.max(
+              maxError,
+              Math.abs(
+                player.position.y -
+                  props[p]!.origin.y -
+                  snap.hamsterballPropHeights![p]!,
+              ),
+            );
+        }
+        minHeight = Math.min(minHeight, snap.hamsterballPropHeights![0]!);
+        maxHeight = Math.max(maxHeight, snap.hamsterballPropHeights![0]!);
+        for (const event of snap.events)
+          if (event.type === 'hamsterballSfx') sounds.push(event.sound);
+      }
+      await view.scene.whenReadyAsync();
+      view.scene.render();
+      const renderHeights = props.map(
+        (p, i) =>
+          view.scene.getTransformNodeByName(`hb-prop-${i}`)!.position.y -
+          p.origin.y,
+      );
+      const collisionHeights = props.map(
+        (p, i) =>
+          view.scene.getMeshByName(`hb-moving-prop-col-${i}`)!.position.y -
+          p.origin.y,
+      );
+      const heights = [...sim.snapshot.hamsterballPropHeights!];
+      const opening = () => {
+        sim.reset();
+        view.sync(sim.snapshot, 1 / hz);
+      };
+      Object.assign(window, {
+        upLifterTest: {
+          reset() {
+            opening();
+            sim.skipOpening();
+            view.sync(sim.step(1 / hz, []), 1 / hz);
+            view.scene.render();
+            return {
+              heights: sim.snapshot.hamsterballPropHeights,
+              render: props.map(
+                (p, i) =>
+                  view.scene.getTransformNodeByName(`hb-prop-${i}`)!.position
+                    .y - p.origin.y,
+              ),
+              collision: props.map(
+                (p, i) =>
+                  view.scene.getMeshByName(`hb-moving-prop-col-${i}`)!.position
+                    .y - p.origin.y,
+              ),
+            };
+          },
+          dispose() {
+            physics.dispose();
+            view.dispose();
+            engine.dispose();
+          },
+        },
+      });
+      return {
+        maxRiseVelocity,
+        maxError,
+        minHeight,
+        maxHeight,
+        lives: [...lives],
+        sounds,
+        renderHeights,
+        collisionHeights,
+        heights,
+      };
+    }, hz);
+    expect(result.lives).toEqual(['active']);
+    expect(result.maxRiseVelocity).toBeLessThan(1);
+    expect(result.maxError).toBeLessThan(0.08);
+    expect(result.minHeight).toBe(0);
+    expect(result.maxHeight).toBe(5.625);
+    for (let i = 0; i < 3; i++) {
+      expect(result.renderHeights[i]).toBeCloseTo(result.heights[i]!, 5);
+      expect(result.collisionHeights[i]).toBeCloseTo(result.heights[i]!, 5);
+    }
+    expect(result.sounds).toContain('GearClank');
+    expect(result.sounds).toContain('BridgeSlam');
+    if (hz === 60)
+      await page.screenshot({ path: '/tmp/up-race-native-lifters.png' });
+    const reset = await page.evaluate(() =>
+      (
+        window as unknown as {
+          upLifterTest: {
+            reset(): {
+              heights: number[];
+              render: number[];
+              collision: number[];
+            };
+          };
+        }
+      ).upLifterTest.reset(),
+    );
+    expect(reset).toEqual({
+      heights: [0, 0, 0],
+      render: [0, 0, 0],
+      collision: [0, 0, 0],
+    });
+    await page.evaluate(() =>
+      (
+        window as unknown as { upLifterTest: { dispose(): void } }
+      ).upLifterTest.dispose(),
+    );
+    expect(errors).toEqual([]);
+  });

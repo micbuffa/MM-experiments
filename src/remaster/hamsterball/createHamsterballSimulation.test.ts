@@ -4,7 +4,10 @@ import type {
   PhysicsMarbleSnapshot,
   RemasterPhysicsBackend,
 } from '../engine/remasterSimulation';
-import { getHamsterballCourse } from './hamsterballCatalog';
+import {
+  getHamsterballCourse,
+  HAMSTERBALL_UP_RACE,
+} from './hamsterballCatalog';
 import { createHamsterballSimulation } from './createHamsterballSimulation';
 import type { ParsedMeshWorld } from './parseMeshWorld';
 
@@ -1406,3 +1409,56 @@ for (const distance of [0, 2, 2.01])
       distance === 0 ? 'shattered' : 'active',
     );
   });
+
+it('carries each Up Race passenger vertically without borrowing the other player position or adding launch velocity', () => {
+  const world = {
+    ...makeMockWorld(),
+    spawn2P: [
+      { x: 0, y: 0, z: 0 },
+      { x: 2.01, y: 0, z: 0 },
+    ] as const,
+  };
+  const physics = makeStubPhysics();
+  const heights: number[] = [];
+  const backend = {
+    ...physics,
+    setHamsterballPropHeight(_index: number, height: number) {
+      heights.push(height);
+    },
+  };
+  const prop = {
+    motion: 'upLifter' as const,
+    origin: { x: 0, y: 0, z: 0 },
+    lifterTravelSource: 150,
+    world: makeMockWorld(),
+  };
+  const sim = createHamsterballSimulation(
+    world,
+    HAMSTERBALL_UP_RACE,
+    backend,
+    true,
+    [0, 0],
+    () => 0,
+    [prop],
+  );
+  sim.skipOpening();
+  const start = sim.snapshot.players.map((p) => ({ ...p.position }));
+  const events: string[] = [];
+  for (let tick = 0; tick < 110; tick++)
+    for (const event of sim.step(0.011, []).events)
+      if (event.type === 'hamsterballSfx') events.push(event.sound);
+  expect(sim.snapshot.hamsterballPropHeights).toEqual([3.75]);
+  expect(sim.snapshot.players[0]!.position.y - start[0]!.y).toBeCloseTo(3.75);
+  expect(sim.snapshot.players[1]!.position).toEqual(start[1]);
+  expect(sim.snapshot.players[0]!.velocity.y).toBe(0);
+  expect(events.filter((s) => s === 'GearClank')).toHaveLength(3);
+  for (let tick = 110; tick < 185; tick++)
+    for (const event of sim.step(0.011, []).events)
+      if (event.type === 'hamsterballSfx') events.push(event.sound);
+  expect(sim.snapshot.hamsterballPropHeights).toEqual([0]);
+  expect(sim.snapshot.players[0]!.position.y).toBeCloseTo(start[0]!.y);
+  expect(events.filter((s) => s === 'BridgeSlam')).toHaveLength(1);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropHeights).toEqual([0]);
+  expect(heights.at(-1)).toBe(0);
+});

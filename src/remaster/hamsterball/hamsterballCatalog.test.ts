@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   HAMSTERBALL_COURSES,
+  HAMSTERBALL_UP_RACE,
   matchesHamsterballMarker,
   HAMSTERBALL_MENU_COURSES,
   getHamsterballCourseNumber,
@@ -134,4 +135,24 @@ it('provides Tower Arena separately from the race campaign with native mechanism
   expect(HAMSTERBALL_MENU_COURSES.some((course) => course.index === 102)).toBe(
     false,
   );
+});
+
+it('keeps Up Race preparation out of the playable campaign while defining its native lifters and time', () => {
+  expect(HAMSTERBALL_UP_RACE).toMatchObject({
+    index: 6,
+    preview: true,
+    meshWorldFile: 'LevelUp.MESHWORLD',
+    musicIndex: 6,
+    timerSeconds: 30,
+  });
+  expect(HAMSTERBALL_UP_RACE.subMeshes).toEqual([
+    {
+      markerName: 'LIFTER',
+      markerMatch: 'prefix',
+      motion: 'upLifter',
+      meshWorldFile: 'LevelUp-Lifter.MESHWORLD',
+    },
+  ]);
+  expect(getHamsterballCourse(6)).toBeUndefined();
+  expect(getNextHamsterballCourse(5)).toBeUndefined();
 });

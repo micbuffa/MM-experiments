@@ -1343,3 +1343,20 @@ uniquement la vitesse native20 contre17 dans la course.
 hamsterballUpLifter contient seulement le cycle pur des futurs ascenseurs,
 avec offset en unités source, aucun objet Babylon/Havok. Il n'est pas encore
 raccordé à un parcours jouable. Couverture et checkpoints x86 dans ses tests.
+
+### Transport des ascenseurs Up Race — 2 décembre 2026
+
+hamsterballUpLifter vérifie la fenêtre native de passager après chaque mouvement
+source unitaire. Le calcul reçoit le centre physique et retourne un deltaY,
+sans changer la vitesse ni les axesX/Z. La simulation possède les trois cycles,
+leurs paramètres150/225 et les sons GearClank/BridgeSlam ; elle avance selon les
+updates natifs11ms et publie hamsterballPropHeights, offsets monde par index
+relatifs aux origines de props. Le backend possède setHamsterballPropHeight :
+coques statiques déplacées par téléportation, sans vitesse de plateforme déduite
+par Havok. Le transport des joueurs est explicite et leur dynamique reste dans
+Havok. Les racines visuelles utilisent exactement les mêmes offsets.
+
+Reset remet cycles, offsets et coques à zéro ; meshes/corps restent possédés et
+libérés par le backend et la scène existants. Aucun autre moteur, timer ou
+observer. La définition Up Race reste hors menu/campagne tant que ses autres
+mécanismes ne sont pas raccordés.

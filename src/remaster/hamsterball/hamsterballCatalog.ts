@@ -1,6 +1,7 @@
 import type { HamsterballDifficulty } from './hamsterballProgress';
 import { nativeBridgePose } from './hamsterballBridge';
 export type HamsterballPropMotion =
+  | 'upLifter'
   | 'static'
   | 'drawbridge'
   | 'towerCatapult'
@@ -258,6 +259,28 @@ export const HAMSTERBALL_TOWER_ARENA: HamsterballCourseMeta = {
   medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
   camAngle: 0.88,
 };
+/** Native Up Race preparation; kept outside the menu/campaign until VAC and cylinders are ready. */
+export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
+  id: 'hamsterball-up',
+  index: 6,
+  musicIndex: 6,
+  preview: true,
+  name: 'Up Race',
+  meshWorldFile: 'LevelUp.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'LIFTER',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelUp-Lifter.MESHWORLD',
+      motion: 'upLifter',
+    },
+  ],
+  timerSeconds: 30,
+  parSeconds: 25,
+  medals: { bronze: 40.8, silver: 35.1, gold: 32, weasel: 29.7 },
+  camAngle: 0.33,
+};
+
 export const HAMSTERBALL_ARENAS = [
   HAMSTERBALL_DIZZY_ARENA,
   HAMSTERBALL_TOWER_ARENA,

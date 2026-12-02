@@ -1484,3 +1484,15 @@ utiliser BREAKER à l'impact pour l'arène, préserver le contact de Tower Race.
 Up Race reste hors catalogue tant que ses mécanismes et sa traversée ne sont
 pas raccordés ; son premier module est pur, couvert et vérifié par exécution
 locale des instructions x86, avec limites documentées dans l'audit.
+
+## 2026-12-02 — Ascenseurs Up Race : transport explicite et coques téléportées
+
+Le code original transporte les passagers par incréments de position après
+chaque unité source de déplacement, sans impulsion. Garder cette règle dans
+hamsterballUpLifter, indépendante de BabylonJS, et fournir un offsetY commun à
+la scène et au backend. Une coque statique téléportée évite que Havok ne déduise
+une vitesse de plateforme qui s'ajouterait au transport natif. Réutilisation des
+API déjà présentes PhysicsBody.disablePreStep et PhysicsMotionType.STATIC ;
+validation réelle30/60/120Hz, sans éjection ni désalignement.
+Les définitions et paramètres d'Up Race restent hors catalogue jouable jusqu'au
+raccordement des autres mécanismes. Aucun nouvel asset commercial publié.

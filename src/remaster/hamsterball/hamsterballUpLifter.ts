@@ -1,3 +1,6 @@
+import type { Vec3 } from '../levels/remasterLevel';
+import { HAMSTERBALL_WORLD_SCALE as SCALE } from './parseMeshWorld';
+
 /** Native Up Race lifter0x449ef0/0x44a0e8. Heights remain in source units. */
 export interface UpLifterState {
   readonly stage: 0 | 1 | 2 | 3;
@@ -32,4 +35,41 @@ export function stepUpLifter(state: UpLifterState): UpLifterState {
     remaining: remaining > 0 ? remaining : rising ? 50 : 60,
     stage: remaining > 0 ? state.stage : rising ? 2 : 0,
   };
+}
+
+/** Native0x44a200/0x44a390; return world-space delta for the sphere centre.
+ * Check after each source-unit movement: a passenger can enter mid-update.
+ */
+export function upLifterPassengerDelta(
+  point: Vec3,
+  origin: Vec3,
+  fromOffsetSource: number,
+  toOffsetSource: number,
+): number {
+  const px = Math.fround(point.x / SCALE),
+    pz = Math.fround(point.z / SCALE);
+  const x = Math.fround(origin.x / SCALE),
+    z = Math.fround(origin.z / SCALE);
+  if (px <= x - 75 || px >= x + 75 || pz <= z - 75 || pz >= z + 75) return 0;
+  const initialY = Math.fround(point.y / SCALE);
+  let y = initialY,
+    height = Math.fround(Math.fround(origin.y / SCALE) + fromOffsetSource);
+  const movement = toOffsetSource - fromOffsetSource,
+    direction = Math.sign(movement);
+  for (let n = 0; n < Math.abs(movement); n++) {
+    height = Math.fround(height + direction);
+    if (Math.abs(y - height) < 50) y = Math.fround(y + direction);
+  }
+  return (y - initialY) * SCALE;
+}
+
+/** GearClank at each40th remaining source unit upward; BridgeSlam at the bottom. */
+export function upLifterSound(
+  state: UpLifterState,
+): 'GearClank' | 'BridgeSlam' | undefined {
+  if (state.stage === 3 && state.remaining <= 6) return 'BridgeSlam';
+  if (state.stage === 1)
+    for (let n = 0; n < Math.min(3, state.remaining); n++)
+      if ((state.remaining - n) % 40 === 0) return 'GearClank';
+  return undefined;
 }

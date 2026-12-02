@@ -1,5 +1,32 @@
 # Handoff
 
+## Up Race : ascenseurs et passagers raccordés — 2 décembre 2026
+
+- Suite demandée par Michel : trois ascenseurs natifs sur LevelUp.MESHWORLD,
+  avec LevelUp-Lifter, courses150/225, transport explicite des deux joueurs.
+- Oracle x86 exécuté avec passagers et fonction fabs réelle ; bornes strictes,
+  entrée en milieu d'update et descente partielle vérifiées. Sous-pas source
+  conservés, coordonnées float32, fenêtre X/Z±75 et hauteur<50. Sons natifs
+  GearClank/BridgeSlam identifiés dans le registre original, gain0,25.
+- Nouveau motion upLifter et lifterTravelSource. Simulation propriétaire des
+  cycles ; snapshot hamsterballPropHeights = offsets monde relatifs par index.
+  setHamsterballPropHeight côté backend, coques statiques téléportées sans
+  vitesse de plateforme ; transport vertical explicite, dynamique Havok gardée.
+  Rendu et collisions alignés, reset et cleanup existants. Pas de nouveau timer.
+- HAMSTERBALL_UP_RACE décrit les ascenseurs et la durée30/35/40s selon difficulté,
+  mais reste hors lookup/menu/campagne. Le parcours ne doit pas être annoncé
+  jouable avant SPEEDCYLINDER/TIMEBUTTON/VAC et traversée. Aucun asset Up ajouté
+  au paquet public ; la version publique Tower Arena reste inchangée.
+- npm run check réussi :999tests/153fichiers, couverture95,45/91,53/97,20/95,99%.
+  Chrome complet116/116 ; essais natifs2P30/60/120Hz sur7,5s de simulation,
+  pas d'éjection, suivi vertical des passagers, poses et reset vérifiés.
+  Capture /tmp/up-race-native-lifters.png inspectée. Journaux :
+  /tmp/up-lifters-check.log, /tmp/up-lifters-browser-full.log.
+- Oracle /tmp/up-lifter-passengers-oracle.py et .json ; méthode et prochaines
+  adresses dans docs/remaster/hamsterball-next-courses-audit.md. Préserver les
+  quatre VGM non suivis. Prochaine tâche : cylindres, puis bouton/aspirateurs,
+  triggers d'inertie et LIMIT locaux avant de proposer Up au menu.
+
 ## Tower Arena jouable, cycle Up Race porté — 2 décembre 2026
 
 - Suite demandée par Michel. Tower Arena est raccordée hors campagne, index102,

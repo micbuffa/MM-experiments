@@ -3364,3 +3364,21 @@ humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
   Logs /tmp/tower-arena-preview-final.log et /tmp/tower-arena-live-final.log.
   Le chargeur d'arène conserve son profil Normal actuel. Combat continu et
   confort restent à essayer par Michel ; quatre joueurs non pris en charge.
+
+## Ascenseurs Up Race avec passagers — 2 décembre 2026
+
+- Implémenté : transport natif par sous-pas, poseY partagée scène/collision,
+  trois ascenseurs150/225, sons natifs, reset. Le reste d'Up Race reste à porter.
+- Oracle x86 exécuté avec passagers synthétiques et fabs originale : entrées
+  aux seuils, entrée au deuxième sous-pas, descente6 et dernier pas3. Comparaison
+  déterministe des sorties, float32 et cycles dans hamsterballUpLifter.test.ts.
+- npm run check réussi :999tests/153fichiers ; couverture95,45/91,53/97,20/95,99%.
+  Chrome complet116/116, dont trois nouveaux scénarios natifs30/60/120Hz sur
+  7,5s et deux plateformes différentes simultanées. Vérification des vitesses,
+  hauteur des passagers, alignement rendu/coques, sons et reset. Capture
+  /tmp/up-race-native-lifters.png inspectée ; logs /tmp/up-lifters-check.log et
+  /tmp/up-lifters-browser-full.log. Le test modifie seulement les départs pour
+  isoler les ascenseurs ; il ne valide pas encore toute la traversée d'Up Race.
+- Pas de nouvel asset commercial ni de course incomplète dans la version
+  publique. Essais de conduite humaine, cylindres, bouton de temps, aspirateurs,
+  inertie et LIMIT locaux restent à réaliser avant publication du parcours.

@@ -1,5 +1,38 @@
 # Handoff
 
+## Favicon ajoutée ; finalisation Up Race en cours — 2 décembre 2026
+
+- Michel a demandé une favicon pendant le portage Up. Création originale
+  public/favicon.svg : billes bleue/rouge sur damier isométrique, plusICO32px
+  rendu dansChrome. Liens dans index/remaster/beta/scene/terrainHTML.
+  Pas d'asset du jeu original repris. Aperçu16/32px clair/sombre inspecté :
+  /tmp/marble-madness-favicon-preview.png. Build Vite remaster réussi, chemins
+  ./favicon.svg et ./favicon.ico vérifiés ; /tmp/favicon-build.log.
+- Publication favicon isolée prévue àla racine Pages et /remaster, seuls liens
+  HTML et fichiers d'icône ; bundles de jeu conservés, Up non publié.
+- Travail Up en cours dans le working tree, àpréserver : nouveau module pur
+  hamsterballUpInertia.ts, oracle /tmp/up-inertia-oracle.py/.json. Paramètres
+  5/2,5 donnent les deltas de vitesse−0,501839995/−0,250919998source par update.
+  C'est une accélération du solveur, pas un simple damping. Backend Up seulement
+  utilise la conversion (environ103,7/51,8monde/s²), cinq autres courses préservées.
+- Correctif de réception identifié : le budget de vitesse horizontale diminuait
+  pendant la partie verticale du loop ; conserver la vitesse totale pour Up
+  évite de perdre l'élan au sommet. Les essais4s montrent les deux réceptions
+  actives sur−52,33et−73,47. Assertions du test en cours d'ajustement àla vraie
+  sortie courbe, pas seulement la phase rectiligne initiale ; dernière version
+  ciblée encore àrelancer après horizon3,75s. Ne pas annoncer ces changements
+  comme validés par npm run check pour l'instant.
+- Autres modifications Up noncommittées : calcul de premier franchissement
+  surfacique pour trier HELP/UNHELP dans l'ordre parcouru, caps individuels5/2,5,
+  reset ; LIMIT traduit/yaw des lifters ; Secret-Unlock ajouté au catalogueUp,
+  persistance distincte upArenaUnlocked (arène Up pas encore portée).
+  Tests ciblés purs68/68 réussis avant dernières retouches du test navigateur.
+- Carte de diagnostic locale /tmp/up-map.mjs et /tmp/up-top-map.png ; premier
+  rendu àcorriger si les sols n'apparaissent pas : Array.from sur indices typés.
+  Prochaine action après favicon : traversée complète pilotée, tests Chrome
+  des zones d'inertie, LIMIT mobiles et secret, puis check complet avant menu.
+  Up reste hors menu/campagne/paquet. Préserver les quatre VGM non suivis.
+
 ## Up Race : cylindres et aspirateurs raccordés — 2 décembre 2026
 
 - Suite demandée par Michel, ycompris pendant le travail. Deux SPEEDCYLINDER

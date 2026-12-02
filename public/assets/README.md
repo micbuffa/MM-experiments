@@ -318,3 +318,8 @@ toujours hors paquet public. Les effets `Sounds/SpeedCylinder.ogg`,
 Hamsterball ignorée par Git et rejoignent la liste explicite des sons contributeur.
 Les mouvements, amplitudes de tremblement et tests sont du code TypeScript ;
 aucun exécutable ni dump mémoire n'est distribué dans les sources.
+
+Les favicons `/favicon.svg` et `/favicon.ico` sont une création vectorielle
+originale du projet : billes bleue/rouge et plateau isométrique àdamier, inspirés
+de Marble Madness. Aucun logo, sprite ou fichier du jeu original repris.
+Le formatICO contient un rendu32pixels de ce SVG ; aucune dépendance ajoutée.

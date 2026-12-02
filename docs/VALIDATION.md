@@ -3441,3 +3441,17 @@ les GOAL, les tuyaux déjà jouables, les mécanismes Tower, les arènes et le s
   inspectées. L'écoute humaine des sons et la fidélité des réceptions restent
   àvalider. Inertie, LIMIT locaux, secret et traversée complète empêchent encore
   l'inscription d'Up Race au menu/campagne/public.
+
+## Favicon du projet — 2 décembre 2026
+
+- Création SVG originale : bille bleue, petite bille rouge et damier isométrique.
+  Aucun sprite/logo extrait. ICO de secours32pixels rendu depuis ce SVG dans
+  Chrome ; les deux formats sont dans public/ et déclarés dans les cinq HTML.
+- Aperçu Chrome inspecté à16/32pixels sur fonds clair/sombre, capture
+  `/tmp/marble-madness-favicon-preview.png`. Pas de logique applicative ajoutée,
+  donc pas de test unitaire artificiel.
+- `npx vite build --config vite.remaster.config.ts` réussi ; chemins des liens
+  convertis en `./favicon.svg` et `./favicon.ico`, fichiers présents dans la sortie.
+  Avertissement de taille de chunks préexistant. Journal `/tmp/favicon-build.log`.
+- Publication préparée uniquement pour les favicons et leurs liens HTML dans
+  la racine Pages et /remaster ; aucun bundle de jeu ni asset Up Race concerné.

@@ -234,3 +234,7 @@ Up Race n'est pas encore proposé dans le menu.
 Vérification locale des ascenseurs, avec l'installation Hamsterball présente :
 `PLAYWRIGHT_CHANNEL=chrome npx playwright test tests/browser/hamsterball.spec.ts --grep "Up Race native lifters"`.
 La campagne et la version publique restent à cinq courses à ce stade.
+
+Les cinq pages du projet partagent une favicon originale inspirée de Marble
+Madness : billes bleue/rouge sur un damier isométrique. Sources dans
+`public/favicon.svg`, avec secours `public/favicon.ico`.

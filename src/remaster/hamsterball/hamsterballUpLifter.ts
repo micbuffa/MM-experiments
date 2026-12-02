@@ -1,3 +1,5 @@
+import { crossesHamsterballDeathSurface } from './hamsterballFall';
+import type { ParsedMeshWorld } from './parseMeshWorld';
 import type { Vec3 } from '../levels/remasterLevel';
 import { HAMSTERBALL_WORLD_SCALE as SCALE } from './parseMeshWorld';
 
@@ -72,4 +74,24 @@ export function upLifterSound(
     for (let n = 0; n < Math.min(3, state.remaining); n++)
       if ((state.remaining - n) % 40 === 0) return 'GearClank';
   return undefined;
+}
+
+/** E:LIMIT belongs to the translated/yawed platform, never the static world. */
+export function crossesUpLifterLimit(
+  mesh: Pick<ParsedMeshWorld, 'positions' | 'batches'>,
+  origin: Vec3,
+  yaw: number,
+  height: number,
+  from: Vec3,
+  to: Vec3,
+  radius: number,
+): boolean {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const local = (point: Vec3) => ({
+    x: c * (point.x - origin.x) - s * (point.z - origin.z),
+    y: point.y - origin.y - height,
+    z: s * (point.x - origin.x) + c * (point.z - origin.z),
+  });
+  return crossesHamsterballDeathSurface(mesh, local(from), local(to), radius);
 }

@@ -1724,3 +1724,52 @@ it('reserves an intake for one player, hides only that player and cancels transi
       ),
   ).toBe(true);
 });
+
+it('orders crossed inertia planes by travel, independently of mesh order, and resets the cap', () => {
+  const base = makeMockWorld();
+  const surface = deathSurfaceFixture('trigger', 'E:HELPINERTIA');
+  const world: ParsedMeshWorld = {
+    ...base,
+    goalBounds: null,
+    positions: new Float32Array([
+      4, -10, -10, 4, 10, -10, 4, 10, 10, 4, -10, 10, 2, -10, -10, 2, 10, -10,
+      2, 10, 10, 2, -10, 10,
+    ]),
+    batches: [
+      surface.batches[0]!,
+      {
+        ...surface.batches[0]!,
+        name: 'E:UNHELPINERTIA',
+        indices: [4, 5, 6, 4, 6, 7],
+      },
+    ],
+  };
+  const physics = makeStubPhysics(),
+    caps: number[] = [];
+  const sim = createHamsterballSimulation(
+    world,
+    HAMSTERBALL_UP_RACE,
+    {
+      ...physics,
+      setHamsterballInertia(_i, cap) {
+        caps.push(cap);
+      },
+    },
+    false,
+  );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    ...physics.marbles[0]!,
+    position: { x: 6, y: 1, z: 0 },
+  };
+  sim.step(0.011, []);
+  expect(caps).toEqual([5, 2.5]);
+  physics.marbles[0] = {
+    ...physics.marbles[0]!,
+    position: { x: 0, y: 1, z: 0 },
+  };
+  sim.step(0.011, []);
+  expect(caps).toEqual([5, 2.5, 5]);
+  sim.reset();
+  expect(caps.at(-1)).toBe(5);
+});

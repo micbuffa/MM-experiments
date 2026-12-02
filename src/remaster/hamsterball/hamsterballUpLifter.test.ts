@@ -135,3 +135,45 @@ it('emits native movement sounds once at each threshold and on reaching the bott
     'GearClank',
   );
 });
+
+it('moves the local fall limit with the lifter without killing a passenger on its deck', async () => {
+  const { crossesUpLifterLimit } = await import('./hamsterballUpLifter');
+  const { deathSurfaceFixture } = await import('./hamsterballTestFixtures');
+  const mesh = deathSurfaceFixture();
+  for (let i = 1; i < mesh.positions.length; i += 3) mesh.positions[i] = 3.375;
+  const origin = { x: 5, y: 10, z: 7 },
+    height = 3.75;
+  expect(
+    crossesUpLifterLimit(
+      mesh,
+      origin,
+      0,
+      height,
+      { x: 5, y: 18, z: 7 },
+      { x: 5, y: 16, z: 7 },
+      0.675,
+    ),
+  ).toBe(true);
+  expect(
+    crossesUpLifterLimit(
+      mesh,
+      origin,
+      Math.PI / 2,
+      height,
+      { x: 8, y: 18, z: 7 },
+      { x: 8, y: 16, z: 7 },
+      0.675,
+    ),
+  ).toBe(false);
+  expect(
+    crossesUpLifterLimit(
+      mesh,
+      origin,
+      0,
+      height,
+      { x: 5, y: 13.75, z: 7 },
+      { x: 5.1, y: 13.75, z: 7 },
+      0.675,
+    ),
+  ).toBe(false);
+});

@@ -55,7 +55,9 @@ describe('ChaChaBall campaign catalog', () => {
 });
 
 it('includes Tower exactly once in the campaign and direct menu', () => {
-  expect(HAMSTERBALL_MENU_COURSES.map((c) => c.index)).toEqual([1, 4, 2, 3, 5]);
+  expect(HAMSTERBALL_MENU_COURSES.map((c) => c.index)).toEqual([
+    1, 4, 2, 3, 5, 6,
+  ]);
   expect(getHamsterballCourse(5)).toMatchObject({
     name: 'Tower Race',
     musicIndex: 5,
@@ -137,7 +139,7 @@ it('provides Tower Arena separately from the race campaign with native mechanism
   );
 });
 
-it('keeps Up Race preparation out of the playable campaign while defining its native lifters and time', () => {
+it('offers Up Race as a direct preview without changing the validated campaign', () => {
   expect(HAMSTERBALL_UP_RACE).toMatchObject({
     index: 6,
     preview: true,
@@ -146,6 +148,11 @@ it('keeps Up Race preparation out of the playable campaign while defining its na
     timerSeconds: 30,
   });
   expect(HAMSTERBALL_UP_RACE.subMeshes).toEqual([
+    {
+      markerName: 'SECRETUNLOCK',
+      meshWorldFile: 'Secret-Unlock.MESHWORLD',
+      motion: 'secretUnlock',
+    },
     {
       markerName: 'SPEEDCYLINDER',
       markerMatch: 'prefix',
@@ -164,6 +171,9 @@ it('keeps Up Race preparation out of the playable campaign while defining its na
       meshWorldFile: 'LevelUp-Lifter.MESHWORLD',
     },
   ]);
-  expect(getHamsterballCourse(6)).toBeUndefined();
+  expect(getHamsterballCourse(6)).toBe(HAMSTERBALL_UP_RACE);
+  expect(HAMSTERBALL_COURSES).not.toContain(HAMSTERBALL_UP_RACE);
+  expect(getHamsterballCourseNumber(6)).toBe(6);
+  expect(getNextHamsterballCourse(6)).toBeUndefined();
   expect(getNextHamsterballCourse(5)).toBeUndefined();
 });

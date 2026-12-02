@@ -79,6 +79,16 @@ validée par Michel. Après Tower, retour provisoire à l'écran titre. [État d
 Pour préparer uniquement sa musique originale localement :
 `python3 scripts/prepare-hamsterball-music.py --song level5`.
 
+**Up Race, niveau 6, est disponible en aperçu dans le menu ChaChaBall et le
+sélecteur**, en 1P ou en split screen vertical 2P. Ascenseurs, deux aspirateurs,
+deux cylindres de lancement et cible de bonus **+5 secondes** sont raccordés.
+La réception des deux lancements a été vérifiée dans Chrome à 30/60/120 Hz.
+La traversée complète et le confort des commandes restent à tester : Up ne fait
+pas encore partie de l'enchaînement automatique de la campagne. Son secret est
+sauvegardé séparément ; l'arène Up reste à porter.
+Pour explorer sans limite de temps, utiliser **Timer: Frozen (T)**.
+Musique locale : `python3 scripts/prepare-hamsterball-music.py --song level6`.
+
 Les allocations vérifiées dans le code original sont les suivantes (secondes du
 compteur, avant réserve de campagne) :
 
@@ -89,6 +99,7 @@ compteur, avant réserve de campagne) :
 | Intermediate |        55 |     50 |       45 |
 | Dizzy        |        50 |     45 |       40 |
 | Tower        |        45 |     40 |       35 |
+| Up (aperçu)  |        40 |     35 |       30 |
 
 Le temps restant est reporté de Cascade vers Intermediate, puis aux parcours
 suivants. Une sélection directe au menu démarre sans réserve.
@@ -120,7 +131,7 @@ PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.con
 ```
 
 Cette commande produit `dist-remaster/` avec un dossier `chachaball/` statique.
-Elle demande les ressources de l'installation `Hamsterball/` et les cinq WAV
+Elle demande les ressources de l'installation `Hamsterball/` et les six WAV
 préparés ci-dessous. Elle échoue si un fichier requis manque. L'exécutable,
 les archives d'installation et les sauvegardes ne sont pas inclus. Les données
 originales restent attribuées à Raptisoft ; elles ne sont pas ajoutées à la branche

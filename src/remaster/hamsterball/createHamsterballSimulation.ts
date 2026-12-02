@@ -25,6 +25,7 @@ import {
   initialUpLifter,
   stepUpLifter,
   upLifterPassengerDelta,
+  crossesUpLifterLimit,
   upLifterSound,
 } from './hamsterballUpLifter';
 import {
@@ -90,6 +91,7 @@ import {
 } from './hamsterballLevel3';
 import {
   crossesHamsterballDeathSurface,
+  firstHamsterballSurfaceCrossing,
   hamsterballAirTime,
 } from './hamsterballFall';
 import { HAMSTERBALL_OPENING_SECONDS } from './hamsterballCamera';
@@ -145,6 +147,7 @@ interface MutableHamsterPlayer {
   dizzySeconds: number;
   sinkStartY: number;
   readonly suctionShake: { x: number; y: number; z: number };
+  inertiaCap: number;
   collisionRadius: number;
   noControl: number;
   noDizzy: number;
@@ -288,6 +291,17 @@ export function createHamsterballSimulation(
     .filter((b) => b.name === 'E:VACPOPOUT')
     .map((b) => ({ ...world, batches: [{ ...b, noCollide: false }] }));
   const cylinderRolling = [false, false];
+  const inertiaTriggers = world.batches.flatMap((batch) =>
+    batch.name === 'E:HELPINERTIA' || batch.name === 'E:UNHELPINERTIA'
+      ? [
+          {
+            cap: batch.name === 'E:HELPINERTIA' ? 2.5 : 5,
+            mesh: { ...world, batches: [{ ...batch, noCollide: false }] },
+          },
+        ]
+      : [],
+  );
+  const inertiaHits: Array<{ fraction: number; cap: number }> = [];
   const passengerPoint = { x: 0, y: 0, z: 0 };
   const towerProps = movingProps
     .map((prop, index) => ({ prop, index }))
@@ -408,6 +422,7 @@ export function createHamsterballSimulation(
       dizzySeconds: 0,
       sinkStartY: 0,
       suctionShake: { x: 0, y: 0, z: 0 },
+      inertiaCap: 5,
       collisionRadius: REMASTER_PHYSICS.marbleRadius,
       noControl: 0,
       noDizzy: 0,
@@ -499,6 +514,8 @@ export function createHamsterballSimulation(
       const s = spawnOf(idx);
       p.life = 'active';
       p.suctionShake.x = p.suctionShake.y = p.suctionShake.z = 0;
+      p.inertiaCap = 5;
+      physics.setHamsterballInertia?.(idx, 5);
       p.collisionRadius = REMASTER_PHYSICS.marbleRadius;
       physics.setHamsterballMarbleSmall?.(idx, false);
       tar[idx]!.reset();
@@ -1178,6 +1195,8 @@ export function createHamsterballSimulation(
           p.stateTimer -= dt;
           if (p.stateTimer <= 0) {
             p.life = 'respawning';
+            p.inertiaCap = 5;
+            physics.setHamsterballInertia?.(idx, 5);
             p.collisionRadius = REMASTER_PHYSICS.marbleRadius;
             physics.setHamsterballMarbleSmall?.(idx, false);
             tar[idx]!.clearShell();
@@ -1493,6 +1512,45 @@ export function createHamsterballSimulation(
               )
             )
               p.noDizzy = Math.max(p.noDizzy, trigger.time);
+          inertiaHits.length = 0;
+          for (const trigger of inertiaTriggers) {
+            const crossing = firstHamsterballSurfaceCrossing(
+              trigger.mesh,
+              previousPosition,
+              p.position,
+              radius,
+            );
+            const fraction =
+              crossing ??
+              (touchesMousetrap(
+                center,
+                radius,
+                { x: 0, y: 0, z: 0 },
+                0,
+                trigger.mesh,
+              )
+                ? 1
+                : undefined);
+            if (fraction !== undefined)
+              inertiaHits.push({ fraction, cap: trigger.cap });
+          }
+          inertiaHits.sort((a, b) => a.fraction - b.fraction);
+          for (const hit of inertiaHits)
+            if (p.inertiaCap !== hit.cap) {
+              p.inertiaCap = hit.cap;
+              physics.setHamsterballInertia?.(idx, hit.cap);
+            }
+          p.crossedFallLimit ||= upLifters.some((lift) =>
+            crossesUpLifterLimit(
+              lift.prop.world,
+              lift.prop.origin,
+              lift.prop.yaw ?? 0,
+              propHeights[lift.index]!,
+              previousPosition,
+              p.position,
+              radius,
+            ),
+          );
           p.crossedFallLimit ||= crossesHamsterballDeathSurface(
             world,
             previousPosition,

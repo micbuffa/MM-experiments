@@ -1381,3 +1381,19 @@ il possède une forme sphérique réduite par joueur, créée àla demande et r�
 `setHamsterballMarbleSmall` conserve le centre, change les conversions centre/pieds,
 restaure la forme normale au reset/respawn ; les formes réduites sont détruites
 avec le backend après les corps. Le rendu conserve sa taille visuelle existante.
+
+## Up Race : inertie et accès en aperçu — 2 décembre 2026
+
+`hamsterballUpInertia` convertit les accélérations natives des caps 5/2,5 en
+unités monde/seconde². Le backend applique cette gravité uniquement à Up Race,
+et la simulation transmet les changements individuels HELP/UNHELP dans l'ordre
+du segment parcouru. Le budget de vitesse du lancement suit la norme 3D pendant
+le looping pour conserver l'élan lorsque la vitesse change d'axe.
+`hamsterballFall` fournit la fraction du premier franchissement ; les LIMIT des
+ascenseurs sont évalués dans leur repère translaté et orienté. Aucun nouvel
+observer, corps ou cycle de rendu n'est ajouté.
+
+Le catalogue du menu ajoute Up avec `preview: true`, indépendamment du catalogue
+de campagne validé. Le paquet contributeur inclut ses quatre MESHWORLD et sa
+musique6 ; la progression conserve un déblocage de secret Up distinct sans
+présenter une arène encore absente.

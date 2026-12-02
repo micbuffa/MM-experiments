@@ -204,8 +204,6 @@ export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
   HAMSTERBALL_TOWER_RACE,
 ];
 
-export const HAMSTERBALL_MENU_COURSES = HAMSTERBALL_COURSES;
-
 export const HAMSTERBALL_DIZZY_ARENA: HamsterballCourseMeta = {
   id: 'hamsterball-arena-dizzy',
   unlockCourseIndex: 3,
@@ -261,7 +259,7 @@ export const HAMSTERBALL_TOWER_ARENA: HamsterballCourseMeta = {
   medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
   camAngle: 0.88,
 };
-/** Native Up Race preparation; kept outside the menu/campaign until VAC and cylinders are ready. */
+/** Up Race is available for testing independently of the validated campaign. */
 export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   id: 'hamsterball-up',
   index: 6,
@@ -270,6 +268,11 @@ export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   name: 'Up Race',
   meshWorldFile: 'LevelUp.MESHWORLD',
   subMeshes: [
+    {
+      markerName: 'SECRETUNLOCK',
+      meshWorldFile: 'Secret-Unlock.MESHWORLD',
+      motion: 'secretUnlock',
+    },
     {
       markerName: 'SPEEDCYLINDER',
       markerMatch: 'prefix',
@@ -293,6 +296,11 @@ export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   medals: { bronze: 40.8, silver: 35.1, gold: 32, weasel: 29.7 },
   camAngle: 0.33,
 };
+
+export const HAMSTERBALL_MENU_COURSES = [
+  ...HAMSTERBALL_COURSES,
+  HAMSTERBALL_UP_RACE,
+];
 
 export const HAMSTERBALL_ARENAS = [
   HAMSTERBALL_DIZZY_ARENA,

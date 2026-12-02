@@ -8,6 +8,7 @@ export interface HamsterballEnemyPhysics {
   resetBadBalls(): void;
   setBadBallsActive(active: boolean): void;
   resetHamsterballProps?(): void;
+  setHamsterballInertia?(index: 0 | 1, cap: number): void;
   setHamsterballMarbleSmall?(index: 0 | 1, small: boolean): void;
   setHamsterballPropHeight?(index: number, offset: number): void;
   setHamsterballPropAngle?(index: number, radians: number): void;

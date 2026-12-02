@@ -5,22 +5,23 @@ import type { ParsedMeshWorld } from './parseMeshWorld';
  * Native E:LIMIT handler: 0x412fca..0x413060; E:BREAK: 0x413060..0x413083.
  * A course-local surface must not be reduced to one global minimum altitude.
  */
-export function crossesHamsterballDeathSurface(
+export function firstHamsterballSurfaceCrossing(
   world: Pick<ParsedMeshWorld, 'positions' | 'batches'>,
   from: Vec3,
   to: Vec3,
   centerHeight = 0,
-  kind: 'limit' | 'break' = 'limit',
-): boolean {
+  kind: 'limit' | 'break' | 'any' = 'any',
+): number | undefined {
   const dx = to.x - from.x,
     dy = to.y - from.y,
     dz = to.z - from.z;
+  let first = Infinity;
   const pos = world.positions;
   for (const batch of world.batches) {
     if (
       kind === 'limit'
         ? batch.kind !== 'limit' || dy >= 0
-        : batch.name.trim().toUpperCase() !== 'E:BREAK'
+        : kind === 'break' && batch.name.trim().toUpperCase() !== 'E:BREAK'
     )
       continue;
     for (let i = 0; i + 2 < batch.indices.length; i += 3) {
@@ -49,10 +50,23 @@ export function crossesHamsterballDeathSurface(
       const v = (dx * qx + dy * qy + dz * qz) / det;
       if (v < -1e-7 || u + v > 1 + 1e-7) continue;
       const t = (fx * qx + fy * qy + fz * qz) / det;
-      if (t >= 0 && t <= 1) return true;
+      if (t >= 0 && t <= 1) first = Math.min(first, t);
     }
   }
-  return false;
+  return first === Infinity ? undefined : first;
+}
+
+export function crossesHamsterballDeathSurface(
+  world: Pick<ParsedMeshWorld, 'positions' | 'batches'>,
+  from: Vec3,
+  to: Vec3,
+  centerHeight = 0,
+  kind: 'limit' | 'break' = 'limit',
+): boolean {
+  return (
+    firstHamsterballSurfaceCrossing(world, from, to, centerHeight, kind) !==
+    undefined
+  );
 }
 
 /** Native body 0x463016..0x46306a increments c74 by solver dt=0.01,

@@ -275,3 +275,27 @@ Prochaine tâche : HELPINERTIA/UNHELPINERTIA, LIMIT des plateformes mobiles,
 secret Up, puis traversée complète et réception des lancements avant menu et
 paquet public. Le champ World+0x4344=50 ne doit pas être interprété comme une
 gravité sur la seule foi de sa valeur ; son usage ajoute un décalage àune pose.
+
+## Up Race accessible en aperçu — 2 décembre 2026
+
+HELPINERTIA/UNHELPINERTIA portent Player+2a4 à2,5/5. Les blocs0x406390..0x40642d
+et0x462e81..0x46307a appliquent une accélération, avec masse25, conversion3,28*12,
+division par25/4,25 puis pas solveur0,01 et demi-pas. Oracle exécuté :
+/tmp/up-inertia-oracle.py/.json, delta vertical source−0,501839995 pour5 et
+−0,250919998 pour2,5. Conversion monde par0,025/(0,011²), soit environ103,7/51,8.
+Ce réglage est limité au backend Up. Les franchissements sont triés sur le
+segment : un pas rapide peut traverser les deux plans dans un ordre opposé
+à celui des meshes. Reset et respawn restaurent5.
+
+La limite de vitesse horizontale absorbait l'élan dans la partie verticale du
+looping. Pour Up, conserver le budget selon la norme3D corrige la réception.
+Chrome30/60/120Hz vérifie les deux réceptions actives sur−52,33/−73,47, dans une
+fenêtre3,75s après inscription. Ce résultat valide Havok, pas une égalité complète
+avec les trajectoires du solveur natif.
+
+Le LIMIT local de chaque LIFTER suit sa hauteur et son yaw. SECRETUNLOCK charge
+Secret-Unlock et sauvegarde upArenaUnlocked ; l'arène Up elle-même reste absente.
+Michel souhaite tester maintenant : Up entre au menu/sélecteur en aperçu 1P/2P,
+et au paquet public, indépendamment de la campagne. La traversée automatisée
+complète n'est pas encore validée ; ses essais pilotés nécessitent de suivre
+les rampes et de contourner les trous plutôt que de viser les points en ligne droite.

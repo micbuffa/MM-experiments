@@ -1,3 +1,7 @@
+import {
+  upInertiaAcceleration,
+  upMomentumSpeedLimit,
+} from './hamsterballUpInertia';
 import { UP_VACUUM_EXIT_RADIUS } from './hamsterballUpVacuum';
 import {
   pipeCollisionOpenings,
@@ -70,7 +74,17 @@ export async function createHamsterballPhysics(
     locateFile: () => havokWasmUrl,
   });
   const plugin = new HavokPlugin(true, havokInstance);
-  scene.enablePhysics(new Vector3(0, REMASTER_PHYSICS.gravityY, 0), plugin);
+  const isUpRace = world.markers.some((m) =>
+    m.name.startsWith('SPEEDCYLINDER'),
+  );
+  scene.enablePhysics(
+    new Vector3(
+      0,
+      isUpRace ? -upInertiaAcceleration(5) : REMASTER_PHYSICS.gravityY,
+      0,
+    ),
+    plugin,
+  );
 
   const ownedMeshes: Mesh[] = [];
   const ownedBodies: PhysicsBody[] = [];
@@ -482,6 +496,9 @@ export async function createHamsterballPhysics(
         );
     },
     setHamsterballMarbleSmall: setMarbleSmall,
+    setHamsterballInertia(index, cap) {
+      if (isUpRace) marbleBodies[index]?.setGravityFactor(cap / 5);
+    },
     setHamsterballPropHeight(index, offset) {
       propHeights.set(index, offset);
     },
@@ -558,10 +575,9 @@ export async function createHamsterballPhysics(
           trapLaunched[index] = false;
 
         const limit = nativeSpeedLimits[index] ?? MAX_XZ_SPEED;
-        nativeSpeedLimits[index] = Math.max(
-          MAX_XZ_SPEED,
-          Math.min(limit, xzSpeed),
-        );
+        nativeSpeedLimits[index] = isUpRace
+          ? upMomentumSpeedLimit(limit, tmpVel, MAX_XZ_SPEED)
+          : Math.max(MAX_XZ_SPEED, Math.min(limit, xzSpeed));
         if (!trapLaunched[index] && xzSpeed > limit) {
           const scale = limit / xzSpeed;
           tmpVel.x *= scale;

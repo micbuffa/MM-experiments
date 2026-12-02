@@ -194,3 +194,21 @@ it('gates each playable arena on its own secret, including old and unknown saves
     }),
   ).toBe(false);
 });
+
+it('persists Up secret independently of Dizzy and Tower without enabling their arenas', () => {
+  const base = { difficulty: 'normal' as const, dizzyArenaUnlocked: false };
+  const up = unlockHamsterballSecret(base, 6);
+  expect(up).toEqual({ ...base, upArenaUnlocked: true });
+  expect(hamsterballSecretIsUnlocked(up, 6)).toBe(true);
+  expect(hamsterballSecretIsUnlocked(up, 3)).toBe(false);
+  expect(hamsterballSecretIsUnlocked(up, 5)).toBe(false);
+  let value = '';
+  const storage = {
+    getItem: () => value,
+    setItem: (_key: string, v: string) => {
+      value = v;
+    },
+  };
+  expect(saveHamsterballProgress(storage, up)).toBe(true);
+  expect(loadHamsterballProgress(storage)).toEqual(up);
+});

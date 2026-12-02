@@ -1,5 +1,36 @@
 # Handoff
 
+## Up Race proposé en aperçu à Michel — 2 décembre 2026
+
+- Demande : continuer jusqu'à pouvoir tester le niveau6. Up est maintenant dans
+  le menu ChaChaBall et le sélecteur, en1P/2P, avec le libellé aperçu en cours.
+  La campagne validée reste Beginner→Cascade→Intermediate→Dizzy→Tower, puis titre.
+  Up sélectionné directement revient aussi au titre en fin de partie.
+- HELP/UNHELP ordonnés sur le segment, accélération native5/2,5, budget de vitesse
+  3D pendant le looping, LIMIT locaux des ascenseurs et secret Up intégrés.
+  Régressions déterministes ajoutées ; cinq parcours précédents inchangés.
+  Détails et oracle dans hamsterball-next-courses-audit.md.
+- `npm run check` réussi :1018tests/157fichiers, couverture95,25%statements,
+  91,48%branches,96,99%fonctions,95,76%lignes. Journal /tmp/up-preview-check.log.
+  Chrome ChaChaBall complet62/62 (1,7min), /tmp/up-preview-browser.log.
+  Les deux réceptions de cylindre sont actives à30/60/120Hz sur les sols attendus.
+  Captures du vrai menu/jeu1P/2P inspectées : /tmp/chachaball-up-menu-1P.png,
+  /tmp/chachaball-up-menu-2P.png.
+- Paquet contributeur310fichiers/54,7MiB, quatre MESHWORLD Up et musique6 inclus.
+  `npm run build:remaster -- --with-chachaball` réussi ; preview statique9/9,
+  /tmp/up-preview-package.log et /tmp/up-preview-static.log. Up charge sans route
+  locale ni erreur de ressource ; les arènes et le split2P restent fonctionnels.
+- Limites : traversée complète pilotée non certifiée ; premier VAC et premier
+  ascenseur franchis depuis le départ sans téléportation, puis contrôleur bloqué
+  dans le détour du plateau avant le second VAC. /tmp/up-traverse-result.json.
+  L'essai précédent ciblait à tort les parois latérales des rampes. Aucune
+  modification de géométrie pour contourner ce problème de pilotage.
+  Timer Frozen (T) conseillé à Michel pour explorer. Secret sauvegardé séparément,
+  arène Up encore à porter ; fidélité des trajectoires et écoute humaine à valider.
+- Publication de cet aperçu sous /remaster en cours après commit de la source.
+  Prochaine tâche : retours de Michel, traversée complète et intégration campagne
+  lorsque validée, puis arène Up. Préserver les quatre VGM non suivis.
+
 ## Favicon ajoutée ; finalisation Up Race en cours — 2 décembre 2026
 
 - Michel a demandé une favicon pendant le portage Up. Création originale

@@ -3456,3 +3456,24 @@ les GOAL, les tuyaux déjà jouables, les mécanismes Tower, les arènes et le s
 - Publication terminée : source c7295d2, Pages 768bf46 avec statut built.
   Vérification HTTP200 des quatre fichiers SVG/ICO à la racine et sous /remaster,
   ainsi que des liens HTML en ligne. Aucun bundle de jeu ni asset Up Race concerné.
+
+## Up Race en aperçu jouable — 2 décembre 2026
+
+- `npm run check` réussi :1018tests/157fichiers, couverture95,25%statements,
+  91,48%branches,96,99%fonctions,95,76%lignes. Build réussi avec avertissement de
+  chunks préexistant ; /tmp/up-preview-check.log.
+- Chrome ChaChaBall complet62/62 (1,7min), /tmp/up-preview-browser.log : accès Up
+  depuis menu/sélecteur en1P/2P, assets et musique ; lifters, VAC et cible à
+  30/60/120Hz. Les deux cylindres atteignent leur plateforme de réception sans
+  décès dans la fenêtre3,75s. Captures1P/2P inspectées.
+- `npm run build:remaster -- --with-chachaball` réussi :310assets/54,7MiB.
+  Preview statique9/9, /tmp/up-preview-static.log : six courses sélectionnables,
+  deux arènes et split2P, sans route locale ni ressource manquante.
+- Modules purs : ordre des franchissements HELP/UNHELP, reset de gravité,
+  conversion de l'accélération issue de l'oracle, conservation de vitesse3D,
+  LIMIT local déplacé et persistance indépendante du secret.
+- Une traversée pilotée depuis le départ franchit le premier aspirateur et
+  l'ascenseur initial, puis se bloque dans le détour du plateau avant VAC2.
+  Ce diagnostic ne valide pas encore la course entière ni son temps Normal.
+  L'aperçu reste hors campagne ; commandes, sons et fidélité complète à valider
+  par Michel. L'arène Up n'est pas encore portée.

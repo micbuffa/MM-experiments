@@ -53,7 +53,7 @@ test('ChaChaBall level 2 menu starts the original Gerbil Groove intro and loop',
   const snap = page.waitForResponse(
     (response) => response.url().endsWith('/Sounds/Snap.ogg') && response.ok(),
   );
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -326,7 +326,7 @@ test('ChaChaBall level 1 introduction fits the boy in a portrait viewport', asyn
   await page.setViewportSize({ width: 430, height: 900 });
   await page.goto('/remaster.html');
   await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -384,9 +384,9 @@ test('Dizzy Race loads native mechanisms and music in the real menu', async ({
     ),
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await expect(
     page.locator('.hb-course-row').filter({ hasText: 'Dizzy Race' }),
   ).toBeVisible();
@@ -950,7 +950,7 @@ for (const mode of ['1P', '2P'] as const)
       },
     );
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(5);
+    await expect(page.locator('.hb-course-row')).toHaveCount(6);
     await page.locator('#btn-hamsterball-menu').click();
     await page
       .locator('.hb-course-row')
@@ -1099,14 +1099,14 @@ test('Pipsqueak persists and loads the native easy Dizzy variants and original t
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page.getByLabel('ChaChaBall difficulty').selectOption('pipsqueak');
   await expect(
     page.locator('.hb-course-row').filter({ hasText: 'Dizzy Race' }),
   ).toContainText('50s');
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.getByLabel('ChaChaBall difficulty')).toHaveValue(
     'pipsqueak',
@@ -1193,7 +1193,7 @@ test('GlueStuck really loops during tar sinking and stops on leaving the course'
     await context.close();
     return buffer.duration;
   });
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -1279,7 +1279,7 @@ test('the original secret persists after reload and opens a playable two-player 
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
   await page
@@ -1340,7 +1340,7 @@ test('the original secret persists after reload and opens a playable two-player 
   });
   await page.screenshot({ path: '/tmp/chachaball-secret-unlocked.png' });
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeEnabled();
   // Revisit the lock with an already persisted unlock: announcement is per run.
@@ -1354,7 +1354,7 @@ test('the original secret persists after reload and opens a playable two-player 
   await expect(page.locator('#banner-title')).toHaveText('ARENA UNLOCKED!');
   await expect(page.locator('#remaster-banner')).toBeVisible();
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await expect(page.locator('#hud-level-label')).toContainText('DIZZY ARENA');
@@ -1599,7 +1599,7 @@ test('native Dizzy Arena has a rotating solid center, themed stands, elimination
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await page.keyboard.press('Space');
@@ -1738,7 +1738,7 @@ test('ChaCha and brown-haired Dédé cheer in the forward-only two-player introd
     );
   }
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -1820,7 +1820,7 @@ test('the native-width secret platforms can be crossed without bouncing off and 
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -2159,7 +2159,7 @@ test('Cascade Race uses its orange original course, bumper response and native m
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('.hb-course-name')).toHaveText([
     'Level 1 · Beginner Race',
@@ -2167,6 +2167,7 @@ test('Cascade Race uses its orange original course, bumper response and native m
     'Level 3 · Intermediate Race',
     'Level 4 · Dizzy Race',
     'Level 5 · Tower Race',
+    'Level 6 · Up Race — aperçu en cours',
   ]);
   await page
     .locator('.hb-course-row')
@@ -3328,7 +3329,7 @@ for (const mode of ['1P', '2P'] as const)
         failures.push(r.url());
     });
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(5);
+    await expect(page.locator('.hb-course-row')).toHaveCount(6);
     await page.locator('#btn-hamsterball-menu').click();
     const tower = page
       .locator('.hb-course-row')
@@ -3365,6 +3366,60 @@ for (const mode of ['1P', '2P'] as const)
     );
     await page.locator('#level-select').selectOption('hb-5');
     await expect(page.locator('#hud-level-label')).toContainText('TOWER RACE');
+  });
+for (const mode of ['1P', '2P'] as const)
+  test(`Up is reachable from the ChaChaBall menu in ${mode}`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get('/__local-roms/hamsterball/Music/level6.wav')
+      ).ok(),
+      'Requires local Up assets and prepared music',
+    );
+    const errors: string[] = [],
+      failures: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('response', (r) => {
+      if (r.url().includes('/__local-roms/hamsterball/') && r.status() >= 400)
+        failures.push(r.url());
+    });
+    await page.goto('/remaster.html');
+    await expect(page.locator('.hb-course-row')).toHaveCount(6);
+    await page.locator('#btn-hamsterball-menu').click();
+    const up = page.locator('.hb-course-row').filter({ hasText: 'Up Race' });
+    await expect(up).toContainText('aperçu en cours');
+    await expect(up).toContainText('35s');
+    const assets = [
+      'Levels/LevelUp.MESHWORLD',
+      'Levels/LevelUp-SpeedCylinder.MESHWORLD',
+      'Music/level6.wav',
+    ].map((name) =>
+      page.waitForResponse((r) => r.url().endsWith(name) && r.ok()),
+    );
+    await up.getByRole('button', { name: mode, exact: true }).click();
+    await Promise.all(assets);
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'CHACHABALL 6 · UP RACE',
+    );
+    await expect(page.locator('#level-select')).toHaveValue('hb-6');
+    await expect(
+      page.locator('#level-select option[value="hb-6"]'),
+    ).toContainText('aperçu en cours');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('t');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `/tmp/chachaball-up-menu-${mode}.png` });
+    await page.waitForLoadState('networkidle');
+    expect(failures).toEqual([]);
+    expect(errors).toEqual([]);
+    // The toolbar must also load the same campaign course after leaving it.
+    await page.locator('#level-select').selectOption('hb-1');
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'BEGINNER RACE',
+    );
+    await page.locator('#level-select').selectOption('hb-6');
+    await expect(page.locator('#hud-level-label')).toContainText('UP RACE');
   });
 
 test('Tower original drawbridge, chains, trapdoor pair and windmill share real Havok poses', async ({
@@ -4116,7 +4171,7 @@ test('Tower secret persists separately from Dizzy and unlocks its own playable a
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -4193,7 +4248,7 @@ for (const mode of ['1P', '2P'] as const)
       },
     );
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(5);
+    await expect(page.locator('.hb-course-row')).toHaveCount(6);
     await page.locator('#btn-hamsterball-menu').click();
     await page
       .locator('.hb-course-row')
@@ -4774,7 +4829,7 @@ test('Tower Arena unlocks separately and runs its native maces,20-unit catapult 
       },
     );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-tower-arena')).toBeDisabled();
   await page.evaluate(() =>
@@ -4789,7 +4844,7 @@ test('Tower Arena unlocks separately and runs its native maces,20-unit catapult 
     ),
   );
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await expect(page.locator('.hb-course-row')).toHaveCount(6);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
   await page.locator('#btn-hb-tower-arena').click();
@@ -5412,10 +5467,20 @@ for (const hz of [30, 60, 120])
         paths: Array<
           Array<{ time: number; x: number; y: number; z: number; life: string }>
         > = [[], []];
+      const received = [false, false];
       let shellMoved = false;
-      for (; frame < hz * 3; frame++) {
+      for (; frame < hz * 3.75; frame++) {
         const snap = sim.step(1 / hz, []);
         view.sync(snap, 1 / hz);
+        snap.players.forEach((p, i) => {
+          if (
+            frame / hz > 2.8 &&
+            p.life === 'active' &&
+            p.grounded &&
+            Math.abs(p.position.y - (i === 0 ? -52.33 : -73.47)) < 0.3
+          )
+            received[i] = true;
+        });
         for (const e of snap.events)
           if (e.type === 'hamsterballSfx') sounds.push(e.sound);
         if (frame === hz) {
@@ -5452,10 +5517,17 @@ for (const hz of [30, 60, 120])
           },
         },
       });
+      const landings = sim.snapshot.players.map((p) => ({
+        grounded: p.grounded,
+        y: p.position.y,
+        life: p.life,
+      }));
       sim.reset();
       view.sync(sim.snapshot, 0);
       return {
         launches,
+        landings,
+        received,
         sounds,
         shellMoved,
         paths,
@@ -5502,10 +5574,15 @@ for (const hz of [30, 60, 120])
           launch.position.z + 8,
         );
         expect(
-          Math.max(...flight.map((p) => Math.abs(p.x - launch.position.x))),
+          Math.max(
+            ...flight
+              .filter((p) => p.time < launch.time + 0.6)
+              .map((p) => Math.abs(p.x - launch.position.x)),
+          ),
         ).toBeLessThan(0.3);
       }
     }
+    expect(result.received).toEqual([true, true]);
     expect(result.reset).toEqual([0, 0]);
     if (hz === 60)
       await page.screenshot({ path: '/tmp/up-race-native-cylinders.png' });

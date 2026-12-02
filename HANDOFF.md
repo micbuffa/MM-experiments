@@ -8,8 +8,9 @@
   Pas d'asset du jeu original repris. Aperçu16/32px clair/sombre inspecté :
   /tmp/marble-madness-favicon-preview.png. Build Vite remaster réussi, chemins
   ./favicon.svg et ./favicon.ico vérifiés ; /tmp/favicon-build.log.
-- Publication favicon isolée prévue àla racine Pages et /remaster, seuls liens
-  HTML et fichiers d'icône ; bundles de jeu conservés, Up non publié.
+- Publication favicon terminée à la racine Pages et /remaster : source c7295d2,
+  Pages 768bf46 (built). Les quatre URLs SVG/ICO répondent HTTP200 et les liens
+  HTML ont été vérifiés en ligne ; bundles de jeu conservés, Up non publié.
 - Travail Up en cours dans le working tree, àpréserver : nouveau module pur
   hamsterballUpInertia.ts, oracle /tmp/up-inertia-oracle.py/.json. Paramètres
   5/2,5 donnent les deltas de vitesse−0,501839995/−0,250919998source par update.
@@ -27,9 +28,11 @@
   reset ; LIMIT traduit/yaw des lifters ; Secret-Unlock ajouté au catalogueUp,
   persistance distincte upArenaUnlocked (arène Up pas encore portée).
   Tests ciblés purs68/68 réussis avant dernières retouches du test navigateur.
-- Carte de diagnostic locale /tmp/up-map.mjs et /tmp/up-top-map.png ; premier
-  rendu àcorriger si les sols n'apparaissent pas : Array.from sur indices typés.
-  Prochaine action après favicon : traversée complète pilotée, tests Chrome
+- Carte de diagnostic locale /tmp/up-map.mjs et /tmp/up-top-map.png corrigée
+  et inspectée. Premier essai de traversée pilotée bloqué après le premier VAC
+  au waypoint (−10,5 ; 10,5), bille active ; revoir le chemin vers la rampe.
+  Résultats /tmp/up-traverse-result.json et /tmp/up-traverse.png.
+  Prochaine action : traversée complète pilotée, tests Chrome
   des zones d'inertie, LIMIT mobiles et secret, puis check complet avant menu.
   Up reste hors menu/campagne/paquet. Préserver les quatre VGM non suivis.
 

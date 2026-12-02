@@ -3453,5 +3453,6 @@ les GOAL, les tuyaux déjà jouables, les mécanismes Tower, les arènes et le s
 - `npx vite build --config vite.remaster.config.ts` réussi ; chemins des liens
   convertis en `./favicon.svg` et `./favicon.ico`, fichiers présents dans la sortie.
   Avertissement de taille de chunks préexistant. Journal `/tmp/favicon-build.log`.
-- Publication préparée uniquement pour les favicons et leurs liens HTML dans
-  la racine Pages et /remaster ; aucun bundle de jeu ni asset Up Race concerné.
+- Publication terminée : source c7295d2, Pages 768bf46 avec statut built.
+  Vérification HTTP200 des quatre fichiers SVG/ICO à la racine et sous /remaster,
+  ainsi que des liens HTML en ligne. Aucun bundle de jeu ni asset Up Race concerné.

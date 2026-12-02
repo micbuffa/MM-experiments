@@ -3505,3 +3505,7 @@ deux arènes et split2P ; /tmp/up-preview-live-final.log.
 Suites finales : **65/65 tests Chrome** (1,7min), /tmp/up-ramp-browser-full.log ;
 **9/9 tests du paquet statique** (22,3s), /tmp/up-ramp-static.log.
 Build contributeur réussi310fichiers/54,7MiB, /tmp/up-ramp-package.log.
+
+Publication du correctif : sourcec437d9b, Pagesca029d0, statut built.
+version.json public confirmec437d9b ; Chrome en ligne **2/2 réussis** (Up et
+split2P), /tmp/up-ramp-live.log.

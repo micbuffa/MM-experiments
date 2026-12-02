@@ -22,7 +22,10 @@
   (22,3s), /tmp/up-ramp-browser-full.log et /tmp/up-ramp-static.log.
 - Adaptation Havok limitée à Up, sans modification de géométrie ni du réglage
   des cinq autres courses. Le geste réel au trackpad reste à retester par Michel.
-  Publier le correctif après les suites, puis recueillir son retour sur les pentes.
+  Correctif publié : sourcec437d9b, Pagesca029d0, statut built, version.json
+  public confirmec437d9b. Chrome en ligne2/2 (Up et split2P),
+  /tmp/up-ramp-live.log.
+  Prochaine action : recueillir le retour de Michel sur les pentes.
   Up reste aperçu hors campagne ; préserver les quatre VGM non suivis.
 
 ## Up Race proposé en aperçu à Michel — 2 décembre 2026

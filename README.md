@@ -83,6 +83,8 @@ Pour préparer uniquement sa musique originale localement :
 sélecteur**, en 1P ou en split screen vertical 2P. Ascenseurs, deux aspirateurs,
 deux cylindres de lancement et cible de bonus **+5 secondes** sont raccordés.
 La réception des deux lancements a été vérifiée dans Chrome à 30/60/120 Hz.
+Les deux petites rampes après le premier tuyau se montent avec une commande
+modérée sans boost ; le rapport force/gravité d’Up est désormais rééquilibré.
 La traversée complète et le confort des commandes restent à tester : Up ne fait
 pas encore partie de l'enchaînement automatique de la campagne. Son secret est
 sauvegardé séparément ; l'arène Up reste à porter.

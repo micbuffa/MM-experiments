@@ -1514,3 +1514,22 @@ la forme normale préexistante0,675reste inchangée. Les formes réduites sont
 possédées et réutilisées par le backend. Le tremblement visuel natif est séparé
 de la position de simulation et n'entraîne pas la caméra.
 Les limites et preuves exactes sont dans l'audit des prochains parcours.
+
+## Up Race : rééquilibrer les commandes sans inverser la gravité — 2 décembre 2026
+
+Michel ne peut pas monter la petite pente après le premier aspirateur au
+trackpad. La gravité native a été convertie à~103,7unités/s² pour les trajectoires
+de lancement, tandis que la commande gardait la force18,5 prévue avec g=30.
+Les deux réglages formaient un déséquilibre ; ce n'est pas une gravité inversée.
+Le constructeur physique0x4630e0..0x463152 écrit(0,−1,0) ; oracle local exécuté
+/tmp/up-gravity-direction-oracle.py/.txt. Up conserve cette direction et modifie
+le scalaire via HELP/UNHELP. Les appels audio/collision complets ne font pas
+partie de cet oracle isolé.
+
+Décision : multiplier la force d'Up par upInertiaAcceleration(5)/30 (~3,456),
+sans augmenter le plafond11,2 ni réduire la gravité des vols. C'est une adaptation
+de confort Havok, pas une constante prétendument extraite du jeu original.
+`node_modules/@babylonjs/core/Physics/v2/Plugins/havokPlugin.js`, méthode
+applyForce, intègre avec getTimeStep() : la demande d'Up est donc intégrée
+explicitement en force*dt dans le backend. Les cinq autres parcours restent
+sur leur calibration actuelle.

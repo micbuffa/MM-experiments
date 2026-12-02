@@ -3483,3 +3483,25 @@ confirme la source. Premier essai live lancé pendant la construction encore
 sur l'ancienne version (5courses) : échec attendu de la nouvelle assertion6.
 Relance après built : **9/9 réussis (1,1min)** dans Chrome, six courses dont Up,
 deux arènes et split2P ; /tmp/up-preview-live-final.log.
+
+## Up Race : correction des premières rampes — 2 décembre 2026
+
+- Vecteur natif(0,−1,0) confirmé par exécution du constructeur physique isolé ;
+  /tmp/up-gravity-direction-oracle.py/.txt. Up conserve cette direction.
+- Avant correction : commande modérée0,4 sans boost bloquée dans la première
+  rampe à30/60Hz ; /tmp/up-ramp-before.log. Le test passait à120Hz, révélant aussi
+  l'intégration de force liée au pas1/60 de HavokPlugin.applyForce.
+- Après gain de force proportionnel à la gravité et impulsion force*dt, les
+  deux rampes originales sont franchies à30/60/120Hz par les deux joueurs,
+  commandes0,4/sensibilité1,15 sans boost. Plateau atteint àY−98,4149 sans mort ;
+  /tmp/up-ramps-2p.log. Capture /tmp/up-first-ramps-fixed.png inspectée.
+  Les deux réceptions de cylindre restent valides, /tmp/up-ramp-after2.log.
+- `npm run check` réussi :1018tests/157fichiers, couverture95,25%statements,
+  91,48%branches,96,99%fonctions,95,76%lignes ; /tmp/up-ramp-check.log.
+  Aucun nouveau réglage global ou changement de géométrie.
+- Ce sont des commandes analogiques synthétiques dans Chrome ; le confort d'un
+  geste physique sur le trackpad reste à confirmer par Michel.
+
+Suites finales : **65/65 tests Chrome** (1,7min), /tmp/up-ramp-browser-full.log ;
+**9/9 tests du paquet statique** (22,3s), /tmp/up-ramp-static.log.
+Build contributeur réussi310fichiers/54,7MiB, /tmp/up-ramp-package.log.

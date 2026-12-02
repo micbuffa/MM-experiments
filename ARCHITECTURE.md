@@ -1397,3 +1397,18 @@ Le catalogue du menu ajoute Up avec `preview: true`, indépendamment du catalogu
 de campagne validé. Le paquet contributeur inclut ses quatre MESHWORLD et sa
 musique6 ; la progression conserve un déblocage de secret Up distinct sans
 présenter une arène encore absente.
+
+## Up Race : force de commande et pas de temps — 2 décembre 2026
+
+Le backend conserve la gravité native d'Up vers−Y, mais adapte la force des
+commandes au rapport entre cette gravité et les−30unités/s² de la calibration
+commune. Le gain est calculé une fois ; le plafond ordinaire de vitesse et les
+vitesses explicites des cylindres restent identiques. Les autres courses
+conservent leurs paramètres.
+
+Pour Up, `applyPlayerForce` conserve la force demandée dans un vecteur réutilisé
+par joueur. `step(dt)` applique une impulsion force*dt avant les sous-pas Havok,
+puis efface la demande ; téléportation/reset l'effacent également. Cette
+intégration explicite évite `HavokPlugin.applyForce`, qui utilise le pas du plugin
+(1/60s) même lorsque la simulation demande une autre durée. Aucun nouvel objet
+GPU, observer ou timer ; les vecteurs appartiennent au backend.

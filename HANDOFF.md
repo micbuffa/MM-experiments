@@ -1,5 +1,30 @@
 # Handoff
 
+## Up Race : petites pentes après le premier tuyau — 2 décembre 2026
+
+- Michel signale une montée impossible au trackpad et demande de vérifier une
+  éventuelle gravité inversée. Constructeur physique natif0x4630e0..0x463152
+  exécuté : vecteur(0,−1,0), /tmp/up-gravity-direction-oracle.py/.txt.
+  Up ne retourne pas ce vecteur ; HELP/UNHELP modifient seulement son scalaire.
+- Cause : gravité Up~103,7 avec force de commande18,5 prévue pour g30. Force Up
+  multipliée par103,7/30, plafond11,2 et vitesses de lancement inchangés.
+  Deuxième écart découvert : Havok9.33.2 applyForce intègre avec le pas fixe1/60.
+  Pour Up, force mise en attente puis impulsion force*dt avant les sous-pas,
+  demande effacée après chaque step et lors des téléportations/reset.
+  Vecteurs réutilisés appartenant au backend, aucune ressource GPU ajoutée.
+- Régression Chrome : les deux rampes natives après VAC1, une bille par pente,
+  commande analogique0,4/sensibilité1,15 sans boost, à30/60/120Hz. Blocage reproduit
+  avant correction à30/60Hz ; après correction les deux billes atteignent le
+  plateauY−98,4149. Les deux lancements/réceptions des cylindres restent valides.
+  Capture /tmp/up-first-ramps-fixed.png inspectée.
+- `npm run check` réussi :1018tests/157fichiers, couverture95,25/91,48/96,99/95,76%.
+  /tmp/up-ramp-check.log. Chrome complet65/65 (1,7min), paquet statique9/9
+  (22,3s), /tmp/up-ramp-browser-full.log et /tmp/up-ramp-static.log.
+- Adaptation Havok limitée à Up, sans modification de géométrie ni du réglage
+  des cinq autres courses. Le geste réel au trackpad reste à retester par Michel.
+  Publier le correctif après les suites, puis recueillir son retour sur les pentes.
+  Up reste aperçu hors campagne ; préserver les quatre VGM non suivis.
+
 ## Up Race proposé en aperçu à Michel — 2 décembre 2026
 
 - Demande : continuer jusqu'à pouvoir tester le niveau6. Up est maintenant dans

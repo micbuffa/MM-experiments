@@ -299,3 +299,19 @@ Michel souhaite tester maintenant : Up entre au menu/sélecteur en aperçu 1P/2P
 et au paquet public, indépendamment de la campagne. La traversée automatisée
 complète n'est pas encore validée ; ses essais pilotés nécessitent de suivre
 les rampes et de contourner les trous plutôt que de viser les points en ligne droite.
+
+### Correctif des premières rampes après essai de Michel
+
+Direction de gravité confirmée dans le constructeur physique0x463146..0x46314f :
+(0,−1,0), exécuté dans /tmp/up-gravity-direction-oracle.py. Up ne la retourne pas ;
+les contacts HELP/UNHELP changent uniquement le scalaire. Le backend appliquait
+~103,7de gravité avec l'ancienne force18,5 : rééquilibrage par le rapport103,7/30.
+Plafond de vitesse et lancements inchangés. Application de la demande en force*dt,
+car applyForce de Babylon9.33.2 utilise le pas1/60du plugin indépendamment de dt.
+
+Régression Chrome sur les deux pentes natives, une bille par pente en2P :
+commande normalisée0,4, sensibilité1,15, aucun boost. Avant correction, pente
+gauche bloquée aux cadences30/60Hz ; après correction les deux billes rejoignent
+le plateauY−98,4149 à30/60/120Hz. Les deux réceptions de cylindre restent actives.
+Il s'agit de commandes analogiques synthétiques ; le confort d'un geste réel
+sur le trackpad reste à confirmer par Michel.

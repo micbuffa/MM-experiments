@@ -5802,3 +5802,126 @@ for (const hz of [30, 60, 120])
     );
     expect(errors).toEqual([]);
   });
+
+for (const hz of [30, 60, 120])
+  test(`Up Race first two ramps are climbable with moderate unboosted trackpad input at ${hz} Hz`, async ({
+    page,
+  }) => {
+    test.skip(
+      !(
+        await page.request.get(
+          '/__local-roms/hamsterball/Levels/LevelUp.MESHWORLD',
+        )
+      ).ok(),
+      'Requires local Up Race',
+    );
+    await page.route('**/up-ramp-test', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<canvas style="width:100vw;height:100vh"></canvas>',
+      }),
+    );
+    await page.goto('/up-ramp-test');
+    const result = await page.evaluate(async (hz) => {
+      const { Engine } = (await import(
+        '/node_modules/.vite/deps/@babylonjs_core_Engines_engine.js'.toString()
+      )) as typeof EngineModule;
+      const { parseMeshWorld } = (await import(
+        '/src/remaster/hamsterball/parseMeshWorld.ts'.toString()
+      )) as typeof ParserModule;
+      const { createHamsterballScene } = (await import(
+        '/src/remaster/hamsterball/createHamsterballScene.ts'.toString()
+      )) as typeof SceneModule;
+      const { createHamsterballPhysics } = (await import(
+        '/src/remaster/hamsterball/createHamsterballPhysics.ts'.toString()
+      )) as typeof PhysicsModule;
+      const { createHamsterballSimulation } = (await import(
+        '/src/remaster/hamsterball/createHamsterballSimulation.ts'.toString()
+      )) as typeof SimulationModule;
+      const { HAMSTERBALL_UP_RACE } = (await import(
+        '/src/remaster/hamsterball/hamsterballCatalog.ts'.toString()
+      )) as typeof CatalogModule;
+      const load = async (name: string) =>
+        parseMeshWorld(
+          new Uint8Array(
+            await (
+              await fetch(`/__local-roms/hamsterball/Levels/${name}.MESHWORLD`)
+            ).arrayBuffer(),
+          ),
+        );
+
+      const source = await load('LevelUp');
+      const spawn = { x: -12.3, y: -99.60653, z: -2.5 };
+      const world = {
+        ...source,
+        goalBounds: null,
+        spawn1P: spawn,
+        spawn2P: [spawn, { x: 2.5, y: -99.60653, z: 12.4 }] as const,
+      };
+      const engine = new Engine(document.querySelector('canvas')!, true);
+      const view = createHamsterballScene(
+        engine,
+        world,
+        '/__local-roms/hamsterball/Textures/',
+      );
+      const physics = await createHamsterballPhysics(view.scene, world, true);
+      const sim = createHamsterballSimulation(
+        world,
+        HAMSTERBALL_UP_RACE,
+        physics,
+        true,
+      );
+      sim.skipOpening();
+      sim.setTimerFrozen(true);
+      const path = [];
+      for (let n = 0; n < hz * 6; n++) {
+        const p = sim.snapshot.players[0]!;
+        const z =
+          p.position.z < 12
+            ? 0.4
+            : Math.max(-0.4, Math.min(0.4, -p.velocity.z));
+        const p2 = sim.snapshot.players[1]!;
+        const x2 =
+          p2.position.x > -8.5
+            ? -0.4
+            : Math.max(-0.4, Math.min(0.4, -p2.velocity.x));
+        const snap = sim.step(1 / hz, [
+          { x: 0, z, boost: false, agility: 1.15 },
+          { x: x2, z: 0, boost: false, agility: 1.15 },
+        ]);
+        view.sync(snap, 1 / hz);
+        if (n % Math.max(1, Math.round(hz / 10)) === 0)
+          path.push({
+            ...snap.players[0]!.position,
+            life: snap.players[0]!.life,
+            second: {
+              ...snap.players[1]!.position,
+              life: snap.players[1]!.life,
+            },
+          });
+      }
+      await view.scene.whenReadyAsync();
+      view.scene.render();
+      const p = sim.snapshot.players[0]!;
+      const end = { ...p.position, life: p.life, grounded: p.grounded };
+      const p2 = sim.snapshot.players[1]!;
+      const second = { ...p2.position, life: p2.life };
+      physics.dispose();
+      view.dispose();
+      engine.dispose();
+      return { path, end, second };
+    }, hz);
+    await test.info().attach('first-ramp-trackpad', {
+      body: JSON.stringify(result),
+      contentType: 'application/json',
+    });
+    expect(
+      result.path.every(
+        (p) => p.life === 'active' && p.second.life === 'active',
+      ),
+    ).toBe(true);
+    expect(result.end.z).toBeGreaterThan(10.6);
+    expect(result.end.y).toBeCloseTo(-98.4149, 1);
+    expect(result.second.x).toBeLessThan(-7.5);
+    expect(result.second.y).toBeCloseTo(-98.4149, 1);
+  });

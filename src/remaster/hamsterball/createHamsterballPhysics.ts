@@ -439,8 +439,17 @@ export async function createHamsterballPhysics(
   const tmpVel = Vector3.Zero();
   const tmpPropQuat = Quaternion.Identity();
   const MAX_XZ_SPEED = 11.2;
+  // Up's native launch gravity is stronger than the shared presentation gravity.
+  // Preserve the established control-to-weight ratio so modest trackpad input
+  // can climb its ramps, without changing launches or the ordinary speed cap.
+  const playerForce =
+    18.5 *
+    (isUpRace
+      ? upInertiaAcceleration(5) / Math.abs(REMASTER_PHYSICS.gravityY)
+      : 1);
   const trapLaunched = spawns.map(() => false);
   const nativeSpeedLimits = spawns.map(() => MAX_XZ_SPEED);
+  const pendingPlayerForces = spawns.map(() => Vector3.Zero());
   let propTime = 0;
 
   function setMarbleSmall(index: 0 | 1, small: boolean) {
@@ -555,6 +564,20 @@ export async function createHamsterballPhysics(
       }
       const engine = scene.getPhysicsEngine();
       if (engine) {
+        if (isUpRace)
+          for (const [index, force] of pendingPlayerForces.entries()) {
+            // Havok applyForce uses the plugin's fixed time step (1/60), not
+            // this simulation step. Integrate once with the actual dt instead.
+            force.scaleToRef(dt, tmpForce);
+            if (
+              marbleBodies[index]!.getMotionType() === PhysicsMotionType.DYNAMIC
+            )
+              marbleBodies[index]!.applyImpulse(
+                tmpForce,
+                marbleMeshes[index]!.position,
+              );
+            force.setAll(0);
+          }
         let maxSpeed = 0;
         for (const body of marbleBodies) {
           body.getLinearVelocityToRef(tmpVel);
@@ -617,13 +640,18 @@ export async function createHamsterballPhysics(
     applyPlayerForce(index: 0 | 1, fx: number, fz: number) {
       const body = marbleBodies[index];
       if (!body || body.getMotionType() !== PhysicsMotionType.DYNAMIC) return;
-      tmpForce.set(fx * 18.5, 0, fz * 18.5);
+      if (isUpRace) {
+        pendingPlayerForces[index]!.set(fx * playerForce, 0, fz * playerForce);
+        return;
+      }
+      tmpForce.set(fx * playerForce, 0, fz * playerForce);
       body.applyForce(tmpForce, marbleMeshes[index]!.position);
     },
 
     teleportMarble(index: 0 | 1, pos3: Vec3) {
       setMarbleSmall(index, false);
       nativeSpeedLimits[index] = MAX_XZ_SPEED;
+      pendingPlayerForces[index]?.setAll(0);
       const body = marbleBodies[index];
       const mesh = marbleMeshes[index];
       if (!body || !mesh) return;

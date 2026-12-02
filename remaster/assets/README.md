@@ -300,3 +300,26 @@ Arena-Tower.MESHWORLD, issu de l'installation Hamsterball locale, et réutilise
 les modèles Level4-Mace/Catapult/Turret et Arena-SpawnPlatform déjà listés.
 Aucun binaire de jeu ajouté au dépôt. L'extraction locale Up Race reste hors
 campagne et hors paquet ; son modèle de cycle est du code TypeScript original.
+
+Les essais locaux d'ascenseurs Up Race utilisent LevelUp.MESHWORLD et
+LevelUp-Lifter.MESHWORLD de l'installation Hamsterball ignorée par Git. Ces
+fichiers ne sont pas ajoutés au paquet public à ce stade ; GearClank et
+BridgeSlam réutilisent les sons natifs déjà déclarés. Le code de transport et
+ses tests restent du TypeScript, sans copie de l'exécutable ou d'un dump.
+
+Up Race en préparation : le bouton natif `LevelUp-Button.MESHWORLD` reste local,
+non inclus au paquet public tant que le parcours n’est pas prêt. Son effet
+`Sounds/buzzbonus.ogg` provient de la même installation Hamsterball locale ;
+il rejoint la liste explicite des sons du paquet contributeur autorisé.
+
+Les cylindres Up Race utilisent localement `LevelUp-SpeedCylinder.MESHWORLD`,
+toujours hors paquet public. Les effets `Sounds/SpeedCylinder.ogg`,
+`Sounds/explode.ogg` et `Sounds/Vac-o-sux.ogg` proviennent de la même installation
+Hamsterball ignorée par Git et rejoignent la liste explicite des sons contributeur.
+Les mouvements, amplitudes de tremblement et tests sont du code TypeScript ;
+aucun exécutable ni dump mémoire n'est distribué dans les sources.
+
+Les favicons `/favicon.svg` et `/favicon.ico` sont une création vectorielle
+originale du projet : billes bleue/rouge et plateau isométrique àdamier, inspirés
+de Marble Madness. Aucun logo, sprite ou fichier du jeu original repris.
+Le formatICO contient un rendu32pixels de ce SVG ; aucune dépendance ajoutée.

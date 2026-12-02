@@ -107,3 +107,36 @@ it('themes shared stands with the native arena color and checker while preservin
   expect(themed.batches[2]!.material.textures).toEqual(['Decal-Warning.png']);
   expect(themeArenaModel(model, base)).toEqual(model);
 });
+
+it('themes Tower respawn platforms yellow instead of preserving the shared gray material', () => {
+  const base = emptyWorldFixture(),
+    batch = base.batches[0]!;
+  const yellow = { r: 1, g: 0.87, b: 0, a: 1 };
+  const course = {
+    ...base,
+    batches: [
+      {
+        ...batch,
+        material: { ...batch.material, diffuse: yellow, ambient: yellow },
+      },
+      {
+        ...batch,
+        material: { ...batch.material, textures: ['YelllowChecker.png'] },
+      },
+    ],
+  };
+  const model = {
+    ...base,
+    batches: [
+      batch,
+      {
+        ...batch,
+        material: { ...batch.material, textures: ['PinkChecker.bmp'] },
+      },
+    ],
+  };
+  const themed = themeArenaModel(model, course);
+  expect(themed.batches[0]!.material.diffuse).toEqual(yellow);
+  expect(themed.batches[1]!.material.textures).toEqual(['YelllowChecker.png']);
+  expect(model.batches[0]!.material.diffuse).not.toEqual(yellow);
+});

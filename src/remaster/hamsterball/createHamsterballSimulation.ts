@@ -18,6 +18,7 @@ import {
   activateTowerMace,
   stepTowerMace,
   towerMaceDeadly,
+  towerMaceStrikePoint,
   initialTowerDrawbridge,
   triggerTowerDrawbridge,
   stepTowerDrawbridge,
@@ -201,16 +202,29 @@ export function createHamsterballSimulation(
   const towerProps = movingProps
     .map((prop, index) => ({ prop, index }))
     .filter(({ prop }) => prop.motion.startsWith('tower'));
+  const isArena = course.kind === 'arena';
   const maces = movingProps
-    .map((prop, index) => ({
-      prop,
-      index,
-      state: initialTowerMace(
-        prop.origin.z ===
-          world.markers.find((m) => m.name === 'MACE01')?.position.z,
-      ),
-    }))
-    .filter(({ prop }) => prop.motion === 'towerMace');
+    .map((prop, index) => ({ prop, index }))
+    .filter(({ prop }) => prop.motion === 'towerMace')
+    .map(({ prop, index }, ordinal) => {
+      const staggered = isArena
+        ? ordinal === 1
+        : prop.origin.z ===
+          world.markers.find((m) => m.name === 'MACE01')?.position.z;
+      const breaker = prop.world.markers.find(
+        (m) => m.name === 'BREAKER',
+      )?.position;
+      return {
+        prop,
+        index,
+        strikePoint: breaker
+          ? towerMaceStrikePoint(prop.origin, prop.yaw ?? 0, breaker)
+          : undefined,
+        staggered,
+        state: initialTowerMace(staggered, isArena),
+      };
+    });
+  const maceImpacts = new Set<number>();
   const maceTrigger = {
     ...world,
     batches: world.batches
@@ -260,7 +274,6 @@ export function createHamsterballSimulation(
         ],
   );
   const bridgeSupported = [-1, -1];
-  const isArena = course.kind === 'arena';
   let arena = createHamsterballArenaState(course.timerSeconds);
   const arenaLiftHomes = world.markers
     .filter((m) => m.name === 'PLATFORM')
@@ -422,13 +435,11 @@ export function createHamsterballSimulation(
       bb.angle = 0;
     }
     mousetrapCooldowns.fill(0);
+    maceImpacts.clear();
     physics.resetBadBalls?.();
     physics.resetHamsterballProps?.();
     for (const mace of maces)
-      mace.state = initialTowerMace(
-        mace.prop.origin.z ===
-          world.markers.find((m) => m.name === 'MACE01')?.position.z,
-      );
+      mace.state = initialTowerMace(mace.staggered, isArena);
     chomper = initialTowerChomper();
     towerBridge = initialTowerDrawbridge();
     towerTrapdoor = initialTowerTrapdoor();
@@ -638,6 +649,7 @@ export function createHamsterballSimulation(
           0,
           bumperFlashes[name]! - nativeUpdates * 0.05,
         );
+      maceImpacts.clear();
       for (let n = 0; n < nativeUpdates; n++) {
         const bridgeStep = stepTowerDrawbridge(towerBridge);
         towerBridge = bridgeStep.state;
@@ -646,7 +658,8 @@ export function createHamsterballSimulation(
           const next = stepTowerMace(mace.state, random);
           mace.state = next.state;
           propAngles[mace.index] = ((90 - next.state.progress) * Math.PI) / 180;
-          if (next.clink)
+          if (next.clink) {
+            maceImpacts.add(mace.index);
             events.push({
               type: 'hamsterballSfx',
               player: 1,
@@ -656,6 +669,7 @@ export function createHamsterballSimulation(
                 players.map((p) => p.position),
               ),
             });
+          }
         }
         for (const { prop, index } of towerProps) {
           let sound: 'BridgeSlam' | 'Whoosh' | undefined;
@@ -728,6 +742,7 @@ export function createHamsterballSimulation(
               player.velocity = towerCatapultLaunchVelocity(
                 false,
                 catapult.prop.yaw,
+                isArena,
               );
               player.grounded = false;
               player.wasGrounded = false;
@@ -1120,22 +1135,29 @@ export function createHamsterballSimulation(
           // LIMIT marks an invalid fall; it does not shatter the sphere at the
           // instant of a short airborne crossing. Native contact path 0x404dd5.
           if (
-            maces.some(
-              (m) =>
-                towerMaceDeadly(m.state) &&
-                touchesMousetrap(
-                  towerPropLocal(
-                    center,
-                    m.prop.origin,
-                    m.prop.yaw ?? 0,
-                    propAngles[m.index]!,
-                    'z',
+            maces.some((m) =>
+              isArena
+                ? maceImpacts.has(m.index) &&
+                  m.strikePoint !== undefined &&
+                  Math.hypot(
+                    center.x - m.strikePoint.x,
+                    center.y - m.strikePoint.y,
+                    center.z - m.strikePoint.z,
+                  ) < 2
+                : towerMaceDeadly(m.state) &&
+                  touchesMousetrap(
+                    towerPropLocal(
+                      center,
+                      m.prop.origin,
+                      m.prop.yaw ?? 0,
+                      propAngles[m.index]!,
+                      'z',
+                    ),
+                    radius,
+                    { x: 0, y: 0, z: 0 },
+                    0,
+                    m.prop.world,
                   ),
-                  radius,
-                  { x: 0, y: 0, z: 0 },
-                  0,
-                  m.prop.world,
-                ),
             ) ||
             p.airPhysicsSeconds >= 1 ||
             (p.crossedFallLimit && p.grounded && !p.wasGrounded) ||

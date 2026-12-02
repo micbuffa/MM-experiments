@@ -112,3 +112,26 @@ it('loads only native turret prefixes and keeps exact matching for the other mec
     motion: 'static',
   });
 });
+
+it('provides Tower Arena separately from the race campaign with native mechanisms and Happy Rush', () => {
+  const arena = getHamsterballCourse(102)!;
+  expect(arena).toMatchObject({
+    kind: 'arena',
+    unlockCourseIndex: 5,
+    musicIndex: 5,
+    meshWorldFile: 'Arena-Tower.MESHWORLD',
+    timerSeconds: 60,
+  });
+  expect(arena.subMeshes?.map((ref) => ref.motion)).toEqual([
+    'towerMace',
+    'towerCatapult',
+    'static',
+  ]);
+  expect(arena.subMeshes?.every((ref) => ref.markerMatch === 'prefix')).toBe(
+    true,
+  );
+  expect(getNextHamsterballCourse(102)).toBeUndefined();
+  expect(HAMSTERBALL_MENU_COURSES.some((course) => course.index === 102)).toBe(
+    false,
+  );
+});

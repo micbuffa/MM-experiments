@@ -89,9 +89,13 @@ export function carryTowerCatapultMarble(
   };
 }
 /** Native17 units/update, or the later boosted25-unit(0,2,-1) variant. */
-export function towerCatapultLaunchVelocity(boosted = false, yaw = 0): Vec3 {
+export function towerCatapultLaunchVelocity(
+  boosted = false,
+  yaw = 0,
+  arena = false,
+): Vec3 {
   const scale = 0.025 / HAMSTERBALL_TICK_SECONDS;
-  const speed = (boosted ? 25 : 17) * scale;
+  const speed = (boosted ? 25 : arena ? 20 : 17) * scale;
   const y = boosted ? 2 : 1,
     length = Math.hypot(y, 1);
   const z = -speed / length;

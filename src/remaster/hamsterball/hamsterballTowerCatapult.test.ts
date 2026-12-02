@@ -81,3 +81,13 @@ it('uses the17-unit launch and the later25-unit steeper variant without arbitrar
   expect(turned.x).toBeCloseTo(normal.z);
   expect(turned.z).toBeCloseTo(0);
 });
+
+it('uses the arena20-unit launcher without changing the race17-unit trajectory', () => {
+  const race = towerCatapultLaunchVelocity(),
+    arena = towerCatapultLaunchVelocity(false, 0, true);
+  expect(Math.hypot(arena.x, arena.y, arena.z)).toBeCloseTo(
+    (20 * 0.025) / 0.011,
+  );
+  expect(arena.y / arena.z).toBeCloseTo(-1);
+  expect(arena.y / race.y).toBeCloseTo(20 / 17);
+});

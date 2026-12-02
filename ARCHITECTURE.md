@@ -1327,3 +1327,19 @@ Le rapport d'aspect est celui de chaque viewport. Le modèle Marble Madness
 à scrolling commun reste distinct ; aucune règle de mort par sortie d'écran
 n'est ajoutée à ChaChaBall. Les états de suivi ne sont jamais partagés entre
 les deux caméras et sont libérés avec la scène.
+
+### Tower Arena et amorce Up Race — 2 décembre 2026
+
+Le catalogue sépare HAMSTERBALL_ARENAS de la campagne. Chaque arène indique
+unlockCourseIndex ; hamsterballArenaIsUnlocked vérifie son propre secret,
+sans changer le format de sauvegarde v1. Le chargeur et le menu partagent ce
+contrôle. Tower Arena utilise le rendu/collision des modèles Tower existants,
+la simulation d'arène commune et ses plateformes de retour ; aucune autre
+boucle ni ressource globale ajoutée. Les masses sont actives dès le départ,
+avec décalage de la deuxième ; BREAKER frappe à l'impact dans un rayon natif
+80unités source. Tower Race garde son contact de descente. La catapulte adapte
+uniquement la vitesse native20 contre17 dans la course.
+
+hamsterballUpLifter contient seulement le cycle pur des futurs ascenseurs,
+avec offset en unités source, aucun objet Babylon/Havok. Il n'est pas encore
+raccordé à un parcours jouable. Couverture et checkpoints x86 dans ses tests.

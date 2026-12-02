@@ -1,5 +1,34 @@
 # Handoff
 
+## Tower Arena jouable, cycle Up Race porté — 2 décembre 2026
+
+- Suite demandée par Michel. Tower Arena est raccordée hors campagne, index102,
+  après le secret Tower déjà persisté. Bouton visible/verrouillé puis activé,
+  option du sélecteur après déblocage. Le secret Dizzy ne déverrouille pas Tower.
+  Catalogue HAMSTERBALL_ARENAS et unlockCourseIndex, garde commune UI/chargeur.
+- Quatre masses automatiques, deuxième décalée, catapulte20unités/update,
+  cinq tours et quatre plateformes de retour natives. Happy Rush piste5.
+  Même simulation/HUD/caméra commune que Dizzy Arena ; courses2P restent en split.
+  La campagne conserve cinq courses, puis retour au titre.
+- Différence originale vérifiée : Arena frappe autour du point BREAKER à
+  l'impact, distance strictement<80source units ; course garde le contact de
+  descente. Poses et seuils testés, impact réel vérifié dans Chrome. Les débris
+  secondaires au sol restent à porter. Aucune nouvelle boucle ni dépendance.
+- Up Race : hamsterballUpLifter pur, pas encore connecté à la scène. Oracle
+  Unicorn exécuté sur0x44a0e8..0x44a4e9 sans passagers, seuls appareils audio
+  sautés ; cycles150/225unités en185/223updates. Tests sur trois cycles, dernier
+  pas partiel et défaut150. Inclus dans la couverture, pas d'entrée de menu fictive.
+- npm run check réussi :994tests/153fichiers, couverture95,42/91,56/97,18/95,95%.
+  Chrome complet113/113, capture /tmp/tower-arena-native.png inspectée.
+  Logs /tmp/tower-arena-check-final.log et /tmp/tower-arena-browser-full.log.
+  Build contributeur300assets/45,7MiB, preview statique8/8 avant dernier rebuild.
+- README, architecture, provenance et audit mis à jour. Publication en préparation,
+  uniquement /remaster, racine historique conservée. Préserver les quatre VGM
+  locaux non suivis ; aucune donnée commerciale ajoutée au dépôt source.
+- Prochaine tâche : Up Race, connecter les ascenseurs au rendu et à Havok avec
+  transport des passagers, puis SPEEDCYLINDER/TIMEBUTTON/VAC. Données originales
+  et limites dans docs/remaster/hamsterball-next-courses-audit.md ; pas Level5.
+
 ## Split screen ChaChaBall — 1er décembre 2026
 
 - Demande Michel : deux colonnes indépendantes en course2P, aucune mort liée

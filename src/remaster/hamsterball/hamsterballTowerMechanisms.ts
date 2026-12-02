@@ -104,9 +104,12 @@ export interface TowerMaceState {
   readonly wait: number;
 }
 /** 0x4178cc staggers the middle mace: already down, with50updates of hold. */
-export function initialTowerMace(middle = false): TowerMaceState {
+export function initialTowerMace(
+  middle = false,
+  active = false,
+): TowerMaceState {
   return {
-    active: false,
+    active,
     stage: middle ? 1 : 0,
     progress: middle ? 80 : 0,
     wait: middle ? 50 : 0,
@@ -163,4 +166,19 @@ export function stepTowerMace(
 /** Native N:MACE kills on contact only during its downward phase (0x41815e). */
 export function towerMaceDeadly(state: TowerMaceState): boolean {
   return state.stage === 0 && state.progress !== 80;
+}
+
+/** Native0x43e520: BREAKER is yawed once into the final impact position. */
+export function towerMaceStrikePoint(
+  origin: Vec3,
+  yaw: number,
+  breaker: Vec3,
+): Vec3 {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  return {
+    x: origin.x + c * breaker.x + s * breaker.z,
+    y: origin.y + breaker.y,
+    z: origin.z - s * breaker.x + c * breaker.z,
+  };
 }

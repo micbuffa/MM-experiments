@@ -4086,7 +4086,7 @@ test('Tower original score, trajectory and jump triggers work with real Havok', 
   expect(result[2]!.sounds).toContain('Fwing');
   expect(result[2]!.firstVelocity.y).toBeLessThanOrEqual(0);
 });
-test('Tower secret persists separately from Dizzy and reports its arena is still pending', async ({
+test('Tower secret persists separately from Dizzy and unlocks its own playable arena', async ({
   page,
 }) => {
   test.skip(
@@ -4135,7 +4135,9 @@ test('Tower secret persists separately from Dizzy and reports its arena is still
     )
     .toBe(true);
   await expect(page.locator('#banner-title')).toHaveText('ARENA UNLOCKED!');
-  await expect(page.locator('#banner-sub')).toContainText('arena coming later');
+  await expect(page.locator('#banner-sub')).toContainText(
+    'Tower Arena unlocked',
+  );
   expect(
     await page.evaluate(
       () =>
@@ -4152,6 +4154,10 @@ test('Tower secret persists separately from Dizzy and reports its arena is still
           .towerArenaUnlocked,
     ),
   ).toBe(true);
+  await expect(page.locator('#btn-hb-tower-arena')).toBeEnabled();
+  await expect(
+    page.locator('#level-select option[value="hb-102"]'),
+  ).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -4726,5 +4732,189 @@ test('ChaChaBall races render independent vertical views, survive separation and
       window as unknown as { splitRaceTest: { dispose(): void } }
     ).splitRaceTest.dispose(),
   );
+  expect(errors).toEqual([]);
+});
+
+test('Tower Arena unlocks separately and runs its native maces,20-unit catapult and descending respawn', async ({
+  page,
+}) => {
+  test.skip(
+    !(
+      await page.request.get(
+        '/__local-roms/hamsterball/Levels/Arena-Tower.MESHWORLD',
+      )
+    ).ok(),
+    'Requires local Tower Arena',
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  for (const [file, exportName, capture] of [
+    [
+      'createHamsterballSimulation',
+      'createHamsterballSimulation',
+      'window.towerArenaTest={sim:value,world:args[0],physics:args[2],props:args[6]}',
+    ],
+    [
+      'createHamsterballScene',
+      'createHamsterballScene',
+      'window.towerArenaView=value',
+    ],
+  ])
+    await page.route(
+      `**/src/remaster/hamsterball/${file}.ts*`,
+      async (route) => {
+        const response = await route.fetch();
+        const body =
+          (await response.text()).replace(
+            `export function ${exportName}(`,
+            `function ${exportName}Actual(`,
+          ) +
+          `\nexport function ${exportName}(...args){const value=${exportName}Actual(...args);${capture};return value;}`;
+        await route.fulfill({ response, body });
+      },
+    );
+  await page.goto('/remaster.html');
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await page.locator('#btn-hamsterball-menu').click();
+  await expect(page.locator('#btn-hb-tower-arena')).toBeDisabled();
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'chachaball.progress.v1',
+      JSON.stringify({
+        version: 1,
+        difficulty: 'normal',
+        dizzyArenaUnlocked: false,
+        towerArenaUnlocked: true,
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.locator('.hb-course-row')).toHaveCount(5);
+  await page.locator('#btn-hamsterball-menu').click();
+  await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
+  await page.locator('#btn-hb-tower-arena').click();
+  await expect(page.locator('#hud-level-label')).toContainText('TOWER ARENA');
+  await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
+  const result = await page.evaluate(() => {
+    const harness = window as unknown as {
+      towerArenaTest: {
+        sim: ReturnType<typeof SimulationModule.createHamsterballSimulation>;
+        world: ParserModule.ParsedMeshWorld;
+        physics: Awaited<
+          ReturnType<typeof PhysicsModule.createHamsterballPhysics>
+        >;
+        props: NonNullable<
+          Parameters<typeof SceneModule.createHamsterballScene>[3]
+        >;
+      };
+      towerArenaView: ReturnType<typeof SceneModule.createHamsterballScene>;
+    };
+    const { sim, world, physics, props } = harness.towerArenaTest,
+      view = harness.towerArenaView;
+    const initial = [...sim.snapshot.hamsterballPropAngles!];
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    for (let n = 0; n < 60; n++) sim.step(0.011, []);
+    const changed = sim.snapshot.hamsterballPropAngles!.slice(0, 4);
+    const cup = props.find((p) => p.motion === 'towerCatapult')!;
+    physics.teleportMarble(0, {
+      x: cup.origin.x,
+      y: cup.origin.y - 0.47,
+      z: cup.origin.z + 2.4,
+    });
+    const sounds: string[] = [];
+    let launch = { x: 0, y: 0, z: 0 };
+    for (let n = 0; n < 180; n++) {
+      const snap = sim.step(0.011, []);
+      for (const event of snap.events)
+        if (event.type === 'hamsterballSfx') sounds.push(event.sound);
+      if (snap.players[0]!.velocity.y > 30) {
+        launch = { ...snap.players[0]!.velocity };
+        break;
+      }
+    }
+    sim.reset();
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    const mace = props.find((p) => p.motion === 'towerMace')!,
+      breaker = mace.world.markers.find((m) => m.name === 'BREAKER')!.position,
+      yaw = mace.yaw ?? 0;
+    physics.setMarbleKinematic(0, true);
+    physics.teleportMarble(0, {
+      x: mace.origin.x + Math.cos(yaw) * breaker.x + Math.sin(yaw) * breaker.z,
+      y: mace.origin.y + breaker.y - 0.35,
+      z: mace.origin.z - Math.sin(yaw) * breaker.x + Math.cos(yaw) * breaker.z,
+    });
+    for (let n = 0; n < 53; n++) sim.step(0.011, []);
+    const impactLife = sim.snapshot.players[0]!.life;
+    sim.reset();
+    sim.skipOpening();
+    sim.setTimerFrozen(true);
+    const reset = [...sim.snapshot.hamsterballPropAngles!];
+    physics.teleportMarble(0, { x: 30, y: world.limitMinY - 10, z: 0 });
+    let highest = -Infinity,
+      lowest = Infinity,
+      released = false;
+    for (let n = 0; n < 400; n++) {
+      const snap = sim.step(0.011, []),
+        lift = snap.hamsterballArenaLifts?.find((l) => l.player === 1);
+      if (lift) {
+        highest = Math.max(highest, lift.y);
+        lowest = Math.min(lowest, lift.y);
+      }
+      if (Number.isFinite(highest) && snap.players[0]!.life === 'active') {
+        released = true;
+        break;
+      }
+    }
+    view.sync(sim.snapshot, 0.016);
+    const score = sim.snapshot.players[1]!.score;
+    sim.reset();
+    view.sync(sim.snapshot, 0.016);
+    return {
+      impactLife,
+      initial,
+      changed,
+      reset,
+      launch,
+      sounds,
+      highest,
+      lowest,
+      released,
+      score,
+      props: props.map((p) => p.motion),
+      turrets: world.markers.filter((m) => m.name.startsWith('TURRET')).length,
+      platforms: world.markers.filter((m) => m.name === 'PLATFORM').length,
+      views: view.scene.activeCameras!.length,
+      platformTexture: world.arenaSpawnMesh!.batches.flatMap(
+        (b) => b.material.textures,
+      ),
+    };
+  });
+  expect(
+    result.initial.slice(0, 4).map((v) => Math.round((v * 180) / Math.PI)),
+  ).toEqual([90, 10, 90, 90]);
+  expect(result.changed[0]).toBeLessThan(result.initial[0]!);
+  expect(result.changed[1]).toBeGreaterThan(result.initial[1]!);
+  expect(result.impactLife).toBe('shattered');
+  expect(result.reset).toEqual(result.initial);
+  expect(result.launch.y).toBeGreaterThan(31);
+  expect(result.launch.y).toBeLessThan(33);
+  expect(result.launch.z).toBeLessThan(-31);
+  expect(result.sounds.filter((s) => s === 'DropInShort')).toHaveLength(1);
+  expect(result.sounds.filter((s) => s === 'Catapult')).toHaveLength(1);
+  expect(result.highest).toBeGreaterThan(20);
+  expect(result.lowest).toBeLessThan(3);
+  expect(result.released).toBe(true);
+  expect(result.score).toBe(1);
+  expect(result.props.filter((p) => p === 'towerMace')).toHaveLength(4);
+  expect(result.turrets).toBe(5);
+  expect(result.platforms).toBe(4);
+  expect(result.views).toBe(1);
+  expect(result.platformTexture).toContain('YelllowChecker.png');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#hud-status')).toHaveText('RUMBLE');
+  await page.keyboard.press('s');
+  await page.screenshot({ path: '/tmp/tower-arena-native.png' });
   expect(errors).toEqual([]);
 });

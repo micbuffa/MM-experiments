@@ -74,7 +74,7 @@ La bille se reconstruit progressivement au point sûr après une mort, même apr
 une longue partie et une chute dans le vide. Les sept tours fixes
 actives du château sont importées avec leurs collisions. Checkpoints A/B, bonus
 unique, trajectoire imposée, signal JUMP et passage secret sont raccordés. Le secret
-Tower se sauvegarde séparément ; son arène reste à ajouter. La traversée a été
+Tower se sauvegarde séparément et débloque désormais **Tower Arena · 2P**. La traversée a été
 validée par Michel. Après Tower, retour provisoire à l'écran titre. [État du portage](docs/remaster/hamsterball-tower-audit.md).
 Pour préparer uniquement sa musique originale localement :
 `python3 scripts/prepare-hamsterball-music.py --song level5`.
@@ -103,13 +103,13 @@ HUD d’arène et plateformes descendantes de réapparition. Le jeu à quatre
 participants de l’original reste à ajouter.
 
 La [version de test contributeur](https://micbuffa.github.io/MM-experiments/remaster/)
-regroupe les cinq parcours de la campagne et Dizzy Arena. Tower comprend ses
+regroupe les cinq parcours de la campagne, Dizzy Arena et Tower Arena. Tower comprend ses
 mécanismes, son secret sauvegardé, les corrections de collisions et la
 reconstruction après mort. Le commit de la version servie est indiqué dans
 [version.json](https://micbuffa.github.io/MM-experiments/remaster/version.json).
 Pour lancer un parcours,
 ouvrir le menu **ChaChaBall**, puis choisir **1P** ou **2P** à côté d'un parcours.
-L'arène Dizzy se débloque par le passage secret de Dizzy Race.
+L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Les deux arènes utilisent une caméra commune.
 
 Le build standard conserve les ressources Hamsterball en local. Pour construire
 la variante de test avec ses niveaux, textures, sons et musiques préparées :
@@ -217,3 +217,8 @@ et [audit du niveau 3](docs/remaster/hamsterball-level3-audit.md), avec leurs li
 
 Préparation du prochain parcours : `python3 scripts/prepare-hamsterball-music.py --song level6` extrait uniquement la musique locale d'**Up Race**. Ce parcours
 reste en cours de portage et ne figure pas encore dans la campagne.
+
+Le cycle des ascenseurs d'Up Race est maintenant porté et testé contre les
+instructions x86 originales :185updates de11ms pour150unités source,
+223updates pour225unités. Le transport des passagers et l'intégration au
+terrain restent à réaliser ; Up Race n'est pas encore proposé dans le menu.

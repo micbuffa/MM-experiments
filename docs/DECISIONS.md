@@ -1472,3 +1472,15 @@ puis dans Chrome. Deux caméras partagent scène, ressources et simulation ;
 pas de moteur ni boucle supplémentaire. Arènes à cadrage commun et modèle
 Marble Madness conservés. Le futur format décrit ce choix dans
 `rules.multiplayerMode` ; aucun chargeur d'éditeur n'est annoncé implémenté.
+
+## 2026-12-02 — Tower Arena séparée de la campagne et amorce des ascenseurs Up Race
+
+Réutiliser scène/physique/simulation d'arène existantes. Chaque arène indique
+la course propriétaire de son secret ; un déblocage ne donne pas accès à
+l'autre. V1 des sauvegardes conservée. Les modèles et variantes natives sont
+ceux du chargeur original0x424e30/0x425010 ; vitesse de catapulte20 et masses
+actives dès le départ. Le callback d'arène ne traite pas N:MACE comme la course :
+utiliser BREAKER à l'impact pour l'arène, préserver le contact de Tower Race.
+Up Race reste hors catalogue tant que ses mécanismes et sa traversée ne sont
+pas raccordés ; son premier module est pur, couvert et vérifié par exécution
+locale des instructions x86, avec limites documentées dans l'audit.

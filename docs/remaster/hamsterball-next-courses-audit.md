@@ -1,7 +1,8 @@
 # Suite du portage : Tower Arena et Up Race
 
 Première analyse locale du programme original, 1er décembre 2026. Travail
-préparatoire ; ni l'arène ni Up Race ne sont encore annoncés jouables.
+préparatoire initial ; Tower Arena est désormais jouable localement
+(2 décembre), Up Race reste en préparation.
 Exécutable SHA256 f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6.
 Les adresses ci-dessous désignent ce binaire ; aucun binaire/dump publié ici.
 
@@ -51,3 +52,28 @@ Jukebox.xml confirme8B pour l'intro et la boucle ; WAV stéréo44100Hz,
 SHA256 des dix fichiers WAV/JSON des cinq autres pistes inchangés.
 Les deux fichiers générés restent dans Hamsterball/Music, ignorés par Git ;
 aucune nouvelle musique ajoutée au paquet publié ni entrée de menu incomplète.
+
+## Réalisation du 2 décembre 2026
+
+Tower Arena est raccordée au menu et au sélecteur après son propre secret,
+indépendamment du déblocage Dizzy. Musique5/Happy Rush, caméra commune,
+quatre masses auto-actives (la deuxième décalée), catapulte20unités/update,
+cinq tours, quatre plateformes de réapparition. La campagne reste à cinq courses.
+
+Précision issue de l'analyse du code des masses :0x43e520 calcule BREAKER par
+rotationY seule ;0x43e6a8..0x43ea66 traite les joueurs lorsque la descente atteint
+80°.0x40bf70 calcule la distance euclidienne, seuil strict80unités source.
+Contrairement au callback de course0x41815e, celui de l'arène0x424ef0 ne traite
+pas N:MACE pendant la descente. Le port conserve donc le contact de Tower Race
+et ajoute pour Tower Arena uniquement la frappe autour de BREAKER à l'impact.
+Les débris secondaires natifs du sol ne sont pas encore reproduits.
+
+Oracle local Up Race : /tmp/up-lifter-native-oracle.py et .json. Exécution
+Unicorn du bloc0x44a0e8..0x44a4e9 sur états synthétiques ; seules les branches
+appareil audio0x44a145 et0x44a498 sont sautées. Liste de passagers vide : cette
+preuve vérifie les poses et compteurs, pas encore leur transport ni les sons.
+150unités : montée à l'update60, haut110, descente160, bas185 ;225unités :
+montée60, haut135, descente185, bas223. Cycles2,035s et2,453s. Les tests de
+hamsterballUpLifter vérifient trois cycles, le dernier pas partiel et le défaut
+150du constructeur (suffixe vide/0). Prochaine action : raccorder les plateformes
+à Havok/rendu et porter le transport des passagers, puis SPEEDCYLINDER et VAC.

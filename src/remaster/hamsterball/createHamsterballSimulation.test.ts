@@ -1334,3 +1334,75 @@ for (const player of [0, 1] as const)
     sim.reset();
     expect(sim.snapshot.players[player]!.hamsterballRespawnScale).toBe(1);
   });
+
+it('starts all four Tower Arena maces autonomously, staggers the second and resets the complete cycle', () => {
+  const physics = makeStubPhysics(),
+    world = makeMockWorld();
+  const props = [0, 1, 2, 3].map((z) => ({
+    motion: 'towerMace' as const,
+    origin: { x: 50, y: 0, z },
+    world,
+  }));
+  const sim = createHamsterballSimulation(
+    world,
+    getHamsterballCourse(102)!,
+    physics,
+    true,
+    [0, 0],
+    () => 0,
+    props,
+  );
+  const start = [...sim.snapshot.hamsterballPropAngles!];
+  expect(start.map((v) => Math.round((v * 180) / Math.PI))).toEqual([
+    90, 10, 90, 90,
+  ]);
+  sim.skipOpening();
+  const sounds: string[] = [];
+  for (let n = 0; n < 60; n++)
+    for (const event of sim.step(0.011, []).events)
+      if (event.type === 'hamsterballSfx') sounds.push(event.sound);
+  expect(sim.snapshot.hamsterballPropAngles![0]).toBeCloseTo(
+    (10 * Math.PI) / 180,
+  );
+  expect(sim.snapshot.hamsterballPropAngles![1]).toBeGreaterThan(start[1]!);
+  expect(sounds.filter((s) => s === 'Clink')).toHaveLength(3);
+  sim.reset();
+  expect(sim.snapshot.hamsterballPropAngles).toEqual(start);
+});
+
+for (const distance of [0, 2, 2.01])
+  it(`applies Tower Arena's BREAKER only at impact and within80source units (${distance})`, () => {
+    const world = makeMockWorld(),
+      physics = makeStubPhysics();
+    const breaker = {
+      name: 'BREAKER',
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      materials: [],
+    };
+    const prop = {
+      motion: 'towerMace' as const,
+      origin: { x: distance, y: 1.35, z: 0 },
+      world: {
+        ...world,
+        positions: new Float32Array(0),
+        batches: [],
+        markers: [breaker],
+      },
+    };
+    const sim = createHamsterballSimulation(
+      world,
+      getHamsterballCourse(102)!,
+      physics,
+      false,
+      [0, 0],
+      () => 0,
+      [prop],
+    );
+    sim.skipOpening();
+    for (let tick = 0; tick < 52; tick++)
+      expect(sim.step(0.011, []).players[0]!.life).toBe('active');
+    expect(sim.step(0.011, []).players[0]!.life).toBe(
+      distance === 0 ? 'shattered' : 'active',
+    );
+  });

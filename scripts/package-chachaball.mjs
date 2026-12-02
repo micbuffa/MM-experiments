@@ -68,8 +68,9 @@ export function packageChaChaBall(root, output) {
   writeFileSync(
     resolve(output, 'chachaball/manifest.json'),
     JSON.stringify({
-      courses: ['Beginner', 'Cascade', 'Intermediate', 'Dizzy'],
+      courses: ['Beginner', 'Cascade', 'Intermediate', 'Dizzy', 'Tower'],
       arena: 'Dizzy Arena',
+      arenas: ['Dizzy Arena', 'Tower Arena'],
       files: files.length,
       assets: files,
       bytes,

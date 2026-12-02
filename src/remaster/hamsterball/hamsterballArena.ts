@@ -99,7 +99,17 @@ export function themeArenaModel(
   const plain = course.batches.find(
     (b) =>
       b.material.textures.length === 0 &&
-      b.material.diffuse.g > b.material.diffuse.r + 0.1,
+      Math.max(
+        b.material.diffuse.r,
+        b.material.diffuse.g,
+        b.material.diffuse.b,
+      ) -
+        Math.min(
+          b.material.diffuse.r,
+          b.material.diffuse.g,
+          b.material.diffuse.b,
+        ) >
+        0.1,
   )?.material;
   const checker = course.batches.find((b) =>
     b.material.textures.some((t) => /checker/i.test(t)),

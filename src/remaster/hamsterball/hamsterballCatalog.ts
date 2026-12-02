@@ -39,6 +39,7 @@ export interface HamsterballCourseMeta {
   readonly musicIndex?: number;
   readonly difficulty?: HamsterballDifficulty;
   readonly kind?: 'race' | 'arena';
+  readonly unlockCourseIndex?: number;
   readonly id: string;
   readonly index: number;
   readonly name: string;
@@ -204,6 +205,7 @@ export const HAMSTERBALL_MENU_COURSES = HAMSTERBALL_COURSES;
 
 export const HAMSTERBALL_DIZZY_ARENA: HamsterballCourseMeta = {
   id: 'hamsterball-arena-dizzy',
+  unlockCourseIndex: 3,
   index: 101,
   kind: 'arena',
   name: 'Dizzy Arena',
@@ -222,14 +224,51 @@ export const HAMSTERBALL_DIZZY_ARENA: HamsterballCourseMeta = {
   camAngle: 0.88,
 };
 
+/** Native RumbleBoard0x424e30: Tower's arena is independent of the race campaign. */
+export const HAMSTERBALL_TOWER_ARENA: HamsterballCourseMeta = {
+  id: 'hamsterball-arena-tower',
+  index: 102,
+  kind: 'arena',
+  unlockCourseIndex: 5,
+  name: 'Tower Arena',
+  meshWorldFile: 'Arena-Tower.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'MACE',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Level4-Mace.MESHWORLD',
+      motion: 'towerMace',
+    },
+    {
+      markerName: 'CATAPULT',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Level4-Catapult.MESHWORLD',
+      motion: 'towerCatapult',
+    },
+    {
+      markerName: 'TURRET',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Level4-Turret.MESHWORLD',
+      motion: 'static',
+    },
+  ],
+  musicIndex: 5,
+  timerSeconds: 60,
+  parSeconds: 60,
+  medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
+  camAngle: 0.88,
+};
+export const HAMSTERBALL_ARENAS = [
+  HAMSTERBALL_DIZZY_ARENA,
+  HAMSTERBALL_TOWER_ARENA,
+];
+
 export function getHamsterballCourse(
   index: number,
 ): HamsterballCourseMeta | undefined {
   return (
     HAMSTERBALL_MENU_COURSES.find((c) => c.index === index) ??
-    (index === HAMSTERBALL_DIZZY_ARENA.index
-      ? HAMSTERBALL_DIZZY_ARENA
-      : undefined)
+    HAMSTERBALL_ARENAS.find((c) => c.index === index)
   );
 }
 

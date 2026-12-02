@@ -7,6 +7,7 @@ import { themeArenaModel } from './hamsterball/hamsterballArena';
 import {
   loadHamsterballProgress,
   hamsterballSecretIsUnlocked,
+  hamsterballArenaIsUnlocked,
   unlockHamsterballSecret,
   saveHamsterballProgress,
   withHamsterballDifficulty,
@@ -256,21 +257,36 @@ async function bootRemaster() {
   let hbProgress = loadHamsterballProgress(window.localStorage);
   const hbDifficulty =
     document.querySelector<HTMLSelectElement>('#hb-difficulty');
-  const hbArenaButton = document.querySelector<HTMLButtonElement>(
-    '#btn-hb-dizzy-arena',
-  );
+  const hbArenaButtons = [
+    {
+      index: 101,
+      button: document.querySelector<HTMLButtonElement>('#btn-hb-dizzy-arena'),
+    },
+    {
+      index: 102,
+      button: document.querySelector<HTMLButtonElement>('#btn-hb-tower-arena'),
+    },
+  ];
   function updateHbProgressUi() {
     if (hbDifficulty) hbDifficulty.value = hbProgress.difficulty;
     const group = document.querySelector('#chachaball-course-options');
-    if (
-      group &&
-      hbProgress.dizzyArenaUnlocked &&
-      !group.querySelector('option[value="hb-101"]')
-    ) {
-      const option = document.createElement('option');
-      option.value = 'hb-101';
-      option.textContent = 'CB · Dizzy Arena (2P)';
-      group.append(option);
+    for (const { index, button } of hbArenaButtons) {
+      const arena = getHamsterballCourse(index)!;
+      const unlocked = hamsterballArenaIsUnlocked(hbProgress, arena);
+      if (
+        group &&
+        unlocked &&
+        !group.querySelector(`option[value="hb-${index}"]`)
+      ) {
+        const option = document.createElement('option');
+        option.value = `hb-${index}`;
+        option.textContent = `CB · ${arena.name} (2P)`;
+        group.append(option);
+      }
+      if (button) {
+        button.disabled = !unlocked;
+        button.textContent = `${arena.name.toUpperCase()} · ${unlocked ? '2P' : 'LOCKED'}`;
+      }
     }
 
     for (const row of document.querySelectorAll<HTMLElement>(
@@ -282,12 +298,6 @@ async function bootRemaster() {
         const course = withHamsterballDifficulty(base, hbProgress.difficulty);
         info.textContent = `${course.timerSeconds}s · Par ${course.parSeconds}s`;
       }
-    }
-    if (hbArenaButton) {
-      hbArenaButton.disabled = !hbProgress.dizzyArenaUnlocked;
-      hbArenaButton.textContent = hbProgress.dizzyArenaUnlocked
-        ? 'DIZZY ARENA · 2P'
-        : 'DIZZY ARENA · LOCKED';
     }
   }
   updateHbProgressUi();
@@ -611,7 +621,7 @@ async function bootRemaster() {
       ),
     };
     if (base.kind === 'arena') {
-      if (!hbProgress.dizzyArenaUnlocked) {
+      if (!hamsterballArenaIsUnlocked(hbProgress, base)) {
         statusEl.textContent = 'ARENA LOCKED';
         return;
       }
@@ -1069,7 +1079,7 @@ async function bootRemaster() {
       bannerTitle.textContent = 'ARENA UNLOCKED!';
       bannerSub.textContent =
         activeHamsterballCourse === 5
-          ? 'Tower Arena saved · arena coming later'
+          ? 'Tower Arena unlocked'
           : 'Secret route discovered';
     } else if (snap.phase === 'opening' && activeHamsterballCourse !== null) {
       statusEl.textContent =
@@ -1852,13 +1862,16 @@ async function bootRemaster() {
     }
   }
   updateHbProgressUi();
-  hbArenaButton?.addEventListener(
-    'click',
-    () => {
-      if (hbProgress.dizzyArenaUnlocked) void loadHamsterballLevel(101, true);
-    },
-    { signal },
-  );
+  for (const { index, button } of hbArenaButtons)
+    button?.addEventListener(
+      'click',
+      () => {
+        const arena = getHamsterballCourse(index)!;
+        if (hamsterballArenaIsUnlocked(hbProgress, arena))
+          void loadHamsterballLevel(index, true);
+      },
+      { signal },
+    );
   hbDifficulty?.addEventListener(
     'change',
     () => {

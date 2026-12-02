@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   loadHamsterballProgress,
+  hamsterballArenaIsUnlocked,
   hamsterballSecretIsUnlocked,
   unlockHamsterballSecret,
   saveHamsterballProgress,
@@ -162,4 +163,34 @@ it('persists Tower and Dizzy arena secrets separately without changing existing 
     ...tower,
     dizzyArenaUnlocked: true,
   });
+});
+
+it('gates each playable arena on its own secret, including old and unknown saves', () => {
+  const base = { difficulty: 'normal' as const, dizzyArenaUnlocked: false };
+  const tower = unlockHamsterballSecret(base, 5),
+    dizzy = unlockHamsterballSecret(base, 3);
+  expect(hamsterballArenaIsUnlocked(base, getHamsterballCourse(102)!)).toBe(
+    false,
+  );
+  expect(hamsterballArenaIsUnlocked(tower, getHamsterballCourse(102)!)).toBe(
+    true,
+  );
+  expect(hamsterballArenaIsUnlocked(tower, getHamsterballCourse(101)!)).toBe(
+    false,
+  );
+  expect(hamsterballArenaIsUnlocked(dizzy, getHamsterballCourse(102)!)).toBe(
+    false,
+  );
+  expect(hamsterballArenaIsUnlocked(dizzy, getHamsterballCourse(101)!)).toBe(
+    true,
+  );
+  expect(hamsterballArenaIsUnlocked(tower, getHamsterballCourse(5)!)).toBe(
+    false,
+  );
+  expect(
+    hamsterballArenaIsUnlocked(tower, {
+      ...getHamsterballCourse(5)!,
+      kind: 'arena',
+    }),
+  ).toBe(false);
 });

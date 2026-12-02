@@ -4,6 +4,7 @@ import {
   activateTowerMace,
   stepTowerMace,
   towerMaceDeadly,
+  towerMaceStrikePoint,
   initialTowerDrawbridge,
   triggerTowerDrawbridge,
   stepTowerDrawbridge,
@@ -142,4 +143,15 @@ it('runs the extracted mace cycle with native random waits and a single downstro
   for (let i = 0; i < 80; i++)
     middle = stepTowerMace(middle, () => 0.999).state;
   expect(middle).toMatchObject({ progress: 0, stage: 3, wait: 29 });
+});
+
+it('places the native BREAKER in world space with yaw only, independently of the swinging pose', () => {
+  const point = towerMaceStrikePoint({ x: 10, y: 2, z: 5 }, Math.PI / 2, {
+    x: 2,
+    y: -0.2,
+    z: 0,
+  });
+  expect(point.x).toBeCloseTo(10);
+  expect(point.y).toBeCloseTo(1.8);
+  expect(point.z).toBeCloseTo(3);
 });

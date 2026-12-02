@@ -294,3 +294,9 @@ attribution ; les données originales sont copiées dans le build gh-pages/remas
 conformément à l'autorisation de la variante contributeur. Les quatre VGM non
 suivis préexistants, exécutables et dumps ne sont pas ajoutés à la branche source.
 Tower Arena et Up Race restent les prochains chantiers, hors de cette publication.
+
+Tower Arena (2 décembre 2026) : le paquet contributeur explicite inclut aussi
+Arena-Tower.MESHWORLD, issu de l'installation Hamsterball locale, et réutilise
+les modèles Level4-Mace/Catapult/Turret et Arena-SpawnPlatform déjà listés.
+Aucun binaire de jeu ajouté au dépôt. L'extraction locale Up Race reste hors
+campagne et hors paquet ; son modèle de cycle est du code TypeScript original.

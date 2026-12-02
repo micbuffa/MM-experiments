@@ -3336,3 +3336,23 @@ humaines complètes. Le goudron demeure la prochaine correction fonctionnelle.
 - Préparation Up Race : rendu local de la piste0x8B, WAV stéréo44100Hz et
   boucle0→50,015625s vérifiés ; SHA256 des cinq pistes précédentes inchangés.
   Aucun fichier commercial ajouté au dépôt ni à cette publication.
+
+## Tower Arena et amorce Up Race — 2 décembre 2026
+
+- Implémenté : déblocage Tower indépendant de Dizzy, arène2P à caméra commune,
+  quatre masses automatiques et décalage initial de la deuxième, frappe native
+  BREAKER à l'impact, catapulte20unités/update, tours et plateformes de respawn.
+  La campagne cinq courses et son split screen restent identiques.
+- npm run check :994tests/153fichiers, couverture95,42/91,56/97,18/95,95%.
+  Chrome complet113/113. Chrome vérifie aussi capture/lancement natif, impact,
+  point à l'adversaire et descente de plateforme, reset, persistance du secret,
+  garde du menu et arène Dizzy. Capture /tmp/tower-arena-native.png inspectée.
+  Logs /tmp/tower-arena-check-final.log et /tmp/tower-arena-browser-full.log.
+- Preview statique :8/8,300assets/45,7MiB ; deux arènes et cinq courses chargent
+  sans routes locales. Log /tmp/tower-arena-preview.log. Le déploiement final
+  devra vérifier version.json et rejouer ces huit scénarios sur Pages.
+- Up Race : exécution x86 locale du cycle d'ascenseur, variantes150 et225unités,
+  sans passagers, branches appareil audio sautées. Checkpoints et trois cycles
+  validés en tests purs, couverture étendue à hamsterballUpLifter. Transport des
+  passagers, rendu et collisions d'Up Race restent à implémenter. Pas de preuve
+  de jouabilité globale d'Up Race. Débris secondaires BREAKER encore absents.

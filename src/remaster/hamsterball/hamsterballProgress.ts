@@ -124,3 +124,15 @@ export function unlockHamsterballSecret(
       ? { ...progress, towerArenaUnlocked: true }
       : progress;
 }
+
+/** Each arena requires the secret from its own race; unknown arenas stay locked. */
+export function hamsterballArenaIsUnlocked(
+  progress: HamsterballProgress,
+  course: HamsterballCourseMeta,
+): boolean {
+  return (
+    course.kind === 'arena' &&
+    course.unlockCourseIndex !== undefined &&
+    hamsterballSecretIsUnlocked(progress, course.unlockCourseIndex)
+  );
+}

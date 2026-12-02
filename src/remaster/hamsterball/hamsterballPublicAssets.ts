@@ -19,6 +19,7 @@ export const HAMSTERBALL_PUBLIC_LEVELS = [
   'Secret',
   'Secret-Unlock',
   'Arena-Dizzy',
+  'Arena-Tower',
   'Arena-Stands',
   'Arena-SpawnPlatform',
   'MouseTrap',

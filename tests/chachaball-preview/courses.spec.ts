@@ -70,44 +70,61 @@ for (const course of [
     expect(errors).toEqual([]);
   });
 
-test('published Dizzy Arena opens in two-player mode after an existing unlock', async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      'chachaball.progress.v1',
-      JSON.stringify({
-        version: 1,
-        difficulty: 'normal',
-        dizzyArenaUnlocked: true,
-      }),
-    ),
-  );
-  const failures: string[] = [];
-  page.on('response', (r) => {
-    if (
-      r.url().includes('/chachaball/') &&
-      (r.status() >= 400 ||
-        (/\.(png|jpg|bmp)$/i.test(r.url()) &&
-          !r.headers()['content-type']?.startsWith('image/')))
-    )
-      failures.push(r.url());
+for (const arena of [
+  {
+    name: 'Dizzy Arena',
+    key: 'dizzyArenaUnlocked',
+    button: '#btn-hb-dizzy-arena',
+  },
+  {
+    name: 'Tower Arena',
+    key: 'towerArenaUnlocked',
+    button: '#btn-hb-tower-arena',
+  },
+])
+  test(`published ${arena.name} opens in two-player mode after an existing unlock`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (key) =>
+        localStorage.setItem(
+          'chachaball.progress.v1',
+          JSON.stringify({
+            version: 1,
+            difficulty: 'normal',
+            dizzyArenaUnlocked: false,
+            [key]: true,
+          }),
+        ),
+      arena.key,
+    );
+    const failures: string[] = [];
+    page.on('response', (r) => {
+      if (
+        r.url().includes('/chachaball/') &&
+        (r.status() >= 400 ||
+          (/\.(png|jpg|bmp)$/i.test(r.url()) &&
+            !r.headers()['content-type']?.startsWith('image/')))
+      )
+        failures.push(r.url());
+    });
+    await page.goto('./');
+    await expect(page.locator('.hb-course-row')).toHaveCount(5);
+    await page.locator('#btn-hamsterball-menu').click();
+    await page.locator(arena.button).click();
+    await expect(page.locator('#hud-level-label')).toContainText(
+      arena.name.toUpperCase(),
+    );
+    await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
+    await page.keyboard.press('Space');
+    await page.waitForLoadState('networkidle');
+    const scoreBackground = await page
+      .locator('#hud-score')
+      .evaluate((e) => getComputedStyle(e.parentElement!).backgroundImage);
+    expect(scoreBackground).toContain('/chachaball/Textures/ScoreBall.png');
+    expect(scoreBackground).not.toContain('/assets/chachaball/');
+    expect(failures).toEqual([]);
   });
-  await page.goto('./');
-  await expect(page.locator('.hb-course-row')).toHaveCount(5);
-  await page.locator('#btn-hamsterball-menu').click();
-  await page.locator('#btn-hb-dizzy-arena').click();
-  await expect(page.locator('#hud-level-label')).toContainText('DIZZY ARENA');
-  await expect(page.locator('#btn-players')).toHaveText('Mode: 2P');
-  await page.keyboard.press('Space');
-  await page.waitForLoadState('networkidle');
-  const scoreBackground = await page
-    .locator('#hud-score')
-    .evaluate((e) => getComputedStyle(e.parentElement!).backgroundImage);
-  expect(scoreBackground).toContain('/chachaball/Textures/ScoreBall.png');
-  expect(scoreBackground).not.toContain('/assets/chachaball/');
-  expect(failures).toEqual([]);
-});
 
 test('published two-player race starts both views and keeps playing after resize', async ({
   page,

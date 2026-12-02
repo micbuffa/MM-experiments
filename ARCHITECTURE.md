@@ -1430,3 +1430,15 @@ l'altitude maximale globale est retirée : elle éloignait trop la caméra dans
 les portions basses du parcours.
 Calcul pur sans timer ni nouvelle ressource ; les autres introductions restent
 sur leurs options existantes.
+
+## Up Race : état de pesanteur par bille — 2 décembre 2026
+
+`hamsterballUpInertia` porte la récurrence native pure au contact/hors contact.
+Le backend possède coefficient, plafond et reliquat de ticks11ms par bille ;
+les observables de contact existants fournissent le support. Les triggers
+HELP/UNHELP modifient seulement le plafond. `hamsterballUpControls` projette la
+commande ordinaire sans amplification. La simulation transmet explicitement
+l'inscription comme passager du cylindre au backend ; elle reste propriétaire
+du compteur et du lancement. Aucun nouveau cycle d'animation ou listener.
+La traduction des contacts et des lancements Havok demeure documentée dans
+l'audit Up, distincte du calcul natif vérifié.

@@ -336,3 +336,78 @@ explicitement distinctes du solveur original.
 Survol Up : hauteur minimale courseBounds.maxY+8 et40au-dessus du point visé,
 cap retourné de180°, puis alignement avec le gameplay avant gros plan. Captures
 /tmp/up-opening-fixed-0.3.png et /tmp/up-opening-fixed-0.85.png inspectées.
+
+## Up Race : pesanteur au contact et commande ordinaire — 2 décembre 2026
+
+La lecture précédente de0x406390..0x40642d ne couvrait que la branche libre.
+Appliquer en permanence son plafond5 (~103,686unités monde/s²), puis compenser
+avec un gain, une poussée de pente ou un couple, était incorrect. Ces aides sont
+retirées. Aucun gain d'accélération propre à Up n'a été identifié dans son
+constructeur0x41e309..0x41e499, son chargement0x41e630..0x41e8b3 et son contact
+0x41ead0..0x41ef40. Les commandes passent par le Player commun.
+
+### Paramètres et preuves natives
+
+Même exécutable local, SHA256
+`f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6`.
+Exécution locale Unicorn : `/tmp/up-ground-inertia-oracle.py` et son résultat
+`.txt`, depuis le dump déjà décrit. Les entrées de commande sont réinitialisées
+à chaque tick de l'oracle : le bloc réutilise ses variables temporaires.
+Aucun binaire ni dump ajouté au dépôt.
+
+| Élément vérifié                 | Comportement natif                                                                | Port Up                                                                           |
+| ------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Direction                       | Constructeur physique : (0,−1,0), aucune inversion Up                             | Descendante                                                                       |
+| Commande au sol                 | 0x404876..0x4049f8 : projection sur le plan, sans augmenter la norme              | Projection de la commande de base18,5 ; couple et compensation supprimés          |
+| Diminution au contact           | 0x40629a..0x40638b : coefficient×0,5, minimum0,25 avec commande,1,25 au repos     | Même récurrence, ticks11ms, état propre à chaque bille                            |
+| Reprise hors contact            | 0x406181..0x406289 : coefficient×1,5, plafond Player+2a4                          | Même récurrence et plafond                                                        |
+| HELP/UNHELP                     | 0x41eafe/0x41eb23 : plafond2,5/5, sans changer directement le coefficient courant | Déjà raccordé aux plans près de GOAL ; modifie désormais le plafond seulement     |
+| Paramètres communs              | Masse25, amortissement linéaire natif0,556 ; aucune surcharge Up trouvée          | Paramètres Havok communs conservés ; ce n'est pas le solveur natif                |
+| Plafond ordinaire               | Aucun plafond spécifique Up trouvé                                                | Retrait du8,4 ajouté précédemment ;11,2 commun aux courses ChaChaBall             |
+| Cylindres                       | 176updates occupés, vitesse source65, pas d'impulsion verticale supplémentaire    | Règles existantes conservées ; état de passager transmis explicitement au backend |
+| Aspirateurs, ascenseurs, bouton | Timings, sorties, hauteurs et bonus des audits précédents                         | Inchangés, régressions navigateur conservées                                      |
+| Temps de course                 | 40/35/30s selon difficulté, par25s                                                | Inchangé                                                                          |
+
+Séquences mesurées depuis5 : avec commande,
+`2,5 → 1,25 → 0,625 → 0,3125 → 0,25`, puis0,25.
+Au repos : `2,5 → 1,25`, puis1,25. Reprise depuis0,25 :
+`0,375 → 0,5625 → 0,84375 → 1,265625 → 1,8984375 → 2,84765625 → 4,271484375 → 5`.
+Les résultats float32 de l'oracle diffèrent des valeurs décimales de quelques ULP.
+Le test natif de repos est exactement la somme des deux composantes horizontales,
+y compris leur annulation diagonale ; conservé et testé.
+
+### Limites de la traduction Havok
+
+Le choix de branche natif exploite ses propres records de collision :
+0x405eee..0x405f00 combine leur type, un flag de contact et le flag0x5b.
+Ce dernier est calculé par projection de la commande sur le contact, normalisation,
+puis produit avec la direction de pesanteur (seuil−0,01) à0x405cfd..0x405e28.
+Havok ne fournit pas ces records. Le port emploie le support observé pour le
+roulement ordinaire et conserve la branche libre pour les lancements rapides.
+Pendant l'inscription native au cylindre, sa coque Havok stationnaire conserve
+également cette branche ; un simple contact physique n'inscrit pas le passager.
+Cette correspondance est une adaptation, pas une exécution intégrale du Player natif.
+
+Autre écart mesuré : avec le même produit gravité×facteur, référence103,686 et
+facteur0,05, Havok annule les faibles vitesses au contact ; référence5,1843 et
+facteur1 permet leur accumulation. Le backend utilise donc le minimum de contact
+comme référence, et des facteurs1..20 par bille. Aucune augmentation de commande,
+aucun couple, aucune traction automatique. Les huit familles de pentes régressent
+si l'ancienne référence maximale est réintroduite. Désactiver le sommeil et
+supprimer les frottements n'avaient pas suffi ; ces essais ont été retirés.
+
+Les premières rampes, leurs raccords et les familles de pentes restent testées.
+Nouveau parcours navigateur : départ au repos au pied de chacun des deux accès
+finaux, commande plafonnée0,2, aucun boost, montée puis contournement de la paroi
+latérale du rectangle GOAL, entrée par son extrémité et événement GOAL effectif.
+La réception du looping vérifie désormais un freinage piloté après réception :
+l'ancien arrêt automatique dépendait de l'excès de pesanteur/frottement. Ne pas
+confondre une réception contrôlable et une bille qui s'immobiliserait sans commande.
+Le confort d'un geste réel et une traversée complète restent à valider par Michel.
+
+Les neuf approches du looping sont isolées dans neuf mondes physiques : à30Hz,
+un cas lancé seul passe mais sa réutilisation après plusieurs téléportations
+dans un même monde donne un contact de coque différent et manque l'inscription.
+L'isolation conserve les neuf positions et les assertions de réception/freinage ;
+elle ne certifie pas ces téléportations successives. Ce cas de reset Havok reste
+à investiguer séparément, sans le masquer par une augmentation des commandes.

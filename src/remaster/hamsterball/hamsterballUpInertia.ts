@@ -22,3 +22,19 @@ export function upMomentumSpeedLimit(
     Math.min(previous, Math.hypot(velocity.x, velocity.y, velocity.z)),
   );
 }
+
+/** Native0x406181..0x40638b: contact halves inertia, otherwise it recovers
+ * by1.5, capped by HELP/UNHELP. The native rest test is exactly inputX+inputZ.
+ * Call once per native11ms tick, independently of the rendering cadence.
+ */
+export function stepUpInertia(
+  previous: number,
+  cap: number,
+  supported: boolean,
+  x: number,
+  z: number,
+): number {
+  if (supported)
+    return Math.max(x + z === 0 ? 1.25 : 0.25, Math.fround(previous * 0.5));
+  return Math.min(cap, Math.fround(previous * 1.5));
+}

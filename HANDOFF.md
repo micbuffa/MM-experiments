@@ -1,5 +1,40 @@
 # Handoff
 
+## Up Race : récurrence native de pesanteur, sans gain de pente — 2 décembre 2026
+
+- Demande : commandes devenues trop nerveuses, montées finales pénibles ; vérifier
+  les paramètres spécifiques Up dans l'original. L'ancienne analyse ne couvrait
+  que la branche libre, dont le plafond5 avait été appliqué en permanence.
+- Oracle x86 local exécuté (/tmp/up-ground-inertia-oracle.py/.txt) : branche de
+  contact×0,5 jusqu'à0,25 avec commande/1,25 au repos ; reprise×1,5 jusqu'au plafond.
+  HELP/UNHELP portent le plafond à2,5/5, pas directement le coefficient courant.
+  Direction descendante, pas de gain de commande Up identifié dans les fonctions
+  inspectées. Audit détaillé et limites dans hamsterball-next-courses-audit.md.
+- Retrait de la compensation montante et du couple moteur. Commande projetée
+  sur le support sans amplification, base18,5/plafond11,2 communs. État de
+  pesanteur et phase11ms par bille, réinitialisés localement. Référence Havok
+  au minimum de contact, facteur par corps : même produit g×facteur, mais
+  préserve les faibles impulsions que la référence maximale faisait annuler.
+- La simulation transmet explicitement l'état de passager du cylindre au backend.
+  Coque stationnaire et lancements gardent leur adaptation Havok documentée.
+  Autres courses, ressources, sons et allocations de temps inchangés.
+- Nouveaux tests : projection sans gain, séquences natives, deux itinéraires
+  complets au GOAL depuis le repos, commande≤0,2, sans boost ni recul d'élan,
+  à30/60/120Hz. Les huit familles et27départs au raccord restent couverts.
+  Looping : neuf approches indépendantes et freinage à la réception. Un cas
+  échoue après téléportations successives dans le même monde à30Hz mais passe
+  isolé ; non résolu, ne pas annoncer ce scénario validé. Les approches sont
+  désormais testées chacune dans un monde neuf, sans réduire les assertions.
+- Vérification finale réussie : npm run check,1024tests/158fichiers, couverture
+  95,24/91,51/96,74/95,74% ; /tmp/up-native-gravity-final-check.log.
+  Chrome complet78/78 (2,1min), /tmp/up-native-gravity-browser-full.log.
+  Paquet310assets/54,7MiB, /tmp/up-native-gravity-package.log ; preview statique
+  9/9 (20,7s), /tmp/up-native-gravity-static.log. Capture GOAL verte et bille
+  arrivée inspectée. Publication à effectuer après ce commit.
+- Suite : retest réel au trackpad de Michel, traversée intégrale puis campagne.
+  Up demeure aperçu. Investiguer séparément le contact résiduel après resets.
+  Préserver les quatre VGM non suivis. Aucun binaire/dump d'analyse ajouté.
+
 ## Up Race : toutes les pentes depuis l'arrêt et survol abaissé — 2 décembre 2026
 
 - Michel signale encore la pente gauche, puis toutes les pentes ; le survol est

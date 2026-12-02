@@ -1577,3 +1577,21 @@ et les phases de lancement ne reçoivent pas cette aide.
 
 Le survol précédent40unités/altitude maximale globale est rejeté par Michel.
 Remplacement par24unités locales ; cap inversé et arrivée alignée conservés.
+
+## 2026-12-02 — Up : récurrence de pesanteur et retrait des aides de pente
+
+L'oracle natif révèle que la conversion du plafond5 ne doit pas servir de
+pesanteur permanente au sol : branche contact×0,5 jusqu'à0,25/1,25 et reprise×1,5
+jusqu'au plafond HELP/UNHELP2,5/5. Projection de commande sans amplification.
+Le port reprend ces récurrences à11ms par bille. La correspondance avec les
+contacts Havok et le maintien de la branche libre lors des lancements/cylindres
+sont des adaptations explicites ; voir l'audit Up pour les adresses et limites.
+Retrait du couple, de la compensation montante et du plafond Up8,4 ajoutés lors
+des corrections précédentes. Gain18,5 et plafond11,2 ordinaires.
+
+Havok9.33.2/1.3.14 : référence de gravité au minimum de contact et facteurs par
+corps, plutôt que maximum aérien avec facteurs réduits. Produit identique,
+mais comportement de stabilisation différent observé dans Chrome : avec
+l'ancienne référence, les faibles impulsions sont annulées sur les huit pentes.
+Aucun nouveau GPU resource, observer ou timer ; tableaux et vecteurs du backend,
+état réinitialisé par bille, ressources de scène libérées par dispose.

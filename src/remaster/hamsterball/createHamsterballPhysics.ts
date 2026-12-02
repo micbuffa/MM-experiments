@@ -1,5 +1,6 @@
 import {
   upInertiaAcceleration,
+  stepUpInertia,
   upMomentumSpeedLimit,
 } from './hamsterballUpInertia';
 import { upRaceSteeringForce } from './hamsterballUpControls';
@@ -79,10 +80,14 @@ export async function createHamsterballPhysics(
   const isUpRace = world.markers.some((m) =>
     m.name.startsWith('SPEEDCYLINDER'),
   );
+  // Havok stabilization also depends on the world's reference gravity. Using
+  // the airborne maximum here erases weak rolling impulses even when a body's
+  // gravity factor restores the correct contact acceleration. Keep the native
+  // contact minimum as reference and scale each Up body instead.
   scene.enablePhysics(
     new Vector3(
       0,
-      isUpRace ? -upInertiaAcceleration(5) : REMASTER_PHYSICS.gravityY,
+      isUpRace ? -upInertiaAcceleration(0.25) : REMASTER_PHYSICS.gravityY,
       0,
     ),
     plugin,
@@ -257,6 +262,7 @@ export async function createHamsterballPhysics(
 
   // Animated kinematic props (e.g. Level 2 drawbridge hinged at local origin).
   // Moving props use their original triangle geometry; no enlarged box deck.
+  const cylinderBodies = new Set<PhysicsBody>();
   const animatedColliders: {
     readonly mesh: Mesh;
     readonly body: PhysicsBody;
@@ -334,6 +340,7 @@ export async function createHamsterballPhysics(
       scene,
     );
     body.shape = shape;
+    if (prop.motion === 'upSpeedCylinder') cylinderBodies.add(body);
     ownedMeshes.push(mesh);
     ownedShapes.push(shape);
     ownedBodies.push(body);
@@ -484,11 +491,14 @@ export async function createHamsterballPhysics(
   const rampProbeFractions = [0, 1, -1] as const;
   const rampNormal = Vector3.Zero();
   const rampQueries = marbleBodies.map((body) => ({ ignoreBody: body }));
-  const MAX_XZ_SPEED = isUpRace ? 8.4 : 11.2;
+  const MAX_XZ_SPEED = 11.2;
   const trapLaunched = spawns.map(() => false);
   const nativeSpeedLimits = spawns.map((): number => MAX_XZ_SPEED);
   const pendingPlayerForces = spawns.map(() => Vector3.Zero());
   const inertiaCaps = spawns.map(() => 5);
+  const inertias = spawns.map(() => 5);
+  const chargingCylinder = spawns.map(() => false);
+  const inertiaRemainders = spawns.map(() => 0);
   let propTime = 0;
 
   function setMarbleSmall(index: 0 | 1, small: boolean) {
@@ -544,10 +554,12 @@ export async function createHamsterballPhysics(
         );
     },
     setHamsterballMarbleSmall: setMarbleSmall,
+    setHamsterballCylinderPassenger(index, active) {
+      chargingCylinder[index] = active;
+    },
     setHamsterballInertia(index, cap) {
       if (isUpRace) {
         inertiaCaps[index] = cap;
-        marbleBodies[index]?.setGravityFactor(cap / 5);
       }
     },
     setHamsterballPropHeight(index, offset) {
@@ -611,8 +623,17 @@ export async function createHamsterballPhysics(
             // Havok applyForce uses the plugin's fixed time step (1/60), not
             // this simulation step. Integrate once with the actual dt instead.
             let support: Vector3 | undefined;
-            for (const normal of supportNormals[index]!.values())
+            let onCylinder = false;
+            for (const [body, normal] of supportNormals[index]!) {
               if (!support || normal.y > support.y) support = normal;
+              onCylinder ||= cylinderBodies.has(body);
+            }
+            inertiaRemainders[index]! += dt;
+            const inertiaTicks = Math.floor(
+              (inertiaRemainders[index]! + 1e-10) / HAMSTERBALL_TICK_SECONDS,
+            );
+            inertiaRemainders[index]! -=
+              inertiaTicks * HAMSTERBALL_TICK_SECONDS;
             marbleBodies[index]!.getLinearVelocityToRef(tmpVel);
             // Contact events can report the flat floor while the sphere rests
             // against a ramp seam. Probe its footprint, not only the last contact.
@@ -650,13 +671,30 @@ export async function createHamsterballPhysics(
                 }
               }
             }
+            // Fast native launches retain the free-flight branch through the
+            // loop; Havok's rotating contacts are not native contact records.
+            const supported =
+              !!support &&
+              !chargingCylinder[index] &&
+              tmpVel.length() <= MAX_XZ_SPEED;
+            for (let tick = 0; tick < inertiaTicks; tick++)
+              inertias[index] = stepUpInertia(
+                inertias[index]!,
+                inertiaCaps[index]!,
+                supported,
+                force.x,
+                force.z,
+              );
+            marbleBodies[index]!.setGravityFactor(
+              upInertiaAcceleration(inertias[index]!) /
+                upInertiaAcceleration(0.25),
+            );
             upRaceSteeringForce(
               tmpForce,
               force.x,
               force.z,
-              support,
+              chargingCylinder[index] || onCylinder ? undefined : support,
               tmpVel.length(),
-              upInertiaAcceleration(inertiaCaps[index]!),
             );
             tmpForce.scaleInPlace(dt);
             steeringPoint.copyFrom(marbleMeshes[index]!.position);
@@ -664,14 +702,6 @@ export async function createHamsterballPhysics(
               marbleBodies[index]!.getMotionType() === PhysicsMotionType.DYNAMIC
             ) {
               marbleBodies[index]!.applyImpulse(tmpForce, steeringPoint);
-              if (support && command > 0) {
-                steeringPoint.set(
-                  force.z * 18.5 * marbleRadii[index]! * dt,
-                  0,
-                  -force.x * 18.5 * marbleRadii[index]! * dt,
-                );
-                marbleBodies[index]!.applyAngularImpulse(steeringPoint);
-              }
             }
             force.setAll(0);
           }
@@ -749,9 +779,14 @@ export async function createHamsterballPhysics(
       setMarbleSmall(index, false);
       nativeSpeedLimits[index] = MAX_XZ_SPEED;
       pendingPlayerForces[index]?.setAll(0);
+      inertias[index] = 5;
+      inertiaRemainders[index] = 0;
+      chargingCylinder[index] = false;
+      inertiaCaps[index] = 5;
       const body = marbleBodies[index];
       const mesh = marbleMeshes[index];
       if (!body || !mesh) return;
+      if (isUpRace) body.setGravityFactor(20);
       trapLaunched[index] = false;
       contacts[index]?.clear();
       supportNormals[index]?.clear();
@@ -786,6 +821,13 @@ export async function createHamsterballPhysics(
         MAX_XZ_SPEED,
         Math.hypot(vel.x, vel.z),
       );
+      if (isUpRace && Math.hypot(vel.x, vel.y, vel.z) > MAX_XZ_SPEED) {
+        chargingCylinder[index] = false;
+        inertias[index] = inertiaCaps[index]!;
+        body.setGravityFactor(
+          upInertiaAcceleration(inertias[index]!) / upInertiaAcceleration(0.25),
+        );
+      }
       tmpVel.set(vel.x, vel.y, vel.z);
       body.setLinearVelocity(tmpVel);
     },

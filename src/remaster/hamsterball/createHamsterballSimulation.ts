@@ -1266,6 +1266,11 @@ export function createHamsterballSimulation(
       }
 
       const prevVels = players.map((p) => ({ ...p.velocity }));
+      for (let index = 0; index < players.length; index++)
+        physics.setHamsterballCylinderPassenger?.(
+          index as 0 | 1,
+          cylinders.some((c) => c.state.passengers.includes(index as 0 | 1)),
+        );
       physics.step(dt);
 
       let allAtGoal = true;

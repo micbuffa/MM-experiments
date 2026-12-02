@@ -3573,3 +3573,35 @@ vers le joueur à partir de la position de lumière exportée ; sa position suit
 donc variable avec la progression. Aucun changement de lumière dans ce lot.
 Un déplacement de caméra seul ne devrait pas déplacer la projection dans le monde ;
 ce scénario isolé n'a pas été reproduit à partir d'une capture fixe.
+
+## Up Race : pesanteur native au contact — 2 décembre 2026
+
+- Code original local analysé : constructeur et chargement Up, contact HELP/UNHELP,
+  commande commune projetée, branches contact/libre de pesanteur. Oracle Unicorn
+  exécuté : /tmp/up-ground-inertia-oracle.py/.txt. Réduction×0,5 jusqu'à0,25 avec
+  commande/1,25 au repos ; reprise×1,5, plafonds2,5/5. Absence de gravité inversée
+  et absence de gain de commande spécifique Up dans les fonctions inspectées.
+- Retrait des compensations et du couple ajoutés ; gain18,5/plafond11,2 ordinaires.
+  Référence Havok5,1843 avec facteurs par bille, récurrence11ms propre à chaque
+  bille et reset local. Branches de contact adaptées à Havok, pas solveur natif.
+- Tests unitaires déterministes de séquences natives et de projection sans gain.
+  Régressions navigateur existantes : deux premières rampes,27départs au raccord,
+  huit familles de pentes à30/60/120Hz, deux aspirateurs et deux lancements.
+  Nouveau : les deux accès au GOAL complets depuis le repos, commande≤0,2,
+  sans boost ni recul pour prendre de l'élan, puis événement GOAL effectif.
+- Les neuf approches du looping contrôlent le freinage après réception et utilisent
+  chacune un monde physique neuf. Un cas de contacts résiduels après plusieurs
+  téléportations dans un même monde à30Hz reste à investiguer ; cette suite isolée
+  ne valide pas ce scénario. Aucun seuil d'assertion de réception n'a été réduit.
+- Capture /tmp/up-native-gravity-goal.png ; la première capture ne suivait pas la
+  bille car sync(dt0) ne déplace pas la caméra. Le test met désormais à jour la
+  présentation pendant les parcours pour vérifier le vrai cadrage d'arrivée.
+- Le confort d'un geste réel au trackpad et la traversée intégrale restent à
+  valider par Michel ; Up demeure en aperçu, hors campagne.
+
+Résultats finaux : `npm run check` réussi,1024tests/158fichiers ; couverture
+95,24%statements/91,51%branches/96,74%fonctions/95,74%lignes
+(/tmp/up-native-gravity-final-check.log). Chrome complet78/78,2,1min
+(/tmp/up-native-gravity-browser-full.log). Build contributeur réussi310fichiers,
+54,7MiB ; preview statique9/9,20,7s (/tmp/up-native-gravity-static.log).
+Capture d'arrivée inspectée : bille entre les drapeaux et GOAL vert.

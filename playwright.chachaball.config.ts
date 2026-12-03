@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/chachaball-preview',
   timeout: 60000,
+  // Remote WAV downloads and decoding can exceed the local five-second window.
+  expect: { timeout: process.env.CHACHABALL_TEST_URL ? 20000 : 5000 },
   fullyParallel: false,
   reporter: [
     ['list'],

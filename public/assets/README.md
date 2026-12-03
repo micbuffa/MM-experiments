@@ -323,3 +323,15 @@ Les favicons `/favicon.svg` et `/favicon.ico` sont une création vectorielle
 originale du projet : billes bleue/rouge et plateau isométrique àdamier, inspirés
 de Marble Madness. Aucun logo, sprite ou fichier du jeu original repris.
 Le formatICO contient un rendu32pixels de ce SVG ; aucune dépendance ajoutée.
+
+### Partage des quatre effets VGM — 3 décembre 2026
+
+Michel autorise explicitement le partage sur la branche source de
+`sfx-acid-dissolve.vgm`, `sfx-mini-squash-acid.vgm`,
+`sfx-mini-squash-black.vgm` et `sfx-mini-squash-worm.vgm`, conservés sous
+`local-roms/original_FX_and_musics/sfx/`. Ce sont les journaux sonores locaux
+Marble Madness déjà utilisés par `sfx-bank.json` et copiés par
+`build-remaster.mjs` dans le build contributeur ; aucune ROM ou BIOS n’est ajouté.
+Les fichiers ont été parsés et comparés octet par octet aux copies du build.
+Leur partage ne modifie pas les droits des données Atari d’origine et ne leur
+attribue pas la licence du code du projet.

@@ -1,5 +1,23 @@
 # Handoff
 
+## Publication et suite demandée — 3 décembre 2026
+
+- Optimisations poussées : source `cfe90333c891df8caa22e1ec12c7359e400cbc24`.
+  Pages `51daf0fe5fb37343c7efd839b7861004d83bfc00`, statut built et
+  `version.json` public conforme ; seule la sous-arborescence `/remaster/` change.
+- Chrome public :9/9réussis (1,3min), `/tmp/mm-shadow-live-final.log`. Première
+  tentative5/9 : quatre musiques distantes dépassaient le délai local5s ;
+  assertions conservées, attente20s uniquement pour `CHACHABALL_TEST_URL`.
+- Michel demande ensuite d’inclure les quatre VGM pour son contributeur : cette
+  autorisation remplace les anciennes consignes de les laisser non suivis.
+  Parseur OK,489/247/250/238commandes, copies du build strictement identiques.
+- CI source `47193572310` réussie : check, navigateur et preview sur Ubuntu.
+  Partage VGM : `npm run check` réussi,1032tests/160fichiers ;
+  `/tmp/mm-vgm-share-check.log`.
+- Nouvelle demande : démarrer le portage d’Up Arena et de Neon Race. Inventaire
+  local commencé ; ne pas annoncer ces niveaux jouables avant leurs preuves,
+  tests et raccordement. Le build publié reste celui des six courses validées.
+
 ## Suite de l’optimisation des ombres — 3 décembre 2026
 
 - Demande : continuer la vérification visuelle et préparer la livraison locale.

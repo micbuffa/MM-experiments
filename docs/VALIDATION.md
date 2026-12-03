@@ -1,5 +1,14 @@
 # Validation
 
+## 3 décembre 2026 — Publication et partage des effets
+
+- Source `cfe9033`, Pages `51daf0f` built ; version publique conforme.
+  CI GitHub `47193572310` réussie (check, navigateur, preview).
+- Chrome public9/9réussis, six courses, deux arènes et écran divisé (1,3min).
+  Délai de vérification audio distant20s au lieu de5s ; assertions inchangées.
+- Les quatre VGM auparavant non suivis sont maintenant autorisés au partage :
+  parseur valide et identité binaire avec les copies déjà déployées.
+
 ## 3 décembre 2026 — Suite : couverture et stabilité des ombres
 
 - Défaut reproduit dans Chrome : le cadrage fixe de100unités coupe des points

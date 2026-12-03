@@ -1,5 +1,34 @@
 # Decisions and Evidence
 
+## Ombres ChaChaBall fixes et couverture des parcours — 3 décembre 2026
+
+La direction du soleil reste fixe ; sa projection est ajustée une seule fois
+aux bornes des objets projetant des ombres. Le cadrage fixe de100unités utilisé
+lors du premier réglage coupait les extrémités de Tower et une grande partie
+d’Up, ce que le contrôle des points sûrs a reproduit dans Chrome.
+
+API vérifiée dans `@babylonjs/core`9.33.2 installé :
+`directionalLight.pure.js`, `_setDefaultAutoExtendShadowProjectionMatrix`.
+`shadowFrustumSize=0`, `autoUpdateExtends=false` et
+`autoCalcShadowZBounds=true` calculent les bornes XY/Z depuis les boîtes des
+casters, puis les conservent. La scène force ce calcul en fin de construction,
+après mise à jour des matrices monde, avant qu’un rendu partiel puisse cacher
+une partie des casters. Les objets et le soleil
+appartiennent à la scène ; aucune boucle, ressource ou allocation par image
+n’est ajoutée. La carte2048² et sa cadence d’une image sur deux sont conservées.
+
+Les six tests navigateur `hamsterballShadows.spec.ts` contrôlent départs1P/2P,
+points sûrs, drapeaux et centre du GOAL dans la projection WebGL, puis sa
+stabilité après déplacement du joueur et de la caméra, et la destruction de
+la scène au retour au titre. La direction fixe garde le rayon lumière originale→arrivée, calculé par
+`hamsterballSunDirection` (trois tests purs). Si la source est sous l’arrivée,
+comme sur Up, une direction descendante sert de repli. Cette présentation
+directionnelle reste une approximation de la source ponctuelle originale.
+Le test existant de projection animée des drapeaux sur le mur de Dizzy a détecté
+la régression de direction et de première initialisation ; il est conservé.
+Le compromis de netteté d’une carte globale2048²
+reste soumis au jugement visuel de Michel.
+
 ## Cadrage de la bouche de Chomper — 1er décembre 2026
 
 Michel constate que suivre la bille jusqu'au fond détruit l'impression qu'elle

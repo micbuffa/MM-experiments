@@ -67,13 +67,11 @@ export function createPracticeSun(
 
 export type ShadowRefreshMode = 'once' | 'every-frame' | 'half-rate';
 
-/** Configure how often the directional sun shadow map re-renders. */
-export function setPracticeShadowRefresh(
-  scene: Scene,
+/** Set a shadow generator's render cadence without changing its caster list. */
+export function setShadowGeneratorRefresh(
+  generator: ShadowGenerator,
   mode: ShadowRefreshMode,
 ) {
-  const generator = scene.getLightByName('key')?.getShadowGenerator();
-  if (!(generator instanceof ShadowGenerator)) return;
   const map = generator.getShadowMap();
   if (!map) return;
   map.refreshRate =
@@ -82,6 +80,16 @@ export function setPracticeShadowRefresh(
       : mode === 'half-rate'
         ? 2
         : RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME;
+}
+
+/** Configure how often the directional sun shadow map re-renders. */
+export function setPracticeShadowRefresh(
+  scene: Scene,
+  mode: ShadowRefreshMode,
+) {
+  const generator = scene.getLightByName('key')?.getShadowGenerator();
+  if (!(generator instanceof ShadowGenerator)) return;
+  setShadowGeneratorRefresh(generator, mode);
 }
 
 /** Trigger a single shadow map re-render on the next frame for static-cached levels. */

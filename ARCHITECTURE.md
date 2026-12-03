@@ -1431,6 +1431,26 @@ les portions basses du parcours.
 Calcul pur sans timer ni nouvelle ressource ; les autres introductions restent
 sur leurs options existantes.
 
+## Mémoire des parcours et coût des ombres — 3 décembre 2026
+
+`remaster.ts` ne charge le terrain ou le `.MESHWORLD` que lors de la sélection
+du parcours courant. La scène BabylonJS, ses textures et le backend Havok sont
+disposés avant l'installation de la scène suivante. `hamsterballCourseResources`
+retient explicitement le monde analysé et ses sous-meshes uniquement pendant la
+session ChaChaBall afin de permettre un reset ; la sortie du parcours vide ces
+références, y compris les sous-meshes mobiles. Les fichiers compressés peuvent
+rester dans le cache réseau du navigateur, hors du graphe d'objets du jeu.
+
+Les cartes d'ombres des deux modes restent dynamiques pour les billes et drapeaux,
+mais sont rafraîchies toutes les deux images. ChaChaBall suit maintenant un
+éclairage fixe dans le monde et réduit la carte de 4096² à 2048², soit un quart
+des texels. La projection est ajustée aux bornes XY/Z des casters en fin de
+construction, puis conservée (`autoUpdateExtends=false`) : les longs parcours Tower et
+Up restent couverts sans suivre la bille ou la caméra. Le calcul pur
+`hamsterballSunDirection` garde une orientation depuis la lumière originale vers
+l’arrivée, avec repli descendant si la source est sous celle-ci (Up). Les fenêtres Chrome/Metal stabilisées restent proches de60ips à
+2363×2027 comme à1280×800. La qualité visuelle est encore à confirmer par Michel.
+
 ## Up Race : état de pesanteur par bille — 2 décembre 2026
 
 `hamsterballUpInertia` porte la récurrence native pure au contact/hors contact.

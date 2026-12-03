@@ -1,5 +1,43 @@
 # Handoff
 
+## Suite de l’optimisation des ombres — 3 décembre 2026
+
+- Demande : continuer la vérification visuelle et préparer la livraison locale.
+- La carte fixe100unités était insuffisante : points sûrs hors projection sur
+  Tower/Up. Correction locale dans `createHamsterballScene.ts` : frustum auto,
+  bornes XY/Z des casters calculées en fin de construction, puis conservées ; soleil fixe,
+  carte2048² et rafraîchissement une image sur deux conservés.
+- `tests/browser/hamsterballShadows.spec.ts` ajoute six régressions sur départs,
+  points sûrs, drapeaux, GOAL, stabilité de la projection après déplacement et
+  destruction de la scène. Les deux anciens tests d’orientation du soleil sont
+  rétablis en plus du nouveau test de cadence. Fixture des ressources typée.
+- Captures départs/arrivées Beginner, Tower, Up inspectées :
+  `/tmp/mm-shadow-{Beginner,Tower,Up}[-goal].png`. Arrivées par snapshot de
+  présentation déplacé ; ce n’est pas une traversée physique. Chrome158/Metal,
+  1440×1000 :180images/3s, p95=16,7–16,8ms, zéro intervalle>33ms pour chaque parcours.
+- Build contributeur prêt dans `dist-remaster/` :310assets/54,7MiB ; preview9/9
+  réussie, `/tmp/mm-shadow-package.log`, `/tmp/mm-shadow-preview.log`.
+- Incident de validation : le cache `.vite/deps` manquant faisait échouer les
+  imports directs des anciens tests. Serveur temporaire4173 pour le reconstruire,
+  sans arrêter le serveur existant5173. Le test MAME qui impose5173 a été relancé
+  sur ce port :1/1réussi (`/tmp/mm-shadow-mame-5173.log`).
+- La suite élargie a aussi révélé la régression des drapeaux sur le mur de Dizzy.
+  `hamsterballSunDirection` fixe l’orientation depuis la lumière originale vers
+  l’arrivée (repli descendant pour Up), avec trois tests purs. Initialisation
+  explicite des matrices monde/bornes avant les rendus partiels ; le test visuel
+  existant des drapeaux repasse sans abaisser ses seuils.
+- `npm run check` final réussi :1032tests/160fichiers ; couverture
+  95,21/91,49/96,77/95,70%, format/lint/types/build OK.
+  `/tmp/mm-shadow-final-check.log`. Avertissement chunks BabylonJS conservé.
+- Suite Chrome finale152/152réussie (2,9min), sans reprise ni exclusion :
+  `/tmp/mm-shadow-browser-final.log`. Preview finale9/9réussie (20,4s).
+  Serveur temporaire4173 arrêté ; serveur existant5173 préservé.
+- Michel autorise maintenant la mise à jour des Markdown, le commit/push de
+  Remaster et le déploiement sous `/remaster/` de GitHub Pages. Préserver la
+  racine historique et les quatre VGM non suivis.
+- Suite proposée : porter Up Arena pour rendre jouable le secret Up déjà
+  sauvegardé, puis analyser Neon Race pour prolonger la campagne après Up.
+
 ## Campagne jusqu'à Up, second cylindre et CI — 3 décembre 2026
 
 - Demande actuelle : poursuivre la livraison, enchaîner Tower vers Up, corriger
@@ -3127,3 +3165,34 @@ Documentation: docs/CALIBRATION.md, README, ARCHITECTURE, DECISIONS, VALIDATION.
 Final validation: npm run check succeeded, **200 tests / 22 files**, coverage 99.39% statements, 99.46% branches, 100% functions, 99.35% lines. Chrome dev 19 tests, preview 3 tests succeeded. Usual BabylonJS chunk warning kept. No new dependency or deployment; no Git initialized. ROMs and real user preferences unchanged by harnesses.
 
 Concrete next action: Michel can reload, start a game, Esc, click the test button then Capturer and play normally. Ask only for feel on accelerations/jumping and small gestures, not a new identical capture to qualify. Candidate gain to be human-confirmed; Level 3 braking and session/endurance test run remain open.
+
+## Rétention mémoire et ombres — 3 décembre 2026
+
+L'audit confirme qu'un seul parcours est construit en scène et en physique à la
+fois. Les géométries, textures GPU et corps Havok de l'ancienne scène sont
+disposés au changement. Un reste de rétention subsistait : les sous-meshes
+analysés restaient référencés après le retour au menu/Marble Madness. Le
+propriétaire explicite `hamsterballCourseResources` vide le monde et les props à
+la sortie, avec un test de régression.
+
+Optimisation : carte ChaChaBall 4096²→2048² (4× moins de texels), éclairage
+directionnel fixe au lieu de suivre le joueur, et rafraîchissement des ombres
+animées à une image sur deux pour Marble Madness et ChaChaBall. Test du réglage
+de cadence et `npm run check` réussis : 1027 tests / 159 fichiers, couverture
+95,21/91,49/96,77/95,70 ; format, lint, typecheck et build réussis.
+
+Validation Chrome headless sur le M3 Max via Metal, viewport 2363×2027 / DPR1,
+fenêtres stabilisées de10s : Marble Madness niveau2 avec scanlines ON/OFF donne
+590/588 images, p95=16,8ms dans les deux cas, 3/4 intervalles>33ms. ChaChaBall
+Beginner ON/OFF donne 577/600 images, p95=16,8/16,7ms et 7/0 intervalles>33ms.
+L'écart de quelques images ne se répète pas assez pour conclure à un effet des
+scanlines ; les quatre fenêtres restent proches de60ips. À1280×800, les deux
+modes ont fait600 images/10s et zéro intervalle>33ms. Aucun `pageerror`.
+
+Cycle GC après chargement de Beginner, Cascade, Intermediate, Dizzy, Tower, Up,
+puis Marble Madness : tas JS mesuré51,3 / 52,4 / 55,2 / 58,5 / 58,3 / 55,1 /
+64,0Mo. Les niveaux ne s'accumulent pas en hausse continue. Ce compteur ne
+mesure ni les textures GPU ni les allocations natives Havok ; il s'agit de
+Chrome headless avec GPU Metal, pas d'une validation d'interaction par Michel.
+Le serveur temporaire4173 a été arrêté. Vérification visuelle de la fidélité des
+ombres après la réduction de résolution encore souhaitée.

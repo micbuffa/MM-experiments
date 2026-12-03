@@ -1,8 +1,11 @@
 # Suite du portage : Tower Arena et Up Race
 
 Première analyse locale du programme original, 1er décembre 2026. Travail
-préparatoire initial ; Tower Arena est désormais jouable localement
-(2 décembre), Up Race reste en préparation.
+préparatoire initial. État au 3 décembre : Tower Arena est publiée et Up Race
+est intégrée à la campagne, en sixième position après Tower. Les sections
+ci-dessous conservent la chronologie des preuves et corrections. Up Arena reste
+à porter : son secret est déjà sauvegardé. Incrément suivant proposé : cette
+arène, puis l’analyse native de Neon Race pour poursuivre la campagne.
 Exécutable SHA256 f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6.
 Les adresses ci-dessous désignent ce binaire ; aucun binaire/dump publié ici.
 

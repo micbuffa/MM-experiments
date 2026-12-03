@@ -98,7 +98,7 @@ export function createRemasterScene(
   if (keyShadows instanceof ShadowGenerator) {
     keyShadows.addShadowCaster(first.marble, true);
     keyShadows.addShadowCaster(second.marble, true);
-    setPracticeShadowRefresh(scene, 'every-frame');
+    setPracticeShadowRefresh(scene, 'half-rate');
   }
   const firstRespawn = createPracticeRespawn(
     scene,

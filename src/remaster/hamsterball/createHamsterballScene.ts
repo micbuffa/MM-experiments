@@ -1,4 +1,6 @@
+import { hamsterballSunDirection } from './hamsterballSunDirection';
 import { createPracticeCatchUpLabel } from '../../rendering/createPracticeCatchUpLabel';
+import { setShadowGeneratorRefresh } from '../../rendering/createPracticeSun';
 import { createTowerChomper } from './createTowerChomper';
 import { createTowerBridgeChains } from './createTowerBridgeChains';
 import {
@@ -87,9 +89,13 @@ export function createHamsterballScene(
   hemi.diffuse = new Color3(1.0, 0.98, 1.0);
   hemi.groundColor = new Color3(0.38, 0.28, 0.45);
 
+  const direction = hamsterballSunDirection(
+    world.lights[0]?.position,
+    world.goalBounds,
+  );
   const sun = new DirectionalLight(
     'hb-sun',
-    new Vector3(-0.35, -0.5, 0.32).normalize(),
+    new Vector3(direction.x, direction.y, direction.z).normalize(),
     scene,
   );
   sun.position = new Vector3(
@@ -100,12 +106,16 @@ export function createHamsterballScene(
   sun.intensity = 1.05;
   sun.diffuse = new Color3(1.0, 0.99, 0.96);
 
-  // Follow the player so long courses retain enough texels for the flag silhouettes.
-  sun.shadowFrustumSize = 100;
-  sun.shadowMinZ = 1;
-  sun.shadowMaxZ = 220;
-  sun.autoCalcShadowZBounds = false;
-  const shadows = new ShadowGenerator(4096, sun);
+  // Keep the shadow projection fixed so scenery shadows stay anchored in the world.
+  // Fit the complete caster bounds once, including tall and long courses.
+  // A fixed 100-unit box clips the end of Tower and most of Up.
+  sun.shadowFrustumSize = 0;
+  sun.autoUpdateExtends = false;
+  sun.autoCalcShadowZBounds = true;
+  // 2048² uses one quarter of the shadow-map texels of 4096². The actors still
+  // cast animated shadows, but update them at half the display refresh rate.
+  const shadows = new ShadowGenerator(2048, sun);
+  setShadowGeneratorRefresh(shadows, 'half-rate');
   shadows.usePercentageCloserFiltering = true;
   shadows.transparencyShadow = true;
   shadows.bias = 0.0005;
@@ -573,6 +583,10 @@ export function createHamsterballScene(
 
   const cameras = createHamsterballCameras(scene, engine, world);
   const cam = cameras.first;
+  // Establish complete bounds before a caller renders a subset of casters.
+  for (const mesh of shadows.getShadowMap()?.renderList ?? [])
+    mesh.computeWorldMatrix(true);
+  shadows.getTransformMatrix();
   let animTime = 0;
 
   const forwardAxis = new Vector3(0, 0, 1);
@@ -837,24 +851,6 @@ export function createHamsterballScene(
       for (; markIndex < tarMarks.length; markIndex++)
         tarMarks[markIndex]!.setEnabled(false);
 
-      const leader = p1 ?? p2;
-      if (!leader) return;
-      // Approximate the authored positional light over the player shadow volume.
-      const authoredLight = world.lights[0];
-      if (authoredLight) {
-        sun.direction
-          .set(
-            leader.position.x - authoredLight.position.x,
-            leader.position.y - authoredLight.position.y,
-            leader.position.z - authoredLight.position.z,
-          )
-          .normalize();
-      }
-      sun.position.set(
-        leader.position.x - sun.direction.x * 80,
-        leader.position.y - sun.direction.y * 80,
-        leader.position.z - sun.direction.z * 80,
-      );
       cameras.sync(snapshot, dtSeconds);
     },
     dispose() {

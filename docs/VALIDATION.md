@@ -1,5 +1,64 @@
 # Validation
 
+## 3 décembre 2026 — Suite : couverture et stabilité des ombres
+
+- Défaut reproduit dans Chrome : le cadrage fixe de100unités coupe des points
+  sûrs de Tower et d’Up. Correction : bornes des casters calculées une fois en
+  XY/Z par BabylonJS9.33.2 en fin de construction, puis conservées. Direction et position du soleil fixes.
+- Six régressions navigateur ajoutées dans `hamsterballShadows.spec.ts` : départs
+  1P/2P, points sûrs, drapeaux et centre de GOAL couverts ; matrice d’ombre
+  identique après déplacement du joueur/caméra ; scène détruite au retour au titre.
+  Les coordonnées projetées non finies sont explicitement rejetées.
+- Inspection visuelle : captures des départs et arrivées de Beginner, Tower et
+  Up dans Chrome158.0.8127.91 headless/Metal à1440×1000, sans scanlines.
+  Décor, drapeaux et ombres inspectés aux arrivées ; pas de découpe franche
+  observée. Les arrivées sont cadrées par un snapshot de présentation déplacé,
+  sans prétendre à une traversée jouée ou à une validation des commandes.
+- Mesure complémentaire après correction, mêmes trois parcours/Metal : chacune
+  des fenêtres de3s donne180images, p95=16,7–16,8ms, zéro intervalle>33ms. Ces fenêtres
+  courtes ne constituent pas un test d’endurance ni un comparatif contrôlé.
+- Paquet contributeur construit :310fichiers ChaChaBall/54,7MiB. Preview locale :
+  9/9tests Chrome réussis (20,4s), six courses, deux arènes et écran divisé.
+- Régression des drapeaux sur le mur de Dizzy reproduite (0puis17pixels,
+  seuil inchangé>50). Direction fixe lumière originale→arrivée et initialisation
+  complète avant le rendu partiel corrigées ; test ciblé réussi. Trois tests
+  unitaires du calcul de direction couvrent aussi le repli descendant sur Up.
+- Deux anciens tests d’orientation du soleil rétablis en plus du test de cadence.
+  Fixture de libération des ressources typée, nettoyage idempotent vérifié.
+- Suite Chrome finale sur5173 :152/152tests réussis (2,9min), dont les
+  six nouvelles régressions et les ombres animées des drapeaux. La première
+  tentative complète a été interrompue à cause du cache Vite manquant ; la
+  tentative isolée4173 a révélé la régression des drapeaux et l’attente de port
+  fixe du test MAME. Les deux causes sont résolues dans le run final.
+- `npm run check` final réussi :1032tests/160fichiers, couverture
+  95,21/91,49/96,77/95,70% ; format, lint, TypeScript et build réussis.
+  Avertissement habituel de taille des chunks BabylonJS conservé.
+- À valider par Michel : netteté perçue des ombres globales2048² pendant le jeu
+  et fluidité au trackpad sur son affichage habituel. Aucun déploiement effectué.
+
+## 3 décembre 2026 — Rétention mémoire et ombres
+
+- Code : les niveaux sont chargés à la demande ; un seul monde/scène Havok actif.
+  Correction d'une rétention des sous-meshes ChaChaBall quand on quitte ce mode.
+  Les cartes d'ombres dynamiques des deux modes passent à demi-cadence ; la carte
+  ChaChaBall passe de 4096² à 2048² et son soleil ne suit plus la bille.
+- Tests automatisés ciblés : 2/2 (libération des références de monde/props et
+  réglage BabylonJS de la cadence des ombres, avec NullEngine).
+- `npm run check` : réussi, 1027 tests/159 fichiers ; couverture
+  95,21/91,49/96,77/95,70 ; format, lint, typecheck, build réussis.
+- Chrome headless sur Apple M3 Max/Metal, viewport2363×2027, fenêtres de10s :
+  Marble Madness niveau2 avec scanlines ON/OFF =590/588 images, p95 16,8ms,
+  3/4 intervalles>33ms. ChaChaBall Beginner
+  OFF/ON =600/577 images, p95 16,7/16,8ms, 0/7 intervalles>33ms. Les quatre
+  fenêtres restent proches de60ips ; les rares dépassements ne montrent pas de
+  différence répétée attribuable aux scanlines. À1280×800, 600 images/10s et
+  zéro dépassement>33ms dans les deux modes. Aucune erreur JS.
+- Cycle des six niveaux ChaChaBall puis Marble Madness, GC explicite : tas JS
+  51,3/52,4/55,2/58,5/58,3/55,1/64,0Mo. Pas de croissance monotone. Le chiffre
+  n'inclut ni mémoire GPU ni allocations natives Havok. Le test Chrome headless
+  avec Metal ne certifie pas l'interaction visuelle par Michel. À confirmer :
+  qualité des ombres après réduction de résolution.
+
 ## 1er décembre 2026 — Version Tower prête à publier
 
 - Demande explicite de commit/push et déploiement ; périmètre : cinq courses,

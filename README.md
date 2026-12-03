@@ -174,6 +174,18 @@ liée au scrolling de l'autre joueur. Le mode 1P reste plein écran ; les arène
 conservent leur caméra commune. Le futur éditeur décrit les deux modèles dans
 [LEVEL_EDITOR.md](LEVEL_EDITOR.md).
 
+Un seul parcours est chargé en géométrie et en physique à la fois. Les scènes,
+textures GPU, corps Havok et données CPU d'un parcours sont libérés lors d'un
+changement de jeu ou d'un retour au menu ; le cache réseau du navigateur peut
+garder les fichiers compressés. Les ombres dynamiques se rafraîchissent à
+demi-cadence, et ChaChaBall utilise une carte 2048² plutôt que 4096². Le soleil
+reste fixe ; les bornes de projection couvrent tout le parcours, y compris
+Tower et Up. La validation locale comprend 1032 tests unitaires, 152 tests
+Chrome et 9 tests du paquet statique.
+
+Prochain incrément proposé : **Up Arena**, pour compléter le secret déjà
+sauvegardé ; puis **Neon Race**, pour prolonger la campagne après Up.
+
 Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
 l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.
 **Space** permet de le sauter. Les surfaces de chute interdites locales provoquent

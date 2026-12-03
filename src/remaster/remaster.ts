@@ -67,6 +67,10 @@ import {
   type HavokHamsterballBackend,
 } from './hamsterball/createHamsterballPhysics';
 import {
+  createHamsterballCourseResources,
+  releaseHamsterballCourseResources,
+} from './hamsterball/hamsterballCourseResources';
+import {
   createHamsterballScene,
   type HamsterballSceneView,
 } from './hamsterball/createHamsterballScene';
@@ -77,7 +81,6 @@ import {
 import {
   mergeSubMeshWorld,
   parseMeshWorld,
-  type ParsedMeshWorld,
 } from './hamsterball/parseMeshWorld';
 import {
   createTouchTrackballState,
@@ -321,8 +324,7 @@ async function bootRemaster() {
   let activeHamsterballCourse: number | null = null;
   let activeHamsterballCarryTimes: readonly [number, number] = [0, 0];
   let activeHamsterballMeta: ReturnType<typeof getHamsterballCourse>;
-  let activeHamsterballWorld: ParsedMeshWorld | null = null;
-  let activeHamsterballProps: HamsterballMovingProp[] = [];
+  const activeHamsterballResources = createHamsterballCourseResources();
   let screenMode: RemasterScreenMode = 'attract';
   let attractCycle = createAttractCycle(1, 'flyover');
   let attractSwitching = false;
@@ -446,7 +448,7 @@ async function bootRemaster() {
     attractCycle = createAttractCycle(currentCourse, 'flyover');
     if (activeHamsterballCourse !== null) {
       activeHamsterballCourse = null;
-      activeHamsterballWorld = null;
+      releaseHamsterballCourseResources(activeHamsterballResources);
       void loadLevel(currentCourse, [0, 0]);
       return;
     }
@@ -506,7 +508,7 @@ async function bootRemaster() {
     const needsModeChange = multiplayer !== twoPlayers;
     twoPlayers = multiplayer;
     activeHamsterballCourse = null;
-    activeHamsterballWorld = null;
+    releaseHamsterballCourseResources(activeHamsterballResources);
     hamsterballAudio.stop();
     setHbModalOpen(false);
     view.camera.select(cameraPreset);
@@ -575,6 +577,7 @@ async function bootRemaster() {
       const nextLevel = prepareLevel(nextTerrain);
       physics.dispose();
       view.dispose();
+      releaseHamsterballCourseResources(activeHamsterballResources);
       terrain = nextTerrain;
       level = nextLevel;
       view = createRemasterScene(engine, terrain, rollingActors);
@@ -859,8 +862,8 @@ async function bootRemaster() {
       view.dispose();
       activeHamsterballCourse = hbIndex;
       activeHamsterballMeta = meta;
-      activeHamsterballWorld = world;
-      activeHamsterballProps = movingProps;
+      activeHamsterballResources.world = world;
+      activeHamsterballResources.movingProps = movingProps;
       view = createHamsterballScene(
         engine,
         world,
@@ -901,24 +904,24 @@ async function bootRemaster() {
   async function rebuildSession(
     carryScores: readonly [number, number] = [0, 0],
   ) {
-    if (activeHamsterballCourse !== null && activeHamsterballWorld) {
+    if (activeHamsterballCourse !== null && activeHamsterballResources.world) {
       const meta = activeHamsterballMeta;
       if (meta) {
         physics.dispose();
         physics = await createHamsterballPhysics(
           view.scene,
-          activeHamsterballWorld,
+          activeHamsterballResources.world,
           twoPlayers,
-          activeHamsterballProps,
+          activeHamsterballResources.movingProps,
         );
         sim = createHamsterballSimulation(
-          activeHamsterballWorld,
+          activeHamsterballResources.world,
           meta,
           physics,
           twoPlayers,
           carryScores,
           Math.random,
-          activeHamsterballProps,
+          activeHamsterballResources.movingProps,
           activeHamsterballCarryTimes,
         );
         sim.setTimerFrozen(timerFrozen);

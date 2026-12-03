@@ -1,12 +1,43 @@
-import { expect, it } from 'vitest';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
+import { Scene } from '@babylonjs/core/scene';
+import { describe, expect, it } from 'vitest';
+import {
+  intermediateSunDirection,
+  practiceSunDirection,
+  setShadowGeneratorRefresh,
+} from './createPracticeSun';
 import {
   arcadeHeightScale,
   projectPracticePoint,
 } from '../game/modern/practiceProjection';
-import {
-  intermediateSunDirection,
-  practiceSunDirection,
-} from './createPracticeSun';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+
+describe('shadow map refresh scheduling', () => {
+  it('can reduce animated shadow updates to half the render rate', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const light = new DirectionalLight(
+      'test-key',
+      new Vector3(0, -1, 0),
+      scene,
+    );
+    const shadows = new ShadowGenerator(256, light);
+    try {
+      setShadowGeneratorRefresh(shadows, 'half-rate');
+      expect(shadows.getShadowMap()?.refreshRate).toBe(2);
+      setShadowGeneratorRefresh(shadows, 'every-frame');
+      expect(shadows.getShadowMap()?.refreshRate).toBe(
+        RenderTargetTexture.REFRESHRATE_RENDER_ONEVERYFRAME,
+      );
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+});
 
 it('keeps the rightward azimuth and shortens the six-pixel rail shadow', () => {
   const ray = practiceSunDirection();

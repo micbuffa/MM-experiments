@@ -1595,3 +1595,18 @@ mais comportement de stabilisation différent observé dans Chrome : avec
 l'ancienne référence, les faibles impulsions sont annulées sur les huit pentes.
 Aucun nouveau GPU resource, observer ou timer ; tableaux et vecteurs du backend,
 état réinitialisé par bille, ressources de scène libérées par dispose.
+
+## 2026-12-03 — Campagne Up et relais natif du second cylindre
+
+Up est intégré après Tower, puis retour au titre après Up. Le blocage du second
+cylindre est un contact avec sa barre, absent du test avec spawn au centre.
+L'appel immédiat au Player après la vitesse native est identifié dans l'exécutable.
+Le port reproduit son déplacement pour franchir uniquement une barre effectivement
+traversée, avec dégagement de la sphère Havok sur sa face de sortie. Vitesse
+native et règles ordinaires restent inchangées. Détection depuis les triangles,
+préparée à la création ; aucune nouvelle ressource GPU ni boucle.
+
+Le relevé hasContact de Up inclut les contacts fugitifs de ses sous-pas : Ended
+ne doit pas effacer l'événement qui réinitialise le compteur aérien. Ce correctif
+ne prolonge pas les chutes sans collision. Voir l'audit Up pour les adresses,
+mesures et limites de la traduction du solveur.

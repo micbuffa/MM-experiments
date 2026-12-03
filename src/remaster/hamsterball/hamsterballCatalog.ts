@@ -125,7 +125,7 @@ export const HAMSTERBALL_TOWER_RACE: HamsterballCourseMeta = {
 /**
  * Playable Hamsterball courses decoded from `Hamsterball/RaceData.xml`.
  */
-export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
+const HAMSTERBALL_BASE_COURSES: readonly HamsterballCourseMeta[] = [
   {
     id: 'hamsterball-level1',
     index: 1,
@@ -259,12 +259,11 @@ export const HAMSTERBALL_TOWER_ARENA: HamsterballCourseMeta = {
   medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
   camAngle: 0.88,
 };
-/** Up Race is available for testing independently of the validated campaign. */
+/** Sixth campaign course, also available directly from the menu. */
 export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   id: 'hamsterball-up',
   index: 6,
   musicIndex: 6,
-  preview: true,
   name: 'Up Race',
   meshWorldFile: 'LevelUp.MESHWORLD',
   subMeshes: [
@@ -297,10 +296,11 @@ export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   camAngle: 0.33,
 };
 
-export const HAMSTERBALL_MENU_COURSES = [
-  ...HAMSTERBALL_COURSES,
+export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
+  ...HAMSTERBALL_BASE_COURSES,
   HAMSTERBALL_UP_RACE,
 ];
+export const HAMSTERBALL_MENU_COURSES = HAMSTERBALL_COURSES;
 
 export const HAMSTERBALL_ARENAS = [
   HAMSTERBALL_DIZZY_ARENA,

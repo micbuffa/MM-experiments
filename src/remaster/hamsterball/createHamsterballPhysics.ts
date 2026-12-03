@@ -382,6 +382,7 @@ export async function createHamsterballPhysics(
   const marbleMeshes: Mesh[] = [];
   const marbleBodies: PhysicsBody[] = [];
   const contacts: Map<PhysicsBody, boolean>[] = [];
+  const stepContacts: boolean[] = [];
   const supportNormals: Map<PhysicsBody, Vector3>[] = [];
   const normalMarbleShapes: PhysicsShape[] = [];
   const smallMarbleShapes: Array<PhysicsShapeSphere | undefined> = [];
@@ -411,6 +412,7 @@ export async function createHamsterballPhysics(
     normalMarbleShapes.push(agg.shape);
     const contactMap = new Map<PhysicsBody, boolean>();
     contacts.push(contactMap);
+    stepContacts.push(false);
     const normals = new Map<PhysicsBody, Vector3>();
     supportNormals.push(normals);
     agg.body.setCollisionCallbackEnabled(true);
@@ -418,6 +420,7 @@ export async function createHamsterballPhysics(
     const collision = agg.body.getCollisionObservable(),
       ended = agg.body.getCollisionEndedObservable();
     const onCollision = collision.add((event) => {
+      stepContacts[i] = true;
       const other =
         event.collider === agg.body ? event.collidedAgainst : event.collider;
       const support =
@@ -574,6 +577,7 @@ export async function createHamsterballPhysics(
       propTime = 0;
     },
     step(dt: number): void {
+      stepContacts.fill(false);
       if (animatedColliders.length > 0) {
         propTime += dt;
         for (const col of animatedColliders) {
@@ -759,7 +763,10 @@ export async function createHamsterballPhysics(
         },
         velocity: { x: tmpVel.x, y: tmpVel.y, z: tmpVel.z },
         grounded,
-        hasContact: contactMap.size > 0,
+        // A fast native launch can touch and leave a surface within one frame.
+        // Its native airborne timer still resets on that transient collision.
+        hasContact:
+          contactMap.size > 0 || (isUpRace && stepContacts[index] === true),
         impactSpeed: 0,
       };
     },
@@ -789,6 +796,7 @@ export async function createHamsterballPhysics(
       if (isUpRace) body.setGravityFactor(20);
       trapLaunched[index] = false;
       contacts[index]?.clear();
+      stepContacts[index] = false;
       supportNormals[index]?.clear();
       body.disablePreStep = false;
       mesh.position.set(pos3.x, pos3.y + marbleRadii[index]!, pos3.z);

@@ -411,3 +411,69 @@ dans un même monde donne un contact de coque différent et manque l'inscription
 L'isolation conserve les neuf positions et les assertions de réception/freinage ;
 elle ne certifie pas ces téléportations successives. Ce cas de reset Havok reste
 à investiguer séparément, sans le masquer par une augmentation des commandes.
+
+## Tower → Up, barre du second cylindre et contacts fugitifs — 3 décembre 2026
+
+Up entre à la suite de Tower dans la campagne : indices natifs1/4/2/3/5/6,
+numéros humains1..6. Suppression du marqueur aperçu ; aucun doublon au menu.
+Scores et réserve de temps sont conservés par joueur ; Up reste le dernier
+parcours disponible, puis retour au titre.
+
+### Reproduction et source native
+
+Approches au sol du second cylindre : positionX=origineX+1,2,
+Z=origineZ+0,6/1,7/2,8, Y=origineY−0,5 avant la marge de spawn ; commandeX−0,25,
+sensibilité1,15, aucun boost. Avant correction : le vecteur natif−65source est
+transformé en forte vitesse verticale au premier contact de la barre violette,
+puis retour au plateau de départ. Le test ancien avec spawn au centre du cylindre
+ne traversait pas cette barre et ne couvrait donc pas ce cas.
+
+Collision enregistrée dans /tmp/up-second-impact.mjs/.log : hb-wall-collider,
+point proche(−68,3529,−67,49094,44,98345). Géométrie source identifiée dans le
+batch74 anonyme non texturé : barreX−68,60809..−68,35809,
+Y−67,86871..−67,49371, Z43,08314..47,08314.
+
+0x44a979..0x44a983 ne se contente pas d'affecter la vitesse : appel virtuel
+Player+0x10. La vtable0x4f9134 pointe vers0x403b10, la mise à jour du Player,
+dont l'appel physique est à0x404b80. Oracle du corps0x462e81..0x46307a :
+vitesse65 amortie en64,63860321044922, déplacement immédiat identique en unités
+source, soit1,6159650802612306monde. Pas de déplacement vertical initial.
+Le port avait omis ce premier déplacement avant de remettre la vitesse à Havok.
+
+### Traduction retenue, limitée à la barre traversée
+
+Les capots horizontaux des barres fines proches du cylindre sont repérés une
+fois depuis les triangles anonymes non texturés. Au lancement uniquement, si
+le premier déplacement natif traverse une de ces barres depuis son côté d'entrée,
+le port remet la sphère au point d'arrivée de ce pas, avec le dégagement minimal
+nécessaire au rayon Havok au-delà de cette seule barre (marge0,01monde).
+Cela évite qu'un chevauchement de l'extrémité soit résolu vers le haut par les
+contacts bilatéraux Havok. Aucun gain de vitesse, aucune impulsion verticale,
+aucune suppression de collision de la barre, aucun repositionnement des billes
+qui sont déjà au-delà. Les autres murs restent solides. Le premier looping
+conserve son intégration Havok lorsque ce premier déplacement ne traverse pas
+de barre. Cette résolution d'extrémité est une adaptation, pas une prétention
+d'exécuter tout le Player natif dans Havok.
+
+Un essai de matériau spécifique à la seconde piste a été retiré : il ne corrigeait
+pas la réception. Les matériaux de terrain de la livraison précédente sont conservés.
+
+### Réception : conserver les collisions à l'intérieur d'une image
+
+Après la correction de la barre, un cas30Hz arrivait réellement sur la piste mais
+mourait : un contact puis un Ended dans les sous-pas laissait hasContact=false
+au relevé de fin d'image. Le compteur aérien natif continuait donc jusqu'à1s.
+Le backend mémorise désormais les contacts de l'image pour Up, indépendamment
+de leur présence finale. Le compteur se réinitialise à ce contact fugitif,
+comme celui du corps natif au contact. Les chutes ordinaires sans contact,
+les surfaces LIMIT/BREAK et les autres courses ne changent pas.
+
+Neuf approches au sol (3positions×30/60/120Hz) vérifient un lancement unique,
+une réception au-dessus deY−52,6, une bille active et au sol à8s, X<−95 ; le
+plateau comprend aussi les rampes vers GOAL, donc un seulY horizontal ne le décrit
+pas. Le test du premier looping reste distinct et conserve ses neuf approches.
+
+Attention à l'annotation historique du champ320 : le bloc0x403bdc..0x403e26
+construit un effet visuel lorsque ce compteur est non nul. Le nom « noDizzy100 »
+du port n'est donc pas une preuve que320 soit une protection native. Ne pas
+réutiliser cette ancienne interprétation pour désactiver les règles de chute.

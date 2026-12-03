@@ -3605,3 +3605,33 @@ Résultats finaux : `npm run check` réussi,1024tests/158fichiers ; couverture
 (/tmp/up-native-gravity-browser-full.log). Build contributeur réussi310fichiers,
 54,7MiB ; preview statique9/9,20,7s (/tmp/up-native-gravity-static.log).
 Capture d'arrivée inspectée : bille entre les drapeaux et GOAL vert.
+
+## Tower → Up, second cylindre et CI — 3 décembre 2026
+
+- CI signalée46946907959, puis46950449424 : logs lus via gh. Les unités passent ;
+  le test goudron lit un texte404 comme fichier MESHWORLD en l'absence des
+  ressources originales. Vérification des trois fichiers requis ajoutée avant
+  ce test ; validation distante à effectuer après push.
+- Campagne réelle en1P/2P : Tower charge Up automatiquement avec les scores et
+  la réserve de temps de chaque joueur ; Up n'a plus la mention aperçu. Test
+  depuis Beginner, puis retour au titre après Up, sans high score Marble Madness.
+- Approche du second cylindre au sol reproduite : barre d'appui, puis éjection
+  verticale non native et retour. Relais conditionnel du premier pas natif au-delà
+  de cette barre, sans gain de vitesse ni saut ajouté. Oracle local du premier
+  déplacement et tests purs de détection/dégagement ; limites décrites dans l'audit.
+- Autre régression reproduite : contact et Ended pendant les sous-pas, puis mort
+  faute de reset du compteur aérien. Mémorisation de ce contact fugitif pour Up.
+  Les règles de chutes sans collision et les autres courses restent inchangées.
+- Régression dédiée réussie3/3 : neuf approches (3positions×30/60/120Hz), lancement
+  unique, réception sur la zone supérieure, bille active au sol à8s.
+  /tmp/up-second-contact-pulse-test.log. Les assertions portent sur la zone
+  supérieure, qui comprend le plateau horizontal et les rampes vers GOAL.
+- Node local utilisé24.20.0 (NVM existant), Babylon9.33.2/Havok1.3.14 inchangés.
+  Aucun changement de dépendance ni installation système.
+
+`npm run check` final réussi :1027tests/158fichiers, couverture95,21/91,49/96,77/95,70%
+(/tmp/up-campaign-crossbar-final-check.log). Le premier run Chrome complet a
+78réussites et3échecs d'anciennes attentes de menu « aperçu » ; ces attentes ont
+été mises à jour et les3tests ciblés passent (/tmp/up-promoted-menu-targeted.log).
+Le paquet contributeur est construit310assets/54,7MiB
+(/tmp/up-campaign-crossbar-package.log). Relance complète et vérification CI à suivre.

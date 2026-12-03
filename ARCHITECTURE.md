@@ -1442,3 +1442,13 @@ l'inscription comme passager du cylindre au backend ; elle reste propriétaire
 du compteur et du lancement. Aucun nouveau cycle d'animation ou listener.
 La traduction des contacts et des lancements Havok demeure documentée dans
 l'audit Up, distincte du calcul natif vérifié.
+
+## Up : relais de lancement et contacts transitoires — 3 décembre 2026
+
+`hamsterballSpeedCylinder` détecte les barres fines dans la géométrie source et
+calcule le dégagement du premier déplacement natif à leur traversée. La simulation
+possède ces descriptions et demande le repositionnement ponctuel au backend avant
+le relais de vitesse. Aucun changement de collider ou de filtre global.
+Le backend possède également un booléen de contact par bille et par step ; pour
+Up, hasContact inclut ce contact transitoire, même si Ended intervient dans un
+sous-pas ultérieur. Teleport/reset le nettoient, dispose libère les observateurs.

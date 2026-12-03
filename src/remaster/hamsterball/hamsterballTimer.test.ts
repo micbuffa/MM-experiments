@@ -5,7 +5,7 @@ import {
   HAMSTERBALL_DIZZY_ARENA,
 } from './hamsterballCatalog';
 import { withHamsterballDifficulty } from './hamsterballProgress';
-it('matches the five native race allocations in all three difficulties', () => {
+it('matches the six native race allocations in all three difficulties', () => {
   const courses = HAMSTERBALL_COURSES;
   expect(courses.map((c) => c.name)).toEqual([
     'Beginner Race',
@@ -13,16 +13,17 @@ it('matches the five native race allocations in all three difficulties', () => {
     'Intermediate Race',
     'Dizzy Race',
     'Tower Race',
+    'Up Race',
   ]);
   expect(
     courses.map((c) => withHamsterballDifficulty(c, 'pipsqueak').timerSeconds),
-  ).toEqual([70, 60, 55, 50, 45]);
+  ).toEqual([70, 60, 55, 50, 45, 40]);
   expect(
     courses.map((c) => withHamsterballDifficulty(c, 'normal').timerSeconds),
-  ).toEqual([65, 55, 50, 45, 40]);
+  ).toEqual([65, 55, 50, 45, 40, 35]);
   expect(
     courses.map((c) => withHamsterballDifficulty(c, 'frenzied').timerSeconds),
-  ).toEqual([60, 50, 45, 40, 35]);
+  ).toEqual([60, 50, 45, 40, 35, 30]);
   expect(
     withHamsterballDifficulty(HAMSTERBALL_DIZZY_ARENA, 'normal').timerSeconds,
   ).toBe(60);

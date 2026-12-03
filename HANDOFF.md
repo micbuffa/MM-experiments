@@ -1,5 +1,53 @@
 # Handoff
 
+## Campagne jusqu'à Up, second cylindre et CI — 3 décembre 2026
+
+- Demande actuelle : poursuivre la livraison, enchaîner Tower vers Up, corriger
+  le second cylindre depuis une approche au sol et les échecs CI visibles.
+- Up fait désormais partie de HAMSTERBALL_COURSES (1/4/2/3/5/6), sans aperçu ni
+  doublon menu. Après Up, titre comme demandé auparavant. Tests de campagne1P/2P
+  couvrent réserve de temps et scores. Ne pas comparer le texte HUD P2 entier :
+  il contient aussi le temps, qui augmente avec l'allocation du nouveau niveau.
+- Second cylindre reproduit : la barre violette du batch74 transforme le vecteur
+  horizontal en impulsion verticale. Appel Player::update immédiat natif identifié
+  à0x44a983, vtable4f9134+10→403b10. Oracle : premier déplacement64,63860321044922
+  source=1,6159650802612306monde, sans déplacementY. Le port l'omettrait autrement.
+- hamsterballSpeedCylinder prépare les barres fines depuis les triangles source.
+  Seulement si ce premier pas traverse une barre depuis son entrée : position
+  au-delà, dégagement minimal rayon Havok+marge0,01, puis vitesse65source intacte.
+  Adaptation explicitement limitée aux contacts bilatéraux Havok. Les billes déjà
+  au-delà et le premier looping sans barre traversée ne sont pas repositionnés.
+- Autre cause : collision puis Ended dans les sous-pas effaçait hasContact ; la
+  bille mourait à1s de compteur malgré le contact réel. Up conserve désormais
+  le contact de l'image pour réinitialiser ce compteur. Les chutes ordinaires,
+  LIMIT/BREAK et autres courses ne sont pas prolongés. Pas de nouveau GPU resource.
+- Neuf approches au sol du second cylindre passent (3positions×30/60/120Hz) :
+  une seule éjection, réception active sur la zone supérieure et au sol à8s.
+  Une réception peut être sur une rampe du GOAL et pas exactementY−52,333.
+  /tmp/up-second-contact-pulse-test.log. npm run check final réussi :1027tests,
+  158fichiers, couverture95,21/91,49/96,77/95,70% ;
+  /tmp/up-campaign-crossbar-final-check.log. Chrome :78tests réussis au run complet,
+  3anciennes attentes « aperçu » corrigées puis3/3 ciblés réussis
+  (/tmp/up-promoted-menu-targeted.log). Relance complète finale et CI après push.
+  Paquet contributeur310assets/54,7MiB construit ; preview statique à vérifier.
+- CI46946907959 et46950449424 : unités OK ; test goudron non protégé exécuté
+  sans ressources originales sur Ubuntu, parseur recevant le texte404 (EOF).
+  Vérification des3fichiers locaux ajoutée avant ce test, comme les autres tests.
+  Aucun asset commercial à ajouter en CI. Logs /tmp/up-ci-46946907959.log et
+  /tmp/up-ci-dc991e7.log. Pousser après contrôles et attendre une CI verte réelle.
+- Environnement : Homebrew node24.7 ne démarre plus (libsimdjson.26 manquante).
+  Utiliser le Node24.20 déjà installé :
+  export PATH="/Users/michelbuffa/.nvm/versions/node/v24.20.0/bin:$PATH"
+  Aucune installation ni modification du système effectuée.
+- Livraison précédente : sourcedc991e7 déjà poussée mais PAS publiée sur Pages.
+  Worktree /tmp/mm-pages-tower-release contient le vieux paquet préparé non committé.
+  Refaire build contributeur et rsync après ces corrections. version.json doit
+  conserver la clé sourceCommit (et non commit). Root Pages ne pas modifier.
+- Suite : contrôles complets, build/preview, commit/push, CI verte, publication,
+  test public et mise à jour des résultats. Préserver les4VGM non suivis.
+  Le cas historique de téléportations successives au premier cylindre reste
+  documenté séparément ; les approches du looping utilisent des mondes neufs.
+
 ## Up Race : récurrence native de pesanteur, sans gain de pente — 2 décembre 2026
 
 - Demande : commandes devenues trop nerveuses, montées finales pénibles ; vérifier

@@ -75,12 +75,12 @@ une longue partie et une chute dans le vide. Les sept tours fixes
 actives du château sont importées avec leurs collisions. Checkpoints A/B, bonus
 unique, trajectoire imposée, signal JUMP et passage secret sont raccordés. Le secret
 Tower se sauvegarde séparément et débloque désormais **Tower Arena · 2P**. La traversée a été
-validée par Michel. Après Tower, retour provisoire à l'écran titre. [État du portage](docs/remaster/hamsterball-tower-audit.md).
+validée par Michel. Après Tower, enchaînement automatique vers Up Race. [État du portage](docs/remaster/hamsterball-tower-audit.md).
 Pour préparer uniquement sa musique originale localement :
 `python3 scripts/prepare-hamsterball-music.py --song level5`.
 
-**Up Race, niveau 6, est disponible en aperçu dans le menu ChaChaBall et le
-sélecteur**, en 1P ou en split screen vertical 2P. Ascenseurs, deux aspirateurs,
+**Up Race est le sixième niveau de la campagne**, après Tower, et reste accessible dans le menu ChaChaBall et le
+sélecteur, en 1P ou en split screen vertical 2P. Ascenseurs, deux aspirateurs,
 deux cylindres de lancement et cible de bonus **+5 secondes** sont raccordés.
 La réception des deux lancements a été vérifiée dans Chrome à 30/60/120 Hz.
 La pesanteur suit désormais la récurrence du Player original : elle diminue au
@@ -89,11 +89,15 @@ Les commandes gardent le gain ordinaire ; les compensations de pente et le
 couple moteur ajoutés sont retirés. Les raccords et huit familles de pentes sont
 testés depuis l'arrêt, ainsi que les deux accès finaux jusqu'au GOAL, sans boost
 ni recul pour prendre de l'élan. Les loopings sont testés depuis neuf approches,
-avec freinage piloté à la réception. Havok reste une adaptation du solveur original.
+avec freinage piloté à la réception. Le second cylindre franchit sa barre de
+support depuis une approche au sol ; les contacts fugitifs réinitialisent le
+compteur de chute, même s'ils se terminent avant la fin de l'image.
+Havok reste une adaptation du solveur original.
 Le survol est abaissé à 24 unités au-dessus du point visé, avec son
 orientation retournée de 180° et une arrivée alignée sur le jeu.
-La traversée complète et le confort des commandes restent à tester : Up ne fait
-pas encore partie de l'enchaînement automatique de la campagne. Son secret est
+La campagne conserve scores et temps de Tower vers Up. Après Up, retour
+provisoire à l'écran titre. La traversée complète et le confort des commandes
+restent à tester par Michel. Son secret est
 sauvegardé séparément ; l'arène Up reste à porter.
 Pour explorer sans limite de temps, utiliser **Timer: Frozen (T)**.
 Musique locale : `python3 scripts/prepare-hamsterball-music.py --song level6`.
@@ -108,12 +112,12 @@ compteur, avant réserve de campagne) :
 | Intermediate |        55 |     50 |       45 |
 | Dizzy        |        50 |     45 |       40 |
 | Tower        |        45 |     40 |       35 |
-| Up (aperçu)  |        40 |     35 |       30 |
+| Up           |        40 |     35 |       30 |
 
 Le temps restant est reporté de Cascade vers Intermediate, puis aux parcours
 suivants. Une sélection directe au menu démarre sans réserve.
 [Audit des durées et de la cadence native](docs/remaster/hamsterball-times-audit.md).
-Les cinq allocations et le report de temps font partie du build de test.
+Les six allocations et le report de temps font partie du build de test.
 
 Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
 Dizzy Race, le passage caché près du goudron mène à SECRETUNLOCK : après
@@ -123,7 +127,7 @@ HUD d’arène et plateformes descendantes de réapparition. Le jeu à quatre
 participants de l’original reste à ajouter.
 
 La [version de test contributeur](https://micbuffa.github.io/MM-experiments/remaster/)
-regroupe les cinq parcours de la campagne, Dizzy Arena et Tower Arena. Tower comprend ses
+regroupe les six parcours de la campagne, Dizzy Arena et Tower Arena. Tower comprend ses
 mécanismes, son secret sauvegardé, les corrections de collisions et la
 reconstruction après mort. Le commit de la version servie est indiqué dans
 [version.json](https://micbuffa.github.io/MM-experiments/remaster/version.json).
@@ -176,7 +180,7 @@ l'arrivée au départ, puis présente le garçon et son tee-shirt avant le dépa
 maintenant la casse et le retour au point sûr, au lieu d'attendre uniquement le
 plancher global du niveau. Le délai/les fragments restent une adaptation visuelle.
 
-Les cinq parcours locaux (Beginner, Cascade, Intermediate, Dizzy et Tower Race) utilisent les modèles et textures de l’installation
+Les six parcours locaux (Beginner, Cascade, Intermediate, Dizzy, Tower et Up Race) utilisent les modèles et textures de l’installation
 `Hamsterball/`, ainsi que ses effets `.ogg`. Pour préparer leurs vraies musiques
 à partir du `Music.mo3` local : installer libopenmpt (`brew install libopenmpt`),
 puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent locaux dans le build standard ; la variante explicite

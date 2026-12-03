@@ -14,6 +14,10 @@ import {
   stepSpeedCylinder,
   speedCylinderAxis,
   speedCylinderLaunchVelocity,
+  speedCylinderFirstDisplacement,
+  speedCylinderCrossbars,
+  speedCylinderCrossesBar,
+  speedCylinderHandoffPosition,
 } from './hamsterballSpeedCylinder';
 import {
   initialHamsterballTimeBonus,
@@ -273,6 +277,11 @@ export function createHamsterballSimulation(
             index,
             state: initialSpeedCylinder(),
             heading: prop.cylinderHeadingDegrees ?? 360,
+            crossbars: speedCylinderCrossbars(
+              world,
+              prop.origin,
+              prop.cylinderHeadingDegrees ?? 360,
+            ),
             contact: {
               ...prop.world,
               batches: prop.world.batches.filter((b) =>
@@ -862,6 +871,25 @@ export function createHamsterballSimulation(
               (2 * cylinder.state.speedDegrees * Math.PI) / 180,
             );
             if (launch) {
+              const firstStep = speedCylinderFirstDisplacement(
+                cylinder.heading,
+              );
+              if (
+                speedCylinderCrossesBar(
+                  player.position,
+                  player.collisionRadius,
+                  firstStep,
+                  cylinder.crossbars,
+                )
+              ) {
+                player.position = speedCylinderHandoffPosition(
+                  player.position,
+                  player.collisionRadius,
+                  firstStep,
+                  cylinder.crossbars,
+                );
+                physics.setMarblePosition(idx, player.position);
+              }
               player.velocity = speedCylinderLaunchVelocity(cylinder.heading);
               player.noDizzy = 100 * HAMSTERBALL_TICK_SECONDS;
               physics.setMarbleVelocity?.(idx, player.velocity);

@@ -13,12 +13,12 @@ import {
 describe('ChaChaBall campaign catalog', () => {
   it('chains available courses in catalog order and ends after the final course', () => {
     expect(HAMSTERBALL_COURSES.map((course) => course.index)).toEqual([
-      1, 4, 2, 3, 5,
+      1, 4, 2, 3, 5, 6,
     ]);
     expect(getNextHamsterballCourse(1)).toBe(getHamsterballCourse(4));
     expect(getNextHamsterballCourse(4)).toBe(getHamsterballCourse(2));
-    expect([1, 4, 2, 3, 5].map(getHamsterballCourseNumber)).toEqual([
-      1, 2, 3, 4, 5,
+    expect([1, 4, 2, 3, 5, 6].map(getHamsterballCourseNumber)).toEqual([
+      1, 2, 3, 4, 5, 6,
     ]);
     expect(getHamsterballCourseNumber(99)).toBe(99);
     expect(getHamsterballCourse(4)).toMatchObject({
@@ -78,7 +78,7 @@ it('includes Tower exactly once in the campaign and direct menu', () => {
     }),
   );
   expect(getNextHamsterballCourse(3)).toBe(getHamsterballCourse(5));
-  expect(getNextHamsterballCourse(5)).toBeUndefined();
+  expect(getNextHamsterballCourse(5)).toBe(HAMSTERBALL_UP_RACE);
   expect(getHamsterballCourseNumber(5)).toBe(5);
 });
 
@@ -139,10 +139,9 @@ it('provides Tower Arena separately from the race campaign with native mechanism
   );
 });
 
-it('offers Up Race as a direct preview without changing the validated campaign', () => {
+it('chains Tower into Up exactly once and ends the campaign after Up', () => {
   expect(HAMSTERBALL_UP_RACE).toMatchObject({
     index: 6,
-    preview: true,
     meshWorldFile: 'LevelUp.MESHWORLD',
     musicIndex: 6,
     timerSeconds: 30,
@@ -172,8 +171,11 @@ it('offers Up Race as a direct preview without changing the validated campaign',
     },
   ]);
   expect(getHamsterballCourse(6)).toBe(HAMSTERBALL_UP_RACE);
-  expect(HAMSTERBALL_COURSES).not.toContain(HAMSTERBALL_UP_RACE);
+  expect(HAMSTERBALL_UP_RACE.preview).toBeUndefined();
+  expect(HAMSTERBALL_COURSES.filter((c) => c.index === 6)).toEqual([
+    HAMSTERBALL_UP_RACE,
+  ]);
   expect(getHamsterballCourseNumber(6)).toBe(6);
   expect(getNextHamsterballCourse(6)).toBeUndefined();
-  expect(getNextHamsterballCourse(5)).toBeUndefined();
+  expect(getNextHamsterballCourse(5)).toBe(HAMSTERBALL_UP_RACE);
 });

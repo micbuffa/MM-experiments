@@ -1,4 +1,5 @@
 import type { Vec3 } from '../levels/remasterLevel';
+import type { ParsedMeshWorld } from './parseMeshWorld';
 import { HAMSTERBALL_TICK_SECONDS } from './hamsterballMechanics';
 
 export interface SpeedCylinderState {
@@ -52,4 +53,113 @@ export function speedCylinderLaunchVelocity(headingDegrees: number): Vec3 {
   return speedCylinderAxis(headingDegrees) === 'x'
     ? { x: 0, y: 0, z: speed }
     : { x: -speed, y: 0, z: 0 };
+}
+
+/**0x44a983 calls Player::update immediately after assigning65. The body
+ * advances by the damped velocity: float32(65*(1−float32(.556*.01))).
+ * Preserve that first displacement before handing subsequent motion to Havok.
+ */
+export function speedCylinderFirstDisplacement(headingDegrees: number): Vec3 {
+  const distance =
+    Math.fround(
+      65 * Math.fround(1 - Math.fround(Math.fround(0.556) * Math.fround(0.01))),
+    ) * 0.025;
+  return speedCylinderAxis(headingDegrees) === 'x'
+    ? { x: 0, y: 0, z: distance }
+    : { x: -distance, y: 0, z: 0 };
+}
+
+/** Authored thin crossbars can intersect the first native displacement. Havok
+ * sweeps that step continuously whereas Player::update resolves its endpoint.
+ * Find their horizontal caps near the cylinder, without removing their collision.
+ */
+export function speedCylinderCrossbars(
+  world: Pick<ParsedMeshWorld, 'positions' | 'batches'>,
+  origin: Vec3,
+  heading: number,
+): Array<{
+  minX: number;
+  maxX: number;
+  y: number;
+  minZ: number;
+  maxZ: number;
+}> {
+  const bars = [];
+  const alongX = speedCylinderAxis(heading) === 'z';
+  const p = world.positions;
+  for (const batch of world.batches) {
+    if (batch.noCollide || batch.name || batch.material.textures.length)
+      continue;
+    for (let i = 0; i < batch.indices.length; i += 3) {
+      const a = batch.indices[i]! * 3,
+        b = batch.indices[i + 1]! * 3,
+        c = batch.indices[i + 2]! * 3;
+      const minX = Math.min(p[a]!, p[b]!, p[c]!),
+        maxX = Math.max(p[a]!, p[b]!, p[c]!);
+      const minZ = Math.min(p[a + 2]!, p[b + 2]!, p[c + 2]!),
+        maxZ = Math.max(p[a + 2]!, p[b + 2]!, p[c + 2]!);
+      const y = p[a + 1]!;
+      if (
+        Math.abs(y - p[b + 1]!) > 0.001 ||
+        Math.abs(y - p[c + 1]!) > 0.001 ||
+        y < origin.y + 0.2 ||
+        y > origin.y + 1.5 ||
+        Math.abs((minX + maxX) / 2 - origin.x) > 3 ||
+        Math.abs((minZ + maxZ) / 2 - origin.z) > 3
+      )
+        continue;
+      const width = alongX ? maxX - minX : maxZ - minZ;
+      const span = alongX ? maxZ - minZ : maxX - minX;
+      if (width > 0.05 && width < 0.5 && span > 2)
+        bars.push({ minX, maxX, y, minZ, maxZ });
+    }
+  }
+  return bars;
+}
+
+export function speedCylinderCrossesBar(
+  position: Vec3,
+  radius: number,
+  displacement: Vec3,
+  bars: ReturnType<typeof speedCylinderCrossbars>,
+): boolean {
+  return bars.some(
+    (bar) =>
+      position.y <= bar.y &&
+      position.y + 2 * radius >= bar.y &&
+      (displacement.x < 0
+        ? position.x > bar.maxX &&
+          position.x + displacement.x < bar.maxX &&
+          position.z >= bar.minZ - radius &&
+          position.z <= bar.maxZ + radius
+        : position.z < bar.minZ &&
+          position.z + displacement.z > bar.minZ &&
+          position.x >= bar.minX - radius &&
+          position.x <= bar.maxX + radius),
+  );
+}
+
+/** Resolve the native endpoint on the far side of the crossed bar. Havok's
+ * two-sided sphere contact would otherwise push an overlapping endpoint upward.
+ * This clearance applies only to the authored bar crossed by that native step.
+ */
+export function speedCylinderHandoffPosition(
+  position: Vec3,
+  radius: number,
+  displacement: Vec3,
+  bars: ReturnType<typeof speedCylinderCrossbars>,
+): Vec3 {
+  const result = {
+    x: position.x + displacement.x,
+    y: position.y,
+    z: position.z + displacement.z,
+  };
+  for (const bar of bars) {
+    if (!speedCylinderCrossesBar(position, radius, displacement, [bar]))
+      continue;
+    if (displacement.x < 0)
+      result.x = Math.min(result.x, bar.minX - radius - 0.01);
+    else result.z = Math.max(result.z, bar.maxZ + radius + 0.01);
+  }
+  return result;
 }

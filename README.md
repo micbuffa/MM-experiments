@@ -60,7 +60,7 @@ Open **`http://127.0.0.1:5173/remaster.html`** to play the standalone Remaster (
 
 ## ChaChaBall : musique et mécanismes Hamsterball locaux
 
-Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy → Tower** après
+Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy → Tower → Up** après
 l'arrivée, en conservant les scores et le mode 1P/2P. Le délai est de 3,2 secondes ;
 **Space** (ou un tap sur le terrain) permet de continuer immédiatement. Le dernier
 parcours disponible ramène pour le moment à l'écran titre, sans saisie de high score. Une défaite ChaChaBall revient également à cet accueil, sans écran de victoire Marble Madness. Choisir directement un parcours

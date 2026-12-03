@@ -34,19 +34,33 @@
   sans ressources originales sur Ubuntu, parseur recevant le texte404 (EOF).
   Vérification des3fichiers locaux ajoutée avant ce test, comme les autres tests.
   Aucun asset commercial à ajouter en CI. Logs /tmp/up-ci-46946907959.log et
-  /tmp/up-ci-dc991e7.log. Pousser après contrôles et attendre une CI verte réelle.
+  /tmp/up-ci-dc991e7.log. CI47045670265 du commitb1877a8 entièrement réussie en6m2s,
+  y compris npm run check, test:browser et test:preview.
+  /tmp/up-ci-b1877a8-watch.log.
 - Environnement : Homebrew node24.7 ne démarre plus (libsimdjson.26 manquante).
   Utiliser le Node24.20 déjà installé :
   export PATH="/Users/michelbuffa/.nvm/versions/node/v24.20.0/bin:$PATH"
   Aucune installation ni modification du système effectuée.
-- Livraison précédente : sourcedc991e7 déjà poussée mais PAS publiée sur Pages.
-  Worktree /tmp/mm-pages-tower-release contient le vieux paquet préparé non committé.
-  Refaire build contributeur et rsync après ces corrections. version.json doit
-  conserver la clé sourceCommit (et non commit). Root Pages ne pas modifier.
-- Suite : contrôles complets, build/preview, commit/push, CI verte, publication,
-  test public et mise à jour des résultats. Préserver les4VGM non suivis.
+- Publié : sourceb1877a86c6004435b1a937833c7ec2327d05a322, Pages
+  0e3201ecb1f97876c499c56d516b25542aee26fe, statut built, version.json public confirmé.
+  Chrome en ligne2/2 (17,6s), /tmp/up-campaign-crossbar-live.log.
+  Worktree final : /tmp/mm-pages-up-release, branchecodex/pages-up-release.
+  L'ancien worktree Tower contient toujours une préparation non publiée ; ne
+  pas la pousser. Les fichiers racine du site ne changent pas.
+- Suite : retest de Michel depuis la campagne et poursuite du portage suivant.
+  Préserver les4VGM non suivis. Dernier push de documentation seulement après
+  validation du code et du paquet ; aucune modification d'application après les tests.
   Le cas historique de téléportations successives au premier cylindre reste
   documenté séparément ; les approches du looping utilisent des mondes neufs.
+- Retour d'animation : le premier relevé Chrome headless sur la version publique
+  b1877a8 mesure environ61images/s à1280×800, mais seulement46 en moyenne à
+  2363×2027 ; p95=50ms, avec96intervalles >33ms sur la séquence chargement,
+  menus et10s de jeu. GPU logiciel SwiftShader : ce n'est pas le Mac de Michel.
+  Source suspecte confirmée : carte d'ombre4096 PCF, recalculée par image, tous
+  les meshes du parcours comme casters ; direction et position du soleil déplacées
+  avec la bille dans `createHamsterballScene.ts`. Michel souhaite des ombres du
+  décor stables. Étudier lumière fixe + carte statique du parcours et passe
+  dynamique distincte pour bille/drapeaux ; pas encore implémenté ni comparé.
 
 ## Up Race : récurrence native de pesanteur, sans gain de pente — 2 décembre 2026
 

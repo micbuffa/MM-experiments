@@ -3635,3 +3635,33 @@ Capture d'arrivée inspectée : bille entre les drapeaux et GOAL vert.
 été mises à jour et les3tests ciblés passent (/tmp/up-promoted-menu-targeted.log).
 Le paquet contributeur est construit310assets/54,7MiB
 (/tmp/up-campaign-crossbar-package.log). Relance complète et vérification CI à suivre.
+
+Validation finale du commitb1877a8 : Chrome81/81,3,5min
+(/tmp/up-campaign-crossbar-final-browser.log) ; paquet statique9/9,33,7s
+(/tmp/up-campaign-crossbar-static.log). Capture de réception du second cylindre
+inspectée : bille au sol sur le plateau du bouton, GOAL visible à proximité.
+[CI47045670265](https://github.com/micbuffa/MM-experiments/actions/runs/47045670265)
+réussie entièrement en6m2s : check, navigateur et preview.
+Pages0e3201e built, version.json public confirmeb1877a8 ; Chrome en ligne2/2,
+17,6s (/tmp/up-campaign-crossbar-live.log). Les six niveaux sont publiés.
+
+## Cadence d'animation publiée — 3 décembre 2026
+
+Mesure Playwright/Chrome headless sur la version publique b1877a8, avec
+`--enable-unsafe-swiftshader` : de l'ouverture de page à10s de jeu, environ61ips
+à1280×800 (moyenne16,40ms, p95=16,8ms), contre46ips à2363×2027
+(moyenne21,55ms, p50=16,7ms, p95=50ms, p99=116,7ms ;96intervalles >33,3ms,
+26 >50ms). Les fenêtres comprennent chargement et navigation ; elles ne sont
+pas une mesure en régime stable sur le GPU de Michel. Cela établit une forte
+dégradation avec la grande vue dans le navigateur logiciel, sans certifier le
+FPS du Mac.
+
+Inspection du code : `createHamsterballScene.ts` crée une carte PCF4096 ; tous
+les groupes de géométrie du niveau, les drapeaux, les props et la bille sont
+inscrits à la même carte, recalculée à chaque rendu. Le vecteur et la position
+du soleil directionnel sont réorientés/déplacés à chaque frame depuis la bille.
+Cette stratégie explique les ombres qui bougent et est un coût de rendu plausible.
+À explorer : éclairage mondial fixe, carte des ombres statiques rafraîchie une
+fois, et rendu dynamique séparé pour la bille et les drapeaux. Aucun changement
+de lumière ou de qualité n'a encore été livré ; la stabilité de l'image et le
+gain réel devront être comparés sur un GPU matériel.

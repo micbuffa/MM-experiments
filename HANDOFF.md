@@ -17,7 +17,19 @@
   323assets/67,8MiB ; preview statique11/11 (22,8s). Journaux
   /tmp/mm-neon-decals-check.log, -package.log et -preview.log.
 - Suite Chrome complète154/154 réussie (3min), /tmp/mm-neon-decals-full.log.
-  Publication en cours ; public encore sur l’ancienne version avant livraison.
+- Livré : sourcee7ab1f4 poussée sur Remaster ; Pages7804a57, statutbuilt.
+  version.json public confirme e7ab1f42956a803355d701a9e82abd4de06e42d6,
+  chachaball=true. Onze tests Chrome sur le vrai site public réussis (1,5min),
+  /tmp/mm-neon-decals-live.log : sept parcours/musiques, trois arènes et2P.
+  Modifications de Pages limitées à /remaster/ ; racine historique préservée.
+  Capture publique1P sans scanlines inspectée :/tmp/mm-neon-public-release.png,
+  flèche jaune, étatPLAYING, zéro erreur JavaScript.
+- CI applicative47304397207 encore en cours au dernier relevé (test:browser),
+  pas de succès distant annoncé à ce stade.
+- Prochaine action : validation humaine du lot publié ; les différences
+  vidéo TIME160/PAR80 et l’origine native du jaune des décalques restent
+  indéterminées. Le port utilise ses données locales et une adaptation vidéo
+  ciblée des décalques, sans prétendre à une identité pixel par pixel.
 
 ## Vidéo Neon reçue et comparée — 4 décembre 2026
 

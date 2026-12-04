@@ -3851,3 +3851,14 @@ Build contributeur323assets/67,8MiB ; Chrome sur paquet statique11/11 réussi
 `/tmp/mm-neon-decals-package.log`, `/tmp/mm-neon-decals-preview.log`.
 
 Suite Chrome complète154/154 réussie en3min ; `/tmp/mm-neon-decals-full.log`.
+
+Publication du lot : codee7ab1f4 sur Remaster, Pages7804a57 sous/remaster
+uniquement. Pagesbuilt ; version.json public vérifié, sourceCommit e7ab1f4
+et chachaball=true. Onze tests Chrome sur le site réel réussis en1,5min :
+sept courses avec musique décodée/démarrée et ressources sans routes locales,
+trois arènes et partie2P/redimensionnement. `/tmp/mm-neon-decals-live.log`.
+CI applicative47304397207 encore en cours au dernier relevé, étape navigateur ;
+aucune réussite de cette CI annoncée à ce stade.
+
+Capture publique1P sans scanlines inspectée : `/tmp/mm-neon-public-release.png`,
+flèche jaune, étatPLAYING et zéro erreur JavaScript.

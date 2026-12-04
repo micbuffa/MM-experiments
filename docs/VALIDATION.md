@@ -3857,8 +3857,8 @@ uniquement. Pagesbuilt ; version.json public vérifié, sourceCommit e7ab1f4
 et chachaball=true. Onze tests Chrome sur le site réel réussis en1,5min :
 sept courses avec musique décodée/démarrée et ressources sans routes locales,
 trois arènes et partie2P/redimensionnement. `/tmp/mm-neon-decals-live.log`.
-CI applicative47304397207 encore en cours au dernier relevé, étape navigateur ;
-aucune réussite de cette CI annoncée à ce stade.
+CI applicative47304397207 du commite7ab1f4 terminée avec succès, relevé final
+après les tests sur le site public.
 
 Capture publique1P sans scanlines inspectée : `/tmp/mm-neon-public-release.png`,
 flèche jaune, étatPLAYING et zéro erreur JavaScript.

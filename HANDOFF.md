@@ -24,8 +24,7 @@
   Modifications de Pages limitées à /remaster/ ; racine historique préservée.
   Capture publique1P sans scanlines inspectée :/tmp/mm-neon-public-release.png,
   flèche jaune, étatPLAYING, zéro erreur JavaScript.
-- CI applicative47304397207 encore en cours au dernier relevé (test:browser),
-  pas de succès distant annoncé à ce stade.
+- CI applicative47304397207 du commite7ab1f4 terminée avec succès.
 - Prochaine action : validation humaine du lot publié ; les différences
   vidéo TIME160/PAR80 et l’origine native du jaune des décalques restent
   indéterminées. Le port utilise ses données locales et une adaptation vidéo

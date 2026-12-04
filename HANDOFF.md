@@ -35,9 +35,19 @@
   docs/remaster/hamsterball-odd-initial-audit.md et inventaire numérique dans
   third_party/hamsterball-odd-inventory.json.
 - CI de la première livraison2c96291 :47436618535 terminée avec succès.
-- Livraison Expert Arena et correctif de vent en préparation. Prochaine action :
-  commit/push, publication limitée à/remaster/ et contrôle public. Ensuite,
-  poursuivre l’audit des repères de gravité d’Odd et ses tests natifs avant le port.
+- Livré : source8acf44c4fa5267b02cb50280f7e475795f2e00e8 poussée sur Remaster,
+  Pages0d3d9fd3030cd9a8c56905d050fd1f5c19fd8c44, statutbuilt ; version.json
+  public confirme cette source. Changements limités à/remaster/. Dernier
+  paquet346assets/77,7MiB, preview14/14 (25,7s), logsfinal-package/final-preview.
+- Contrôle sur le site public :14/14 Chrome réussis (2,1min), huit courses,
+  cinq arènes et2P ; /tmp/mm-expert-arena-public.log. CI47441779035 :
+  npm run check réussi, suite navigateur encore en cours au dernier relevé.
+- Odd : premiers blocs natifs de gravité exécutés : NORMAL=(0,−1,0),
+  X=(−1,0,0), Z=(0,0,+1), consommateur462f40 confirmé. Preuves numériques
+  third_party/hamsterball-odd-gravity-evidence.json ; audit complété avec limites
+  de l’oracle et dépendance du support actuel ànormal.y. Aucun changement Odd
+  au backend ni niveau jouable. Prochaine action : axes de support/commande
+  individuels et tests1P/2P, puis rétrécissement, tubes et lifter.
 
 ## Neon Arena et Expert Race terminés — 4 décembre 2026
 

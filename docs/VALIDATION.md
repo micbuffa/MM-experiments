@@ -3972,3 +3972,15 @@ Dernière correction avant livraison : la boîte englobante des fans est remplac
 par leur triangle strict natif. Oracle464e70 exécuté sur22points, puis régression
 unitaire, npm run check (1095tests), et Chrome Expert/Arena6/6 (6,9s).
 Logs/tmp/mm-expert-arena-final-{check,browser}.log.
+
+Publication : source8acf44c poussée ; Pages0d3d9fd built, version.json public
+confirme la source exacte. Modifications limitées à/remaster/. Dernier paquet
+et preview statique14/14 (25,7s), logs/tmp/mm-expert-arena-final-{package,preview}.log.
+Audit Odd : trois blocs d’écriture et consommateur gravité exécutés dans Unicorn
+sur objets synthétiques ; résultats et limites dans le JSON dédié. Aucun test
+jouable Odd revendiqué.
+
+Site public :14/14 Chrome réussis (2,1min), journal/tmp/mm-expert-arena-public.log.
+Le nouveau bouton Expert Arena lance bien un duel2P. CI47441779035 :
+check réussi ; tests navigateur encore en cours au dernier relevé, sans résultat
+final revendiqué.

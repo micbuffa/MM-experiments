@@ -1,0 +1,37 @@
+{
+  "binarySha256": "f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6",
+  "consumer": "0x462f40..0x462ff8",
+  "secondaryScale": 0.5,
+  "samples": [
+    {
+      "type": "NORMAL",
+      "contactBlock": "0x419c42",
+      "mode": 0,
+      "gravityDirection": [0.0, -1.0, 0.0],
+      "syntheticMagnitude": 10,
+      "syntheticStep": 1,
+      "consumerVector": [0.0, -15.0, 0.0]
+    },
+    {
+      "type": "X",
+      "contactBlock": "0x419c91",
+      "mode": 1,
+      "gravityDirection": [-1.0, 0.0, 0.0],
+      "syntheticMagnitude": 10,
+      "syntheticStep": 1,
+      "consumerVector": [-15.0, 0.0, 0.0]
+    },
+    {
+      "type": "Z",
+      "contactBlock": "0x419ce4",
+      "mode": 2,
+      "gravityDirection": [0.0, 0.0, 1.0],
+      "syntheticMagnitude": 10,
+      "syntheticStep": 1,
+      "consumerVector": [0.0, 0.0, 15.0]
+    }
+  ],
+  "limitations": [
+    "Executed isolated native blocks with synthetic player/body state; does not validate camera, control mapping, collision support or full native stepping."
+  ]
+}

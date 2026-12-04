@@ -13,7 +13,8 @@ RaceData : TIME30/PAR20, médailles80,7/61,8/48/44,6, CAM1,28. Musique
 Ninja Hamster, ordre38/reprise3A. Aucun rendu WAV ni paquet Odd n’est encore livré.
 
 Entrées natives repérées : constructeur419810, chargement419900, marqueurs
-419ab0, contacts419b80, update41a320, caméra41a720. LIFTER crée443070,
+419ab0, contacts419b80 et update41a320. L’entrée41a720 délègue à4106b0 ;
+son rôle exact reste à confirmer, elle ne prouve pas une caméra particulière. LIFTER crée443070,
 **pas** le mécanisme Up44a0e8 : ne pas substituer un cycle existant sans preuve.
 
 Le callback de contact reconnaît :
@@ -34,3 +35,26 @@ portés pour les adversaires ordinaires ne suffisent pas à certifier ce niveau.
 Prévoir des tests purs comparés aux instructions natives, puis des scènes
 Chrome pour chaque changement d’axe et pour les deux trajectoires de tubes.
 Importer la géométrie seule ne constituerait pas le portage de ce parcours.
+
+## Première preuve de gravité exécutée
+
+Les blocs de contact419c42/419c91/419ce4 écrivent player+748 (0/1/2) et
+le vecteur du corps player+1a4→+c8c : NORMAL=(0,−1,0), X=(−1,0,0),
+Z=(0,0,+1). Le callback invalide ensuite l’état associé et copie le mode en+f8.
+Le corps de calcul462f40..462ff8 consomme les trois composantes, pas seulementY.
+
+L’oracle Unicorn exécute les écritures et ce bloc consommateur avec corps
+synthétique, grandeur10 et pas1 : vecteurs obtenus(0,−15,0), (−15,0,0),
+(0,0,15). Le coefficient secondaire chargé à4f91ec vaut0,5.
+Ces nombres isolés ne définissent pas à eux seuls l’intégration complète ;
+aucun coefficient15 n’est ajouté au backend sur cette seule base.
+Preuves numériques : `third_party/hamsterball-odd-gravity-evidence.json`.
+Restent à tracer le pas réel, les chemins de support/contact et la caméra,
+notamment les callbacks406267..406289,409e43 et41a720.
+
+Côté port actuel, `createHamsterballPhysics.ts` utilise encore `normal.y` pour
+orienter et choisir le support et un facteur de gravité scalaire par corps.
+Le premier incrément jouable Odd devra donc définir le support par rapport
+au vecteur de gravité individuel et vérifier deux joueurs sous axes distincts.
+Changer uniquement la gravité mondiale casserait ce cas ; aucune modification
+sur cette base n’est incluse dans la livraison Expert Arena.

@@ -1,3 +1,4 @@
+import type { HamsterballPropMotion } from './hamsterballCatalog';
 import { arenaSpinnyPose } from './hamsterballArena';
 import { nativeBridgePose } from './hamsterballBridge';
 import { touchesMousetrap } from './hamsterballMechanics';
@@ -294,26 +295,8 @@ export function createLevel3Actors(
 export interface HamsterballNativeProp {
   readonly world: ParsedMeshWorld;
   readonly origin: Vec3;
-  readonly motion:
-    | 'neonPlatform'
-    | 'neonFloor'
-    | 'upLifter'
-    | 'upTimeButton'
-    | 'upSpeedCylinder'
-    | 'static'
-    | 'drawbridge'
-    | 'towerCatapult'
-    | 'towerDrawbridge'
-    | 'towerMace'
-    | 'towerTrapdoor'
-    | 'towerTrapdoorReverse'
-    | 'towerWindmill'
-    | 'tipper'
-    | 'waterwheel'
-    | 'arenaSwirl'
-    | 'swirl'
-    | 'secret'
-    | 'secretUnlock';
+  readonly markerName?: string;
+  readonly motion: HamsterballPropMotion;
   readonly yaw?: number;
   readonly swirlDegreesPerTick?: number;
   readonly neonDormant?: boolean;

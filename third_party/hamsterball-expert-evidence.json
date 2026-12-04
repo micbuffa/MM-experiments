@@ -1,0 +1,421 @@
+{
+  "binarySha256": "f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6",
+  "fan": [
+    {
+      "slow": false,
+      "samples": [
+        {
+          "tick": 1,
+          "speed": 0.699999988079071,
+          "pitch": 450.0
+        },
+        {
+          "tick": 38,
+          "speed": 8.099996566772461,
+          "pitch": 9.123992919921875
+        },
+        {
+          "tick": 100,
+          "speed": 20.5000057220459,
+          "pitch": 0.0
+        },
+        {
+          "tick": 152,
+          "speed": 30.90004539489746,
+          "pitch": 0.0
+        },
+        {
+          "tick": 303,
+          "speed": 31.0,
+          "pitch": 0.0
+        },
+        {
+          "tick": 304,
+          "speed": 31.200000762939453,
+          "pitch": 0.0
+        },
+        {
+          "tick": 500,
+          "speed": 40.4000358581543,
+          "pitch": 0.0
+        }
+      ]
+    },
+    {
+      "slow": true,
+      "samples": [
+        {
+          "tick": 1,
+          "speed": 0.699999988079071,
+          "pitch": 450.0
+        },
+        {
+          "tick": 38,
+          "speed": 8.0,
+          "pitch": 9.123992919921875
+        },
+        {
+          "tick": 100,
+          "speed": 8.0,
+          "pitch": 0.0
+        },
+        {
+          "tick": 152,
+          "speed": 8.0,
+          "pitch": 0.0
+        },
+        {
+          "tick": 303,
+          "speed": 8.0,
+          "pitch": 0.0
+        },
+        {
+          "tick": 304,
+          "speed": 8.0,
+          "pitch": 0.0
+        },
+        {
+          "tick": 500,
+          "speed": 8.0,
+          "pitch": 0.0
+        }
+      ]
+    }
+  ],
+  "bridge": [
+    {
+      "fallTick": 1,
+      "speed": 1.0800000429153442,
+      "height": -7.079999923706055,
+      "degrees": -10.25
+    },
+    {
+      "fallTick": 2,
+      "speed": 1.1664000749588013,
+      "height": -8.246399879455566,
+      "degrees": -10.5
+    },
+    {
+      "fallTick": 10,
+      "speed": 2.1589250564575195,
+      "height": -21.645484924316406,
+      "degrees": -12.5
+    },
+    {
+      "fallTick": 25,
+      "speed": 6.848474979400635,
+      "height": -84.95440673828125,
+      "degrees": -16.25
+    },
+    {
+      "fallTick": 50,
+      "speed": 46.901615142822266,
+      "height": -625.6718139648438,
+      "degrees": -22.5
+    },
+    {
+      "fallTick": 100,
+      "speed": 50.0,
+      "height": -3125.671875,
+      "degrees": -35.0
+    }
+  ],
+  "hammer": [
+    {
+      "tick": 1,
+      "degreesBeforeClamp": 0.574999988079071
+    },
+    {
+      "tick": 25,
+      "degreesBeforeClamp": 16.459470748901367
+    },
+    {
+      "tick": 37,
+      "degreesBeforeClamp": 88.06226348876953
+    },
+    {
+      "tick": 38,
+      "degreesBeforeClamp": 101.27159881591797
+    }
+  ],
+  "limitations": [
+    "Arithmetic blocks executed with synthetic objects in Unicorn2.1.4; audio, D3DX transforms, game object lists and rendering not executed.",
+    "Fan start/proximity and hammer target selection audited statically; no claim of full native playback."
+  ],
+  "neonArenaBump": {
+    "code": "0x42a445..0x42a4f8",
+    "samples": [
+      {
+        "in": [0, 0, 0],
+        "out": [0.0, 0.0, 0.0]
+      },
+      {
+        "in": [1, 2, 0],
+        "out": [5.0, 0.0, 0.0]
+      },
+      {
+        "in": [0.1, 8, 0.2],
+        "out": [2.2360680103302, 0.0, 4.4721360206604]
+      },
+      {
+        "in": [3, -5, 4],
+        "out": [4.799999713897705, 0.0, 6.399999618530273]
+      },
+      {
+        "in": [10, 0, 0],
+        "out": [8.0, 0.0, 0.0]
+      },
+      {
+        "in": [-0.3, 1, 0.4],
+        "out": [-3.0, 0.0, 4.0]
+      }
+    ]
+  },
+  "sourceAssets": [
+    {
+      "f": "Arena-Neon",
+      "sha256": "23619b54db92d3707d1964687f0756874774181929711c800d41c82514b1048d",
+      "vertices": 1036,
+      "triangles": 514,
+      "names": {
+        "START2-2": 1,
+        "START2-1": 1,
+        "CAMERALOOKAT": 1,
+        "PLATFORM": 5,
+        "SAFESPOT": 5,
+        "START2-4": 1,
+        "START2-3": 1,
+        "FLICKRING": 1,
+        "BADBALL": 1
+      },
+      "groups": {
+        "E:LIMIT": 2,
+        "T:LIGHTS": 80
+      },
+      "spawns": [
+        {
+          "x": -4.642840194702148,
+          "y": 5.855645213159733e-7,
+          "z": -4.651623153686524
+        },
+        {
+          "x": 4.622396850585938,
+          "y": -0.015909211337566377,
+          "z": 4.583818435668945
+        }
+      ],
+      "safeSpots": 5,
+      "badBalls": [
+        {
+          "home": {
+            "x": 0.008387267589569092,
+            "y": -1.5918485587462783e-6,
+            "z": -0.0017282962799072266
+          },
+          "chaseRadius": 7.5,
+          "homeRadius": 9.375
+        }
+      ],
+      "goal": null
+    },
+    {
+      "f": "LevelDark-FlickRing",
+      "sha256": "81f350cdc13b5fe4912b7c18d4096703226624ba300a816ee9ccd11f7a9609ee",
+      "vertices": 576,
+      "triangles": 420,
+      "names": {},
+      "groups": {
+        "N:BUMP": 420
+      },
+      "spawns": [
+        {
+          "x": -0.8,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0.8,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "safeSpots": 0,
+      "badBalls": [],
+      "goal": null
+    },
+    {
+      "f": "Level5",
+      "sha256": "291b8ab236e5f462e5ebc9ef0f9a41283e192fbf74a18fe6b0ae02302edf797b",
+      "vertices": 27277,
+      "triangles": 14737,
+      "names": {
+        "START1-1": 1,
+        "Bonk": 1,
+        "SAFESPOT": 23,
+        "SAFESPOT\t": 40,
+        "SAFESPOT(B)": 4,
+        "SAFESPOT(B)\t": 2,
+        "HAMMERAREA1": 1,
+        "HAMMERAREA2": 1,
+        "HAMMERAREA4": 1,
+        "HAMMERAREA3": 1,
+        "HAMMERSAFESMACK": 1,
+        "FAN02": 1,
+        "FANSLOW": 1,
+        "FAN04": 1,
+        "SAFESPOT(A)": 3,
+        "FAN(SUPER)(UP)": 1,
+        "FAN(UP)": 2,
+        "SAWBLADE1": 1,
+        "BRIDGE1(NEG)": 1,
+        "BRIDGE1(POS)": 1,
+        "SAW1-BREAK": 1,
+        "SAFESPOT(C)": 1,
+        "BRIDGE2(POS)": 1,
+        "BRIDGE2(NEG)": 1,
+        "SAWBLADE2": 1,
+        "SAW2-BREAK": 1,
+        "JUDGE": 1,
+        "JUDGE01": 1,
+        "JUDGE02": 1,
+        "JUDGE03": 1,
+        "JUDGE04": 1,
+        "SAFESPOT(C)\t": 1,
+        "SAFESPOT(D)": 2,
+        "SAFESPOT(D)\t": 1,
+        "SAFESPOT(E)": 3,
+        "FLAG02": 1,
+        "FLAG03": 1,
+        "FLAG04": 1,
+        "FLAG06": 1,
+        "FLAG07": 1,
+        "FLAG08": 1,
+        "START-DEBUG01": 1,
+        "FLAG09": 1,
+        "START-DEBUG02": 1,
+        "FLAG10": 1,
+        "START-DEBUG03": 1,
+        "FLAG11": 1,
+        "START-DEBUG04": 1,
+        "FLAG12": 1,
+        "START-DEBUG05": 1,
+        "FLAG13": 1,
+        "START-DEBUG06": 1,
+        "FLAG14": 1,
+        "BELL": 1,
+        "START2-1": 1,
+        "START2-2": 1,
+        "SECRETUNLOCK": 1
+      },
+      "groups": {
+        "S:Walls(NOSHADOW)": 4555,
+        "E:LIMIT": 161,
+        "E:SAFESWITCH(A)": 2,
+        "T:ZIGZAG(NOCOLLIDE)": 4,
+        "T:STARTSPOT": 2,
+        "E:CALLHAMMER": 4,
+        "E:HAMMERCHASE": 2,
+        "E:SAFESWITCH(B)": 4,
+        "E:DROPIN": 2,
+        "E:POPOUT": 2,
+        "E:SAFESWITCH": 36,
+        "E:NODIZZY<TIME>100</TIME>": 4,
+        "E:ALERTJUDGES": 32,
+        "E:SCORE1": 4,
+        "E:SCORE9": 2,
+        "E:SCORE5": 2,
+        "E:SCORE7": 2,
+        "E:JUMP": 32,
+        "N:GOAL": 2,
+        "T:GoalOverlay(NOCOLLIDE)": 2,
+        "T:YELLOWARROW(NOCOLLIDE)": 2,
+        "E:BELL": 2,
+        "E:ALERTSAW2": 2,
+        "E:ACTIVATESAW2": 2,
+        "E:SAFESWITCH(D)": 2,
+        "T:WARNING(NOCOLLIDE)01": 4,
+        "E:NODIZZY<TIME>100</TIME>\t": 2,
+        "E:ALERTSAW1": 2,
+        "E:ACTIVATESAW1": 2,
+        "E:SAFESWITCH(C)": 2,
+        "T:WARNING(NOCOLLIDE)": 4,
+        "T:SIDEARROW(NOCOLLIDE)": 20,
+        "E:SAFESWITCH(E)": 2,
+        "T:JUMPARROW(NOCOLLIDE)": 12,
+        "E:NODIZZY<TIME>400</TIME>": 2
+      },
+      "spawns": [
+        {
+          "x": 9.03857192993164,
+          "y": -7.293109893798828,
+          "z": -7.432007598876954
+        },
+        {
+          "x": 6.824583435058594,
+          "y": -7.301654052734375,
+          "z": -9.822945404052735
+        }
+      ],
+      "safeSpots": 80,
+      "badBalls": [],
+      "goal": {
+        "minX": 138.06930541992188,
+        "maxX": 147.09429931640625,
+        "minY": -116.09346771240234,
+        "maxY": -116.09346771240234,
+        "minZ": -176.1925048828125,
+        "maxZ": -171.6800079345703
+      }
+    },
+    {
+      "f": "Level5-Bonk",
+      "sha256": "f1b963818b9cc6e7fb9f71e6d76086cb3c8e24ef8a8cbf34e1ace3feeccdcb6e",
+      "vertices": 972,
+      "triangles": 504,
+      "names": {
+        "IMPACT": 1
+      },
+      "groups": {
+        "Face(NOCOLLIDE)": 16
+      },
+      "spawns": [
+        {
+          "x": -0.8,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0.8,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "safeSpots": 0,
+      "badBalls": [],
+      "goal": null
+    },
+    {
+      "f": "Level5-Bridge",
+      "sha256": "bf293145474f7ccf157ec86b975f5c5f2750cf439e1bd2fd400fa1b30c310c43",
+      "vertices": 36,
+      "triangles": 12,
+      "names": {},
+      "groups": {},
+      "spawns": [
+        {
+          "x": -0.8,
+          "y": 1,
+          "z": 0
+        },
+        {
+          "x": 0.8,
+          "y": 1,
+          "z": 0
+        }
+      ],
+      "safeSpots": 0,
+      "badBalls": [],
+      "goal": null
+    }
+  ]
+}

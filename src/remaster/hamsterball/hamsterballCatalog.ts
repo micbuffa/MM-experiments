@@ -1,6 +1,14 @@
 import type { HamsterballDifficulty } from './hamsterballProgress';
 import { nativeBridgePose } from './hamsterballBridge';
 export type HamsterballPropMotion =
+  | 'expertHammer'
+  | 'expertBridge'
+  | 'expertFanBody'
+  | 'expertFanBlades'
+  | 'expertSawFace'
+  | 'expertSaw'
+  | 'expertJudge'
+  | 'expertBell'
   | 'neonPlatform'
   | 'neonFloor'
   | 'upLifter'
@@ -340,10 +348,75 @@ export const HAMSTERBALL_NEON_RACE: HamsterballCourseMeta = {
   camAngle: 0,
 };
 
+export const HAMSTERBALL_EXPERT_RACE: HamsterballCourseMeta = {
+  id: 'hamsterball-expert',
+  index: 8,
+  musicIndex: 8,
+  name: 'Expert Race',
+  meshWorldFile: 'Level5.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'BONK',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Level5-Bonk.MESHWORLD',
+      motion: 'expertHammer',
+    },
+    {
+      markerName: 'BRIDGE',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Level5-Bridge.MESHWORLD',
+      motion: 'expertBridge',
+    },
+    ...(['FanBody', 'Fanblades'] as const).map((file) => ({
+      markerName: 'FAN',
+      markerMatch: 'prefix' as const,
+      meshWorldFile: `${file}.MESH`,
+      motion:
+        file === 'FanBody'
+          ? ('expertFanBody' as const)
+          : ('expertFanBlades' as const),
+    })),
+    {
+      markerName: 'SAWBLADE',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Sawblade.MESH',
+      motion: 'expertSaw',
+    },
+    ...[1, 2].map((n) => ({
+      markerName: `SAWBLADE${n}`,
+      meshWorldFile: `SawFace${n === 1 ? '' : '2'}.MESH`,
+      motion: 'expertSawFace' as const,
+    })),
+    {
+      markerName: 'JUDGE',
+      markerMatch: 'prefix',
+      meshWorldFile: 'HammyJudge.MESH',
+      motion: 'expertJudge',
+    },
+    {
+      markerName: 'BELL',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Bell.MESH',
+      motion: 'expertBell',
+    },
+    {
+      markerName: 'SECRETUNLOCK',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Secret-Unlock.MESHWORLD',
+      motion: 'secretUnlock',
+    },
+  ],
+  timerSeconds: 30,
+  parSeconds: 20,
+  medals: { bronze: 61.2, silver: 48, gold: 39.5, weasel: 34 },
+  camAngle: 0,
+};
+
 export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
   ...HAMSTERBALL_BASE_COURSES,
   HAMSTERBALL_UP_RACE,
   HAMSTERBALL_NEON_RACE,
+  HAMSTERBALL_EXPERT_RACE,
 ];
 export const HAMSTERBALL_MENU_COURSES = HAMSTERBALL_COURSES;
 
@@ -370,10 +443,34 @@ export const HAMSTERBALL_UP_ARENA: HamsterballCourseMeta = {
   camAngle: 0.88,
 };
 
+/** Native arena0x429e60: timed floor0x44c060, yellow actors and one shared light. */
+export const HAMSTERBALL_NEON_ARENA: HamsterballCourseMeta = {
+  id: 'hamsterball-arena-neon',
+  index: 104,
+  kind: 'arena',
+  unlockCourseIndex: 7,
+  name: 'Neon Arena',
+  meshWorldFile: 'Arena-Neon.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'FLICKRING',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelDark-FlickRing.MESHWORLD',
+      motion: 'neonFloor',
+    },
+  ],
+  musicIndex: 7,
+  timerSeconds: 60,
+  parSeconds: 60,
+  medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
+  camAngle: 0,
+};
+
 export const HAMSTERBALL_ARENAS = [
   HAMSTERBALL_DIZZY_ARENA,
   HAMSTERBALL_TOWER_ARENA,
   HAMSTERBALL_UP_ARENA,
+  HAMSTERBALL_NEON_ARENA,
 ];
 
 export function getHamsterballCourse(

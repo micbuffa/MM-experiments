@@ -16,9 +16,10 @@ it('resolves contributor assets below the deployment subdirectory', () => {
   expect(hamsterballPublicAssetBase('/preview')).toBe('/preview/chachaball/');
 });
 it('includes every playable course and referenced prop without shipping the installation', () => {
-  const files = new Set(
-    HAMSTERBALL_PUBLIC_LEVELS.map((name) => name + '.MESHWORLD'),
-  );
+  const files = new Set([
+    ...HAMSTERBALL_PUBLIC_LEVELS.map((name) => name + '.MESHWORLD'),
+    ...HAMSTERBALL_PUBLIC_MESHES.map((name) => name + '.MESH'),
+  ]);
   for (const c of [...HAMSTERBALL_MENU_COURSES, ...HAMSTERBALL_ARENAS]) {
     expect(files.has(c.meshWorldFile)).toBe(true);
     for (const p of c.subMeshes ?? [])

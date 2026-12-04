@@ -152,3 +152,59 @@ it('attenuates distant floor sounds with the existing native positional mix', ()
       .every((e) => e.type === 'hamsterballSfx' && e.gain === 0),
   ).toBe(true);
 });
+
+it('bumps only while the native Arena ring is solid and writes the converted velocity to physics', () => {
+  const base = emptyWorldFixture();
+  const model = {
+    ...base,
+    batches: base.batches.map((b) => ({
+      ...b,
+      noCollide: false,
+      name: 'N:BUMP',
+    })),
+  };
+  const controller = createNeonMechanisms(
+    base,
+    [{ world: model, origin: { x: 0, y: 0, z: 0 }, motion: 'neonFloor' }],
+    () => 0.03,
+    true,
+  );
+  const player = {
+    id: 1 as const,
+    position: { x: 0, y: 0, z: 0 },
+    collisionRadius: 0.675,
+    life: 'active',
+    velocity: { x: 0.25, y: 8, z: 0 },
+  };
+  let written = 0;
+  const physics = {
+    setMarblePosition() {},
+    setMarbleVelocity() {
+      written++;
+    },
+  };
+  const events: RemasterEvent[] = [];
+  controller.reset();
+  controller.contact(player, { x: 0, y: 0.675, z: 0 }, events, physics);
+  expect(player.velocity.x).toBeCloseTo((5 * 0.025) / 0.011);
+  expect(player.velocity.y).toBe(0);
+  expect(written).toBe(1);
+  for (let n = 0; n < 78; n++) controller.tick([player], physics, events);
+  const before = { ...player.velocity };
+  controller.contact(player, { x: 0, y: 0.675, z: 0 }, events, physics);
+  expect(player.velocity).toEqual(before);
+  expect(written).toBe(1);
+  controller.reset();
+  controller.contact(
+    {
+      id: player.id,
+      position: player.position,
+      collisionRadius: player.collisionRadius,
+      life: player.life,
+    },
+    { x: 0, y: 0.675, z: 0 },
+    events,
+    physics,
+  );
+  expect(written).toBe(1);
+});

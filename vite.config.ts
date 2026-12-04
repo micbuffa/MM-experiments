@@ -63,6 +63,8 @@ export default defineConfig({
         'src/remaster/hamsterball/hamsterballUpControls.ts',
         'src/remaster/hamsterball/hamsterballTimer.ts',
         'src/remaster/hamsterball/hamsterballNeonMechanics.ts',
+        'src/remaster/hamsterball/hamsterballExpertMechanics.ts',
+        'src/remaster/hamsterball/createExpertMechanisms.ts',
         'src/remaster/hamsterball/createNeonMechanisms.ts',
         'src/remaster/hamsterball/hamsterballNeonLight.ts',
         'src/remaster/hamsterball/hamsterballNeonMaterials.ts',

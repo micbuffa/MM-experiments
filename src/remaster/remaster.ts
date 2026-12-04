@@ -271,6 +271,10 @@ async function bootRemaster() {
       button: document.querySelector<HTMLButtonElement>('#btn-hb-tower-arena'),
     },
     {
+      index: 104,
+      button: document.querySelector<HTMLButtonElement>('#btn-hb-neon-arena'),
+    },
+    {
       index: 103,
       button: document.querySelector<HTMLButtonElement>('#btn-hb-up-arena'),
     },
@@ -798,13 +802,14 @@ async function bootRemaster() {
         );
         if (!markers.length) continue;
         const response = await fetch(
-          `${HAMSTERBALL_ASSET_BASE}Levels/${ref.meshWorldFile}`,
+          `${HAMSTERBALL_ASSET_BASE}${ref.meshWorldFile.endsWith('.MESH') ? 'Meshes' : 'Levels'}/${ref.meshWorldFile}`,
         );
         if (!response.ok)
           throw new Error(`Unable to load ${ref.meshWorldFile}`);
-        const source = parseMeshWorld(
-          new Uint8Array(await response.arrayBuffer()),
-        );
+        const buffer = new Uint8Array(await response.arrayBuffer());
+        const source = ref.meshWorldFile.endsWith('.MESH')
+          ? { ...world, ...parseNativeMesh(buffer), markers: [] }
+          : parseMeshWorld(buffer);
         for (const marker of markers) {
           // The wheel axle is fixed; only WATERWHEEL/WHEELEMBED rotate.
           if (ref.motion === 'waterwheel')
@@ -835,6 +840,7 @@ async function bootRemaster() {
                 y: marker.position.y + (ref.offset?.y ?? 0),
                 z: marker.position.z + (ref.offset?.z ?? 0),
               },
+              markerName: marker.name,
               motion: ref.motion,
               yaw:
                 ((ref.motion === 'upSpeedCylinder'
@@ -1445,7 +1451,16 @@ async function bootRemaster() {
       activeHamsterballCourse !== null && latestSnap.phase === 'playing'
         ? latestSnap.hamsterballAmbient
         : undefined;
-    hamsterballAudio.updateAmbient(hbAmbient?.wheel ?? 0, hbAmbient?.glue ?? 0);
+    const expertAmbient =
+      activeHamsterballCourse === 8 && latestSnap.phase === 'playing'
+        ? latestSnap.hamsterballExpert?.ambient
+        : undefined;
+    hamsterballAudio.updateAmbient(
+      hbAmbient?.wheel ?? 0,
+      hbAmbient?.glue ?? 0,
+      expertAmbient?.fan ?? 0,
+      expertAmbient?.saw ?? 0,
+    );
     view.sync(latestSnap, dt);
     updateHud();
     // Wrap in beginFrame/endFrame so engine.getDeltaTime() updates for scene animations (e.g. GOAL flags).

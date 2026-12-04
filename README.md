@@ -96,7 +96,7 @@ Havok reste une adaptation du solveur original.
 Le survol est abaissé à 24 unités au-dessus du point visé, avec son
 orientation retournée de 180° et une arrivée alignée sur le jeu.
 La campagne conserve scores et temps de Tower vers Up, puis d’Up vers Neon.
-Après Neon, retour à l’écran titre. La traversée complète et le confort des commandes
+Neon enchaîne sur Expert, puis retour à l’écran titre. La traversée complète et le confort des commandes
 restent à tester par Michel. Son secret est
 sauvegardé séparément ; Up Arena a désormais un premier raccord local.
 Pour explorer sans limite de temps, utiliser **Timer: Frozen (T)**.
@@ -114,11 +114,12 @@ compteur, avant réserve de campagne) :
 | Tower        |        45 |     40 |       35 |
 | Up           |        40 |     35 |       30 |
 | Neon         |        40 |     35 |       30 |
+| Expert       |        40 |     35 |       30 |
 
 Le temps restant est reporté de Cascade vers Intermediate, puis aux parcours
 suivants. Une sélection directe au menu démarre sans réserve.
 [Audit des durées et de la cadence native](docs/remaster/hamsterball-times-audit.md).
-Les sept allocations et le report de temps font partie du build de test.
+Les huit allocations et le report de temps font partie du build de test.
 
 Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
 Dizzy Race, le passage caché près du goudron mène à SECRETUNLOCK : après
@@ -134,7 +135,7 @@ reconstruction après mort. Le commit de la version servie est indiqué dans
 [version.json](https://micbuffa.github.io/MM-experiments/remaster/version.json).
 Pour lancer un parcours,
 ouvrir le menu **ChaChaBall**, puis choisir **1P** ou **2P** à côté d'un parcours.
-L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Up Arena se débloque séparément par le secret d’Up Race. Les trois arènes utilisent une caméra commune.
+L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Up Arena se débloque séparément par le secret d’Up Race. Neon Arena se débloque par le secret Neon. Les quatre arènes utilisent une caméra commune.
 Neon reprend l’éclairage jaune et les cycles de mécanismes contrôlés dans le
 programme local. Les décalques STARTSPOT/WARNING sont adaptés à la vidéo de
 référence ; l’origine de leur différence de couleur entre cette vidéo et nos
@@ -149,7 +150,7 @@ PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.con
 ```
 
 Cette commande produit `dist-remaster/` avec un dossier `chachaball/` statique.
-Elle demande les ressources de l'installation `Hamsterball/` et les sept WAV
+Elle demande les ressources de l'installation `Hamsterball/` et les huit WAV
 préparés ci-dessous. Elle échoue si un fichier requis manque. L'exécutable,
 les archives d'installation et les sauvegardes ne sont pas inclus. Les données
 originales restent attribuées à Raptisoft ; elles ne sont pas ajoutées à la branche
@@ -193,11 +194,20 @@ ascenseur86unités, sa musique et sa caméra commune sont raccordés en local.
 **Neon Race est la septième course**, après Up Race, et reste sélectionnable en
 1P/2P. Quatre plateformes déclenchées, cinq planchers et treize électrodes
 clignotants, lumières par joueur, sons et musique originaux sont raccordés.
-Les scores et le temps sont conservés depuis Up ; après Neon, retour à l’accueil.
-Cette nouvelle version reste locale à ce stade ; traversée et confort à tester
+Les scores et le temps sont conservés depuis Up ; Neon enchaîne sur Expert, qui revient à l’accueil.
+Traversée et confort restent à tester
 par Michel. [Audit du portage](docs/remaster/hamsterball-up-arena-neon-audit.md).
 Musique Neon seule : `python3 scripts/prepare-hamsterball-music.py --song level7`.
 Inventaire local : `node scripts/audit-hamsterball-next.mjs`.
+
+**Expert Race est la huitième course** : terrain `Level5`, marteau poursuivant,
+six ventilateurs escamotables, deux scies, quatre demi-ponts, cinq juges et
+cloche (+5 secondes transférées progressivement). Le grand saut final conserve
+l’élan de la descente et possède un test Chrome à30/60/120Hz, sans boost.
+**Neon Arena ·2P** utilise son anneau clignotant/rebondissant et une lumière
+jaune commune ; son déblocage reste indépendant des autres arènes.
+Musique Expert : `python3 scripts/prepare-hamsterball-music.py --song level8`.
+[Audit Neon Arena et Expert](docs/remaster/hamsterball-neon-arena-expert-audit.md).
 
 Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
 l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.
@@ -205,7 +215,7 @@ l'arrivée au départ, puis présente le garçon et son tee-shirt avant le dépa
 maintenant la casse et le retour au point sûr, au lieu d'attendre uniquement le
 plancher global du niveau. Le délai/les fragments restent une adaptation visuelle.
 
-Les sept parcours locaux (Beginner, Cascade, Intermediate, Dizzy, Tower, Up et Neon Race) utilisent les modèles et textures de l’installation
+Les huit parcours (Beginner, Cascade, Intermediate, Dizzy, Tower, Up, Neon et Expert Race) utilisent les modèles et textures de l’installation
 `Hamsterball/`, ainsi que ses effets `.ogg`. Pour préparer leurs vraies musiques
 à partir du `Music.mo3` local : installer libopenmpt (`brew install libopenmpt`),
 puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent locaux dans le build standard ; la variante explicite

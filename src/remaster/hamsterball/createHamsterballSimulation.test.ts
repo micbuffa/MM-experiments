@@ -1804,3 +1804,37 @@ it('orders crossed inertia planes by travel, independently of mesh order, and re
   sim.reset();
   expect(caps.at(-1)).toBe(5);
 });
+
+it('Expert bell credits five seconds through the native delayed transfer and resets its notice', () => {
+  const physics = makeStubPhysics();
+  const world = {
+    ...emptyWorldFixture(),
+    ...deathSurfaceFixture('trigger', 'E:BELL'),
+  };
+  const sim = createHamsterballSimulation(
+    world,
+    getHamsterballCourse(8)!,
+    physics,
+    false,
+  );
+  sim.skipOpening();
+  physics.marbles[0] = {
+    ...physics.marbles[0]!,
+    position: { x: 0, y: 0, z: 0 },
+  };
+  const bell = sim.step(0.011, []);
+  expect(
+    bell.events.filter(
+      (e) => e.type === 'hamsterballSfx' && e.sound === 'Bell',
+    ),
+  ).toHaveLength(1);
+  expect(bell.players[0]!.timeBonusTimer).toBeGreaterThan(0);
+  physics.marbles[0] = {
+    ...physics.marbles[0]!,
+    position: { x: 10, y: 0, z: 10 },
+  };
+  for (let i = 0; i < 200; i++) sim.step(0.011, []);
+  expect(sim.snapshot.players[0]!.remainingTime).toBeCloseTo(32.99);
+  sim.reset();
+  expect(sim.snapshot.players[0]!.timeBonusTimer).toBe(0);
+});

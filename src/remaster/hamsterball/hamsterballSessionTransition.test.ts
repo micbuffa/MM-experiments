@@ -14,7 +14,7 @@ it('continues Up Race into Neon with campaign carry and keeps arenas independent
     ]),
   ).toBeUndefined();
   expect(
-    nextHamsterballSession(7, [{ score: 1500, remainingTime: 25 }]),
+    nextHamsterballSession(8, [{ score: 1500, remainingTime: 25 }]),
   ).toBeUndefined();
 });
 it('preserves the existing race score and native campaign time-carry rules', () => {
@@ -25,4 +25,14 @@ it('preserves the existing race score and native campaign time-carry rules', () 
     nextHamsterballSession(1, [{ score: 100, remainingTime: 20 }]),
   ).toEqual({ index: 4, scores: [100, 0], times: [0, 0] });
   expect(nextHamsterballSession(-1, [])).toBeUndefined();
+});
+
+it('continues Neon into Expert with each player score and remaining time, ending after Expert', () => {
+  expect(
+    nextHamsterballSession(7, [
+      { score: 15, remainingTime: 30 },
+      { score: 23, remainingTime: 19 },
+    ]),
+  ).toEqual({ index: 8, scores: [15, 23], times: [30, 19] });
+  expect(nextHamsterballSession(104, [])).toBeUndefined();
 });

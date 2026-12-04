@@ -1,5 +1,44 @@
 # Handoff
 
+## Neon Arena et Expert Race terminés — 4 décembre 2026
+
+- Demande de Michel : porter les deux niveaux, terminer tous les mécanismes
+  d’Expert et vérifier particulièrement le grand saut final.
+- Neon Arena104 : secret Neon indépendant, duel2P/60s, cinq plateformes,
+  BadBall jaune, anneau natif420triangles/cycle Neon/rebond×5 borné5..8.
+  Une lumière jaune commune suit la moyenne X/Z, hauteur30source fixe.
+- Expert8 : terrain natif Level5, marteau poursuivant, six ventilateurs
+  escamotables et leurs pales, deux scies/visages, quatre demi-ponts dont une
+  moitié par groupe est coupée, cinq juges/notes et cloche/bonus+5s.
+  Les triggers natifs, Pipsqueak, points sûrs et la réinitialisation sont raccordés.
+- Course et arène restent séparées. Campagne Up→Neon→Expert→accueil,
+  scores et réserves individuels conservés. Musique Fight!08/reprise09.
+- Saut final : le plafond horizontal11,2 effaçait l’élan de la descente.
+  Expert conserve maintenant cette énergie avec la gravité/inertie native déjà
+  auditée dans Up ; aucune impulsion E:JUMP ajoutée. Chrome30/60/120Hz exige
+  un vol puis une réception active après Z−148, sans casse/chute ni boost.
+- États purs et contrôleur dans hamsterballExpertMechanics/createExpertMechanisms.
+  Poses communes au rendu et à Havok ; cartes des juges possédées par la scène,
+  boucles fan-blow/saw possédées par l’audio. Aucun nouveau timer/moteur/dépendance.
+- Audit et limites : docs/remaster/hamsterball-neon-arena-expert-audit.md.
+  Preuves numériques exécutées sur le binaire local dans
+  third_party/hamsterball-expert-evidence.json ; dumps/exécutable restent ignorés.
+- `npm run check` réussi :1090tests/168fichiers ; couverture
+  déclarations95,50%, branches91,55%, fonctions96,96%, lignes95,98%.
+  Suite Chrome complète161/161 (3,1min), puis dernière passe ciblée6/6 (7,8s),
+  dont la couleur jaune du véritable modèle8Ball de l’arène.
+- Build contributeur réussi :345assets/77,6MiB. Preview statique13/13 (24,9s)
+  : huit courses/musiques, quatre arènes et2P. Journaux/tmp/mm-expert-check.log,
+  -final-browser.log, -targeted-final.log, -package.log et-preview.log.
+- Revue visuelle locale : /tmp/mm-expert-final-jump-60Hz.png et
+  /tmp/mm-neon-arena-native.png. Les captures/trajectoires sont des fixtures
+  de validation, pas une traversée humaine intégrale. Polices, avatars,
+  solveur Havok et mix WebAudio restent des adaptations documentées.
+- Livraison source/publication en préparation. Prochaine action : pousser le
+  commit Remaster et le paquet dans /remaster/ uniquement, vérifier le site
+  public, puis noter les identifiants réels. Michel pourra ensuite tester
+  le parcours complet et le confort des commandes en conditions humaines.
+
 ## Neon : points du sol, rebords de tubes et barrière — 4 décembre 2026
 
 - Trois nouveaux écarts signalés avec captures de Michel : points jaunes avant

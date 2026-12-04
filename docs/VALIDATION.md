@@ -3899,3 +3899,38 @@ Captures publiques des deux lieux inspectées, zéro erreur JavaScript :
 la réponse du MESHWORLD ; application publiée, triangles et états des mécanismes
 restent ordinaires. Pas de nouvelle traversée humaine certifiée. Racine
 historique Pages préservée ; CI47307323424 en cours au dernier relevé.
+
+## Neon Arena et Expert Race — 4 décembre 2026
+
+Implémentation : deux niveaux raccordés à leurs ressources natives, contrôleurs
+Expert complets et poses communes Babylon/Havok. Neon Arena réutilise son
+anneau cyclique, rebond et lumière jaune commune ; Expert reprend marteau,
+ventilateurs escamotables, scies et leurs visages, ponts coupés, juges et
+cloche(+5s). Déblocages, difficulté, reset et nouvelle transition Neon→Expert
+sont raccordés. Le mix et les cartes Canvas restent des adaptations explicites.
+
+Automatisé : `npm run check` réussi,1090tests/168fichiers ; couverture
+95,50/91,55/96,96/95,98% (déclarations/branches/fonctions/lignes).
+Oracle Unicorn local : vitesses/profondeurs des ventilateurs, chute des ponts,
+croissance du marteau, six vecteurs de rebond d’arène. Les tests comparent les
+états aux résultats du binaire, pas à un rendu natif complet.
+
+Navigateur réel : suite Chrome161/161, puis dernière passe6/6 après correction
+du matériau du modèle8Ball jaune. Cycle visible/solide/absent et reset de
+l’anneau ; six ventilateurs/deux scies, une moitié de pont tombée par groupe,
+poses visuelles/collisions alignées, notes des cinq juges, cloche et reset.
+Le grand saut final passe à30/60/120Hz dans la simulation complète depuis un
+point valide de la descente, à l’arrêt, avec commandes normales sans boost.
+Le test exige E:JUMP/Fwing, un vol au-dessus du vide et un vrai contact de
+réception actif sur la rive opposée, sans fall/shatter. Aucun déplacement
+artificiel ni ajout de vitesse au moment du saut.
+
+Packaging : `npm run build:remaster -- --with-chachaball` réussi,
+345assets/77,6MiB ; preview statique13/13 (24,9s). Ressources et musiques des
+huit courses, quatre arènes et mode2P chargées sans route locale.
+Logs/tmp/mm-expert-{check,final-browser,targeted-final,package,preview}.log.
+
+Manuel : captures locales de l’arène et de la réception inspectées. Une
+traversée humaine intégrale d’Expert et l’essai de confort au trackpad restent
+à faire par Michel. Aucun second exécutable3.0/Gold ni vidéo Expert fournie
+ne permet une affirmation d’identité pixel par pixel entre versions.

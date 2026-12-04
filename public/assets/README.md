@@ -361,3 +361,17 @@ depuis `Music.mo3` par libopenmpt, ordreA8 (`Jukebox.xml`, Neon Theme),
 boucle0→69,972s. Le build contributeur explicite copie ces ressources dans
 `dist-remaster/chachaball/` ; elles restent ignorées par Git côté source.
 Le modèle FlickRing, utilisé pour une arène ultérieure, reste hors de ce build.
+
+### Neon Arena et Expert — 4 décembre 2026
+
+Modèles locaux originaux : Arena-Neon, LevelDark-FlickRing, Level5,
+Level5-Bonk, Level5-Bridge ; FanBody, Fanblades, Sawblade, SawFace,
+SawFace2, HammyJudge et Bell. Effets Thwomp, BreakBridge, fan-start,
+fan-blow, SawStartup, sawspeedy, SawCut et saw issus de Sounds/.
+Musique Expert rendue avec libopenmpt depuis Music.mo3, ordre08/reprise09.
+Ces ressources commerciales gardent la provenance/licence de l’installation
+Hamsterball ; aucune nouvelle licence libre n’est revendiquée. Elles restent
+ignorées dans les sources et entrent seulement dans le paquet contributeur
+explicitement autorisé. Aucun exécutable, ROM, BIOS ou dump n’est publié.
+Les notes des juges sont rendues par Canvas avec une police système ; aucun
+nouvel asset externe ni dépendance n’est ajouté.

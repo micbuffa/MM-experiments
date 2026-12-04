@@ -23,3 +23,21 @@ it('matches both executed native player-light positions and reuses the output ob
     });
   }
 });
+
+it('positions the single Arena light between players at fixed altitude, including an empty reset', async () => {
+  const { writeNeonArenaLightPosition } =
+    await import('./hamsterballNeonLight');
+  const out = { x: 9, y: 9, z: 9 };
+  writeNeonArenaLightPosition(
+    [
+      { x: -4, y: 100, z: 2 },
+      { x: 8, y: -20, z: 6 },
+    ],
+    out,
+  );
+  expect(out).toEqual({ x: 2, y: 0.75, z: 4 });
+  writeNeonArenaLightPosition([{ x: 2, y: 99, z: -6 }], out);
+  expect(out).toEqual({ x: 2, y: 0.75, z: -6 });
+  writeNeonArenaLightPosition([], out);
+  expect(out).toEqual({ x: 0, y: 0.75, z: 0 });
+});

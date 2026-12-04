@@ -126,3 +126,12 @@ export function contactNeonLighting(
   }
   return true;
 }
+
+/** Native arena contact0x42a445: source velocity/update, horizontal gain5, bounds5..8. */
+export function neonArenaBump(velocity: { x: number; y: number; z: number }) {
+  const x = Math.fround(velocity.x * 5),
+    z = Math.fround(velocity.z * 5);
+  const speed = Math.hypot(x, z);
+  const gain = speed === 0 ? 0 : Math.min(8, Math.max(5, speed)) / speed;
+  return { x: Math.fround(x * gain), y: 0, z: Math.fround(z * gain) };
+}

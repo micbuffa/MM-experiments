@@ -1,3 +1,4 @@
+import type { ExpertPose } from './hamsterballExpertMechanics';
 import {
   upInertiaAcceleration,
   stepUpInertia,
@@ -80,6 +81,8 @@ export async function createHamsterballPhysics(
   const isUpRace = world.markers.some((m) =>
     m.name.startsWith('SPEEDCYLINDER'),
   );
+  const isExpertRace = world.markers.some((m) => m.name === 'HAMMERSAFESMACK');
+  const usesNativeInertia = isUpRace || isExpertRace;
   // Havok stabilization also depends on the world's reference gravity. Using
   // the airborne maximum here erases weak rolling impulses even when a body's
   // gravity factor restores the correct contact acceleration. Keep the native
@@ -87,7 +90,9 @@ export async function createHamsterballPhysics(
   scene.enablePhysics(
     new Vector3(
       0,
-      isUpRace ? -upInertiaAcceleration(0.25) : REMASTER_PHYSICS.gravityY,
+      usesNativeInertia
+        ? -upInertiaAcceleration(0.25)
+        : REMASTER_PHYSICS.gravityY,
       0,
     ),
     plugin,
@@ -279,7 +284,11 @@ export async function createHamsterballPhysics(
     const prop = movingProps[pIdx]!;
     // As in Marble Madness level 2, the simulation owns analytic bridge support.
     // A moving triangle shell would launch marbles as the deck rises.
-    if (prop.motion === 'drawbridge') continue;
+    if (
+      prop.motion === 'drawbridge' ||
+      !prop.world.batches.some((b) => !b.noCollide && b.indices.length > 0)
+    )
+      continue;
     const mesh = new Mesh(`hb-moving-prop-col-${pIdx}`, scene);
     const originVec = new Vector3(prop.origin.x, prop.origin.y, prop.origin.z);
     mesh.position.copyFrom(originVec);
@@ -350,7 +359,8 @@ export async function createHamsterballPhysics(
     );
     body.shape = shape;
     if (prop.motion === 'upSpeedCylinder') cylinderBodies.add(body);
-    if (prop.motion === 'neonFloor') neonColliders.set(pIdx, { body, shape });
+    if (prop.motion === 'neonFloor' || prop.motion.startsWith('expert'))
+      neonColliders.set(pIdx, { body, shape });
     ownedMeshes.push(mesh);
     ownedShapes.push(shape);
     ownedBodies.push(body);
@@ -440,7 +450,7 @@ export async function createHamsterballPhysics(
           event.point.y <
             sphere.position.y - REMASTER_PHYSICS.marbleRadius * 0.2);
       contactMap.set(other, support);
-      if (isUpRace && support && event.normal) {
+      if (usesNativeInertia && support && event.normal) {
         let normal = normals.get(other);
         if (!normal) {
           normal = Vector3.Zero();
@@ -514,6 +524,7 @@ export async function createHamsterballPhysics(
   const chargingCylinder = spawns.map(() => false);
   const inertiaRemainders = spawns.map(() => 0);
   let propTime = 0;
+  const expertPoses = new Map<number, ExpertPose>();
 
   function setMarbleSmall(index: 0 | 1, small: boolean) {
     const body = marbleBodies[index],
@@ -572,9 +583,12 @@ export async function createHamsterballPhysics(
       chargingCylinder[index] = active;
     },
     setHamsterballInertia(index, cap) {
-      if (isUpRace) {
+      if (usesNativeInertia) {
         inertiaCaps[index] = cap;
       }
+    },
+    setHamsterballPropPose(index, pose) {
+      expertPoses.set(index, pose);
     },
     setHamsterballPropSolid(index, solid) {
       const col = neonColliders.get(index);
@@ -588,6 +602,7 @@ export async function createHamsterballPhysics(
       propAngles.set(index, radians);
     },
     resetHamsterballProps() {
+      expertPoses.clear();
       propAngles.clear();
       propHeights.clear();
       for (const { body, shape } of neonColliders.values()) body.shape = shape;
@@ -598,6 +613,24 @@ export async function createHamsterballPhysics(
       if (animatedColliders.length > 0) {
         propTime += dt;
         for (const col of animatedColliders) {
+          const pose = expertPoses.get(col.index);
+          if (pose) {
+            col.body.disablePreStep = false;
+            col.mesh.position.set(
+              pose.position.x,
+              pose.position.y,
+              pose.position.z,
+            );
+            Quaternion.RotationYawPitchRollToRef(
+              pose.yaw,
+              pose.pitch,
+              pose.roll,
+              col.mesh.rotationQuaternion!,
+            );
+            col.body.setAngularVelocity(Vector3.ZeroReadOnly);
+            col.body.setLinearVelocity(Vector3.ZeroReadOnly);
+            continue;
+          }
           const angle = col.motion.startsWith('tower')
             ? (propAngles.get(col.index) ?? 0)
             : col.motion === 'drawbridge'
@@ -644,7 +677,7 @@ export async function createHamsterballPhysics(
       }
       const engine = scene.getPhysicsEngine();
       if (engine) {
-        if (isUpRace)
+        if (usesNativeInertia)
           for (const [index, force] of pendingPlayerForces.entries()) {
             // Havok applyForce uses the plugin's fixed time step (1/60), not
             // this simulation step. Integrate once with the actual dt instead.
@@ -751,16 +784,23 @@ export async function createHamsterballPhysics(
           trapLaunched[index] = false;
 
         const limit = nativeSpeedLimits[index] ?? MAX_XZ_SPEED;
-        nativeSpeedLimits[index] = isUpRace
+        nativeSpeedLimits[index] = usesNativeInertia
           ? upMomentumSpeedLimit(limit, tmpVel, MAX_XZ_SPEED)
           : Math.max(MAX_XZ_SPEED, Math.min(limit, xzSpeed));
-        if (!trapLaunched[index] && xzSpeed > limit) {
+        // Expert's authored descent must retain gravity-generated momentum.
+        // The ordinary presentation cap erases the final ramp's launch energy;
+        // native0x406390 inertia and fast collision substeps own this flight.
+        if (!isExpertRace && !trapLaunched[index] && xzSpeed > limit) {
           const scale = limit / xzSpeed;
           tmpVel.x *= scale;
           tmpVel.z *= scale;
           changed = true;
         }
-        if (tmpVel.y < -28 && !(isUpRace && limit > MAX_XZ_SPEED)) {
+        if (
+          !isExpertRace &&
+          tmpVel.y < -28 &&
+          !(usesNativeInertia && limit > MAX_XZ_SPEED)
+        ) {
           tmpVel.y = -28;
           changed = true;
         }
@@ -788,7 +828,8 @@ export async function createHamsterballPhysics(
         // A fast native launch can touch and leave a surface within one frame.
         // Its native airborne timer still resets on that transient collision.
         hasContact:
-          contactMap.size > 0 || (isUpRace && stepContacts[index] === true),
+          contactMap.size > 0 ||
+          (usesNativeInertia && stepContacts[index] === true),
         impactSpeed: 0,
       };
     },
@@ -796,7 +837,7 @@ export async function createHamsterballPhysics(
     applyPlayerForce(index: 0 | 1, fx: number, fz: number) {
       const body = marbleBodies[index];
       if (!body || body.getMotionType() !== PhysicsMotionType.DYNAMIC) return;
-      if (isUpRace) {
+      if (usesNativeInertia) {
         pendingPlayerForces[index]!.set(fx, 0, fz);
         return;
       }
@@ -815,7 +856,7 @@ export async function createHamsterballPhysics(
       const body = marbleBodies[index];
       const mesh = marbleMeshes[index];
       if (!body || !mesh) return;
-      if (isUpRace) body.setGravityFactor(20);
+      if (usesNativeInertia) body.setGravityFactor(20);
       trapLaunched[index] = false;
       contacts[index]?.clear();
       stepContacts[index] = false;
@@ -851,7 +892,7 @@ export async function createHamsterballPhysics(
         MAX_XZ_SPEED,
         Math.hypot(vel.x, vel.z),
       );
-      if (isUpRace && Math.hypot(vel.x, vel.y, vel.z) > MAX_XZ_SPEED) {
+      if (usesNativeInertia && Math.hypot(vel.x, vel.y, vel.z) > MAX_XZ_SPEED) {
         chargingCylinder[index] = false;
         inertias[index] = inertiaCaps[index]!;
         body.setGravityFactor(

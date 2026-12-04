@@ -19,8 +19,8 @@ RATE = 44100
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--song", choices=["level1", "level2", "level3", "level4", "level5", "level6", "level7"],
-                        help="Render only one local track (level5 = Tower Race, level6 = Up Race, level7 = Neon Race).")
+    parser.add_argument("--song", choices=["level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8"],
+                        help="Render only one local track (level5 = Tower Race, level6 = Up Race, level7 = Neon Race, level8 = Expert Race).")
     args = parser.parse_args()
     library = ctypes.util.find_library("openmpt")
     if not library:
@@ -53,7 +53,7 @@ def main():
         for index in range(count(module)):
             select(module, index)
             songs[order(module)] = index
-        for filename, native_order in [("level1", 0x50), ("level2", 0x26), ("level3", 0x47), ("level4", 0x7F), ("level5", 0x2F), ("level6", 0x8B), ("level7", 0xA8)]:
+        for filename, native_order in [("level1", 0x50), ("level2", 0x26), ("level3", 0x47), ("level4", 0x7F), ("level5", 0x2F), ("level6", 0x8B), ("level7", 0xA8), ("level8", 0x08)]:
             if args.song and filename != args.song:
                 continue
             index = songs[native_order]
@@ -61,7 +61,7 @@ def main():
             end = duration(module)
             # Hamsterball restarts at the explicit "No Intro" order in Jukebox.xml,
             # which can differ from the tracker's own restart (Cascade: 7F vs 81).
-            native_loop_order = {"level1": 0x50, "level2": 0x28, "level3": 0x47, "level4": 0x81, "level5": 0x2F, "level6": 0x8B, "level7": 0xA8}[filename]
+            native_loop_order = {"level1": 0x50, "level2": 0x28, "level3": 0x47, "level4": 0x81, "level5": 0x2F, "level6": 0x8B, "level7": 0xA8, "level8": 0x09}[filename]
             loop = time_at(module, native_loop_order, 0)
             if not 0 <= loop < end:
                 raise RuntimeError("Invalid tracker loop bounds")

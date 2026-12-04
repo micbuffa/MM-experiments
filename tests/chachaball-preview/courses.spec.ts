@@ -7,6 +7,7 @@ for (const course of [
   'Tower Race',
   'Up Race',
   'Neon Race',
+  'Expert Race',
 ])
   test(`published ${course} loads geometry, textures, sounds and original music without local routes`, async ({
     page,
@@ -41,7 +42,7 @@ for (const course of [
       };
     });
     await page.goto('./');
-    await expect(page.locator('.hb-course-row')).toHaveCount(7);
+    await expect(page.locator('.hb-course-row')).toHaveCount(8);
     await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
     await expect(page.locator('#btn-hamsterball-menu')).toBeVisible();
     await page.locator('#btn-hamsterball-menu').click();
@@ -85,6 +86,11 @@ for (const arena of [
     button: '#btn-hb-tower-arena',
   },
   { name: 'Up Arena', key: 'upArenaUnlocked', button: '#btn-hb-up-arena' },
+  {
+    name: 'Neon Arena',
+    key: 'neonArenaUnlocked',
+    button: '#btn-hb-neon-arena',
+  },
 ])
   test(`published ${arena.name} opens in two-player mode after an existing unlock`, async ({
     page,
@@ -113,7 +119,7 @@ for (const arena of [
         failures.push(r.url());
     });
     await page.goto('./');
-    await expect(page.locator('.hb-course-row')).toHaveCount(7);
+    await expect(page.locator('.hb-course-row')).toHaveCount(8);
     await page.locator('#btn-hamsterball-menu').click();
     await page.locator(arena.button).click();
     await expect(page.locator('#hud-level-label')).toContainText(
@@ -136,7 +142,7 @@ test('published two-player race starts both views and keeps playing after resize
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto('./');
-  await expect(page.locator('.hb-course-row')).toHaveCount(7);
+  await expect(page.locator('.hb-course-row')).toHaveCount(8);
   await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
   await page.locator('#btn-hamsterball-menu').click();
   await page

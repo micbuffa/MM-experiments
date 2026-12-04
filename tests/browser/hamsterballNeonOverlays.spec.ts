@@ -42,7 +42,7 @@ for (const section of ['approach', 'exit'] as const)
         },
       );
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(7);
+    await expect(page.locator('.hb-course-row')).toHaveCount(8);
     await page.locator('#btn-hamsterball-menu').click();
     await page
       .locator('.hb-course-row')

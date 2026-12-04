@@ -1711,3 +1711,22 @@ Le biais Babylon zOffset−2 suit le traitement déjà utilisé pour les décalq
 texturés ; ce n'est pas une conversion numérique directe de la projection native.
 Aucun changement de sommets, de collision ou de cadence : le rebord18segments
 est restauré, sans inventer un nouveau cercle ou retesseller le tube.
+
+## 4 décembre 2026 — Poses Expert communes et conservation de l’élan
+
+Les états natifs Expert restent purs et avancent à11ms. Une pose complète
+alimente le visuel et le corps Havok pour éviter une scie ou un pont visible
+à un autre endroit que son contact. Les formes sans collision des `.MESH`
+restent visuelles ; les ponts et le marteau gardent leurs coques originales.
+Réutilisation des API installées Babylon9.33.2 : disablePreStep, Quaternion,
+PhysicsBody et détachement de forme ; vérification Chrome réelle requise.
+
+Le saut final échouait avec le plafond de présentation11,2. Le callback natif
+E:JUMP ne pousse pas la bille ; conserver l’énergie de la descente et réutiliser
+l’inertie/gravité0x406181..0x40642d, plutôt qu’ajouter un lancement artificiel.
+Le comportement reste limité à Expert, détecté par HAMMERSAFESMACK conservé
+également en Pipsqueak. Trois essais complets30/60/120Hz exigent une réception
+active sur la rive opposée. Les fixtures ne modifient pas les triangles.
+La cloche utilise la même réserve500 centisecondes et le même transfert que
+TIMEBUTTON. Les panneaux des juges et le mix WebAudio restent des adaptations
+explicites de présentation, pas une émulation des API DirectX/DirectSound.

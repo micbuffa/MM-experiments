@@ -233,3 +233,50 @@ it('persists the Neon secret independently from Up, Tower and Dizzy', () => {
     true,
   );
 });
+
+it('persists the Expert secret without unlocking Neon Arena or exposing an unimplemented arena', () => {
+  const progress = unlockHamsterballSecret(
+    { difficulty: 'normal', dizzyArenaUnlocked: false },
+    8,
+  );
+  expect(hamsterballSecretIsUnlocked(progress, 8)).toBe(true);
+  expect(unlockHamsterballSecret(progress, 8)).toBe(progress);
+  expect(hamsterballArenaIsUnlocked(progress, getHamsterballCourse(104)!)).toBe(
+    false,
+  );
+  expect(getHamsterballCourse(105)).toBeUndefined();
+  let value = '';
+  const storage = {
+    getItem: () => value,
+    setItem: (_key: string, next: string) => {
+      value = next;
+    },
+  };
+  expect(saveHamsterballProgress(storage, progress)).toBe(true);
+  expect(loadHamsterballProgress(storage)).toEqual(progress);
+});
+it('Pipsqueak omits Expert hazards while retaining judges, bell and the momentum reference', () => {
+  const world = {
+    ...emptyWorldFixture(),
+    markers: [
+      'Bonk',
+      'FAN(SUPER)(UP)',
+      'SAWBLADE1',
+      'SECRETUNLOCK1',
+      'JUDGE',
+      'BELL',
+      'HAMMERSAFESMACK',
+    ].map((name) => ({
+      name,
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      materials: [],
+    })),
+  };
+  expect(
+    worldForHamsterballDifficulty(world, 'pipsqueak').markers.map(
+      (m) => m.name,
+    ),
+  ).toEqual(['JUDGE', 'BELL', 'HAMMERSAFESMACK']);
+  expect(worldForHamsterballDifficulty(world, 'frenzied')).toBe(world);
+});

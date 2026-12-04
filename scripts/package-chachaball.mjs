@@ -21,7 +21,7 @@ export function packageChaChaBall(root, output) {
     ...HAMSTERBALL_PUBLIC_LEVELS.map((name) => `Levels/${name}.MESHWORLD`),
     ...HAMSTERBALL_PUBLIC_MESHES.map((name) => `Meshes/${name}.MESH`),
     ...HAMSTERBALL_SOUND_FILES.map((name) => `Sounds/${name}.ogg`),
-    ...[1, 2, 3, 4, 5, 6, 7].flatMap((level) => [
+    ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((level) => [
       `Music/level${level}.wav`,
       `Music/level${level}.json`,
     ]),
@@ -76,10 +76,11 @@ export function packageChaChaBall(root, output) {
         'Tower',
         'Up',
         'Neon',
+        'Expert',
       ],
       previews: [],
       arena: 'Dizzy Arena',
-      arenas: ['Dizzy Arena', 'Tower Arena', 'Up Arena'],
+      arenas: ['Dizzy Arena', 'Tower Arena', 'Up Arena', 'Neon Arena'],
       files: files.length,
       assets: files,
       bytes,

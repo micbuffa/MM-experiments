@@ -1,3 +1,4 @@
+import type { ExpertPose } from '../hamsterball/hamsterballExpertMechanics';
 import type { HamsterballActorPose } from '../hamsterball/hamsterballLevel3';
 import {
   isInsideGoal,
@@ -236,6 +237,15 @@ export type RemasterEvent =
       readonly type: 'hamsterballSfx';
       readonly player: 1 | 2;
       readonly sound:
+        | 'Thwomp'
+        | 'BreakBridge'
+        | 'fan-start'
+        | 'fan-blow'
+        | 'SawStartup'
+        | 'sawspeedy'
+        | 'SawCut'
+        | 'saw'
+        | 'Bell'
         | 'NeonRide'
         | 'NeonFlicker'
         | 'lightsoff'
@@ -329,6 +339,15 @@ export interface RemasterSnapshot {
   readonly openingProgress: number;
   readonly startLiftPhase: StartLiftPhase | undefined;
   readonly bridgePhase: number;
+  readonly hamsterballExpert?: {
+    readonly ambient: { readonly fan: number; readonly saw: number };
+    readonly poses: readonly (ExpertPose | undefined)[];
+    readonly judges: readonly {
+      readonly index: number;
+      readonly score: number;
+      readonly visible: boolean;
+    }[];
+  };
   readonly hamsterballNeon?: {
     readonly visible: readonly boolean[];
     readonly lights: readonly boolean[];

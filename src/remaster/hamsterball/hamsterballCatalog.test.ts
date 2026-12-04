@@ -13,7 +13,7 @@ import {
 describe('ChaChaBall campaign catalog', () => {
   it('chains available courses in catalog order and ends after the final course', () => {
     expect(HAMSTERBALL_COURSES.map((course) => course.index)).toEqual([
-      1, 4, 2, 3, 5, 6, 7,
+      1, 4, 2, 3, 5, 6, 7, 8,
     ]);
     expect(getNextHamsterballCourse(1)).toBe(getHamsterballCourse(4));
     expect(getNextHamsterballCourse(4)).toBe(getHamsterballCourse(2));
@@ -56,7 +56,7 @@ describe('ChaChaBall campaign catalog', () => {
 
 it('includes Tower exactly once in the campaign and direct menu', () => {
   expect(HAMSTERBALL_MENU_COURSES.map((c) => c.index)).toEqual([
-    1, 4, 2, 3, 5, 6, 7,
+    1, 4, 2, 3, 5, 6, 7, 8,
   ]);
   expect(getHamsterballCourse(5)).toMatchObject({
     name: 'Tower Race',
@@ -189,6 +189,27 @@ it('keeps Up Arena separate from the campaign and loads its native LIFTER86 mech
     arena.subMeshes?.filter((ref) => matchesHamsterballMarker('LIFTER86', ref)),
   ).toHaveLength(1);
   expect(getNextHamsterballCourse(103)).toBeUndefined();
-  expect(getNextHamsterballCourse(7)).toBeUndefined();
+  expect(getNextHamsterballCourse(7)).toBe(getHamsterballCourse(8));
+  expect(getNextHamsterballCourse(8)).toBeUndefined();
   expect(HAMSTERBALL_COURSES).not.toContain(arena);
+});
+
+it('loads Neon Arena independently with its native timed ring and Neon music', () => {
+  const arena = getHamsterballCourse(104)!;
+  expect(arena).toMatchObject({
+    kind: 'arena',
+    unlockCourseIndex: 7,
+    meshWorldFile: 'Arena-Neon.MESHWORLD',
+    musicIndex: 7,
+    timerSeconds: 60,
+  });
+  expect(arena.subMeshes).toEqual([
+    {
+      markerName: 'FLICKRING',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelDark-FlickRing.MESHWORLD',
+      motion: 'neonFloor',
+    },
+  ]);
+  expect(getNextHamsterballCourse(104)).toBeUndefined();
 });

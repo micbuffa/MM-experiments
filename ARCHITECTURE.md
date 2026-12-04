@@ -1524,3 +1524,24 @@ Terrain et props utilisent la même classification. La scène conserve seule
 la propriété des matériaux ; aucune boucle, texture ou géométrie supplémentaire.
 Les points du sol, rebords et bandeaux restent dans la géométrie native, sans
 changer les formes Havok ni les états des mécanismes.
+
+## Neon Arena et Expert Race — 4 décembre 2026
+
+`hamsterballExpertMechanics.ts` contient les états purs des ventilateurs,
+scies, ponts et marteau ; `createExpertMechanisms.ts` possède leurs instances,
+les contacts natifs et les notes des juges. Son accumulateur commun avec Neon
+avance à11ms indépendamment du rendu. Le snapshot contient des poses complètes
+(position/yaw/pitch/roll/visibilité). `setHamsterballPropPose` transmet ces mêmes
+poses au backend ; aucun calcul d’animation Expert n’est effectué par la scène.
+`createExpertJudgeScores` possède les panneaux Canvas, libérés avec la scène.
+
+Le chargeur accepte les sous-modèles `.MESH` en plus des `.MESHWORLD`, avec
+provenance et liste publique explicites. Expert conserve l’élan dû à la gravité
+native dans sa grande descente ; ses sous-pas de collision restent communs à Up.
+Le bonus de cloche réutilise le transfert centisecondes de TIMEBUTTON.
+Deux boucles WebAudio supplémentaires suivent le snapshot Expert et le nettoyage
+ambient existant. Neon Arena réutilise le plancher Neon et une unique lumière
+jaune partagée, à la moyenne X/Z des joueurs et hauteur constante.
+
+La campagne devient Up→Neon→Expert→accueil ; les arènes101..104 restent des
+parties2P indépendantes. Audit : docs/remaster/hamsterball-neon-arena-expert-audit.md.

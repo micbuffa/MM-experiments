@@ -51,7 +51,7 @@ test('Neon uses native luminous materials, live disappearing collisions and inde
       },
     );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(7);
+  await expect(page.locator('.hb-course-row')).toHaveCount(8);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')

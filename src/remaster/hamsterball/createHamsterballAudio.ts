@@ -14,7 +14,7 @@ export interface HamsterballAudioController {
   playTheme(levelNumber: number): void;
   stop(): void;
   updateRolling(speed: number, grounded: boolean): void;
-  updateAmbient(wheel: number, glue: number): void;
+  updateAmbient(wheel: number, glue: number, fan?: number, saw?: number): void;
   handleEvents(events: readonly RemasterEvent[]): void;
   dispose(): void;
 }
@@ -57,7 +57,7 @@ export function createHamsterballAudio(): HamsterballAudioController {
 
   const buffers = new Map<HbSoundKey, AudioBuffer>();
   const ambient = new Map<
-    'WheelCreak' | 'GlueStuck',
+    'WheelCreak' | 'GlueStuck' | 'fan-blow' | 'saw',
     { source: AudioBufferSourceNode; gain: GainNode }
   >();
   function stopAmbient() {
@@ -68,11 +68,13 @@ export function createHamsterballAudio(): HamsterballAudioController {
     }
     ambient.clear();
   }
-  function updateAmbient(wheel: number, glue: number) {
+  function updateAmbient(wheel: number, glue: number, fan = 0, saw = 0) {
     if (!ctx || !sfxBus || disposed) return;
     for (const [name, volume] of [
       ['WheelCreak', wheel],
       ['GlueStuck', glue],
+      ['fan-blow', fan],
+      ['saw', saw],
     ] as const) {
       let voice = ambient.get(name);
       const buffer = buffers.get(name);

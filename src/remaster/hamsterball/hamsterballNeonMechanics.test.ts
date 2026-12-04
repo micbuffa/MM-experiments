@@ -98,3 +98,43 @@ it('debounces contacts independently and keeps the second player dark until thei
   expect(contactNeonLighting(state, 0, 'off')).toBe(true);
   expect(state.offCount).toBe(2);
 });
+
+it.each([
+  [
+    [0, 0, 0],
+    [0, 0, 0],
+  ],
+  [
+    [1, 2, 0],
+    [5, 0, 0],
+  ],
+  [
+    [0.1, 8, 0.2],
+    [2.236068, 0, 4.472136],
+  ],
+  [
+    [3, -5, 4],
+    [4.8, 0, 6.4],
+  ],
+  [
+    [10, 0, 0],
+    [8, 0, 0],
+  ],
+  [
+    [-0.3, 1, 0.4],
+    [-3, 0, 4],
+  ],
+])(
+  'matches the executed native arena bumper for %j',
+  async (input, expected) => {
+    const { neonArenaBump } = await import('./hamsterballNeonMechanics');
+    const result = neonArenaBump({
+      x: input![0]!,
+      y: input![1]!,
+      z: input![2]!,
+    });
+    [result.x, result.y, result.z].forEach((v, i) =>
+      expect(v).toBeCloseTo(expected![i]!, 5),
+    );
+  },
+);

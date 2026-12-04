@@ -1,10 +1,14 @@
+import { createExpertJudgeScores } from './createExpertJudgeScores';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { NeonLightFalloff } from './hamsterballNeonRendering';
 import {
   isNeonOverlay,
   neonMaterialEmission,
 } from './hamsterballNeonMaterials';
-import { writeNeonPlayerLightPosition } from './hamsterballNeonLight';
+import {
+  writeNeonPlayerLightPosition,
+  writeNeonArenaLightPosition,
+} from './hamsterballNeonLight';
 import { hamsterballSunDirection } from './hamsterballSunDirection';
 import { createPracticeCatchUpLabel } from '../../rendering/createPracticeCatchUpLabel';
 import { setShadowGeneratorRefresh } from '../../rendering/createPracticeSun';
@@ -80,7 +84,9 @@ export function createHamsterballScene(
   movingProps: readonly HamsterballMovingProp[] = [],
 ): HamsterballSceneView {
   const scene = new Scene(engine);
-  const isNeon = world.markers.some((m) => m.name.startsWith('NEONPLATFORM'));
+  const isNeonArena = world.markers.some((m) => m.name.startsWith('FLICKRING'));
+  const isNeon =
+    isNeonArena || world.markers.some((m) => m.name.startsWith('NEONPLATFORM'));
   const background = world.backgroundColor ?? [0.65, 0.85, 0.7];
   scene.clearColor = new Color4(...background, 1);
   scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -113,7 +119,7 @@ export function createHamsterballScene(
   );
   sun.intensity = isNeon ? 0 : 1.05;
   const neonLights = isNeon
-    ? [1, 2].map((id) => {
+    ? (isNeonArena ? [0] : [1, 2]).map((id) => {
         const light = new PointLight(
           `hb-neon-light-${id}`,
           Vector3.Zero(),
@@ -313,6 +319,8 @@ export function createHamsterballScene(
     const prop = movingProps[pIdx]!;
     const root = new TransformNode(`hb-prop-${pIdx}`, scene);
     root.position.set(prop.origin.x, prop.origin.y, prop.origin.z);
+    if (prop.motion === 'expertJudge') root.scaling.setAll(1.5);
+    if (prop.motion === 'expertSawFace') root.scaling.setAll(0.7);
     for (let bIdx = 0; bIdx < prop.world.batches.length; bIdx++) {
       const batch = prop.world.batches[bIdx]!;
       if (
@@ -384,6 +392,7 @@ export function createHamsterballScene(
     });
   }
 
+  const syncExpertJudges = createExpertJudgeScores(scene, movingProps);
   const syncTowerChomper = createTowerChomper(
     scene,
     world,
@@ -521,6 +530,16 @@ export function createHamsterballScene(
     coating,
     world.arena,
   );
+  if (isNeonArena) {
+    for (const rig of [first, second])
+      for (const mesh of rig.root.getChildMeshes())
+        if (mesh.material instanceof StandardMaterial)
+          mesh.material.emissiveColor.set(
+            mesh.material.diffuseColor.r,
+            mesh.material.diffuseColor.g,
+            0,
+          );
+  }
   const firstTrail = createMarbleTrail(scene, 'hb-trail-1', false);
   const secondTrail = createMarbleTrail(scene, 'hb-trail-2', true);
   for (const m of first.shadowMeshes) shadows.addShadowCaster(m, false);
@@ -531,7 +550,7 @@ export function createHamsterballScene(
   badBallMat.diffuseColor = new Color3(0.1, 0.1, 0.14);
   badBallMat.specularColor = new Color3(0.6, 0.6, 0.6);
   badBallMat.specularPower = 48;
-  badBallMat.emissiveColor = Color3.Black();
+  badBallMat.emissiveColor = isNeonArena ? new Color3(1, 1, 0) : Color3.Black();
   const badBallMeshes: TransformNode[] = world.badBalls.map((bb, idx) => {
     const root = new TransformNode(`hb-badball-${idx}`, scene);
     if (world.badBallMesh) {
@@ -543,6 +562,10 @@ export function createHamsterballScene(
         getTexture,
       )) {
         mesh.parent = root;
+        if (isNeonArena && mesh.material instanceof StandardMaterial) {
+          mesh.material.diffuseColor.set(1, 1, 0);
+          mesh.material.emissiveColor.set(1, 1, 0);
+        }
         shadows.addShadowCaster(mesh);
       }
     } else {
@@ -660,6 +683,14 @@ export function createHamsterballScene(
       animTime += dtSeconds;
       for (let i = 0; i < neonLights.length; i++) {
         const light = neonLights[i]!;
+        if (isNeonArena) {
+          light.setEnabled(snapshot.players.length > 0);
+          writeNeonArenaLightPosition(
+            snapshot.players.map((p) => p.position),
+            light.position,
+          );
+          continue;
+        }
         const player = snapshot.players[i];
         light.setEnabled(
           !!player && (snapshot.hamsterballNeon?.lights[i] ?? true),
@@ -824,6 +855,21 @@ export function createHamsterballScene(
       syncActors(snapshot.hamsterballActors ?? []);
       // Sync animated moving props (e.g. Level 2 drawbridge)
       for (const prop of animatedPropNodes) {
+        const expertPose = snapshot.hamsterballExpert?.poses[prop.index];
+        if (expertPose) {
+          prop.root.position.set(
+            expertPose.position.x,
+            expertPose.position.y,
+            expertPose.position.z,
+          );
+          prop.root.rotation.set(
+            expertPose.pitch,
+            expertPose.yaw,
+            expertPose.roll,
+          );
+          for (const mesh of prop.meshes) mesh.isVisible = expertPose.visible;
+          continue;
+        }
         const angle =
           prop.motion.startsWith('tower') || prop.motion === 'upSpeedCylinder'
             ? (snapshot.hamsterballPropAngles?.[prop.index] ?? 0)
@@ -871,6 +917,7 @@ export function createHamsterballScene(
         );
       }
 
+      syncExpertJudges(snapshot);
       syncTowerChomper(snapshot.hamsterballChomper);
       syncTowerChains(snapshot.hamsterballPropAngles ?? []);
       for (const [index, root] of mousetrapRoots.entries()) {

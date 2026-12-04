@@ -8,6 +8,7 @@ import type { HamsterballEnemyPhysics } from './hamsterballMechanics';
 import { touchesMousetrap } from './hamsterballMechanics';
 import type { ParsedMeshWorld } from './parseMeshWorld';
 import {
+  neonArenaBump,
   initialNeonFloor,
   stepNeonFloor,
   neonFloorVisible,
@@ -25,12 +26,14 @@ interface NeonPlayer {
   position: Vec3;
   readonly collisionRadius: number;
   readonly life: string;
+  velocity?: Vec3;
 }
 /** Simulation-owned native states. No DOM, Babylon objects, timers or rendering loop. */
 export function createNeonMechanisms(
   world: ParsedMeshWorld,
   props: readonly HamsterballNativeProp[],
   random: () => number,
+  arena = false,
 ) {
   const platforms = props.flatMap((prop, index) =>
     prop.motion === 'neonPlatform'
@@ -142,8 +145,41 @@ export function createNeonMechanisms(
         );
       }
     },
-    contact(player: NeonPlayer, center: Vec3, events: RemasterEvent[]) {
+    contact(
+      player: NeonPlayer,
+      center: Vec3,
+      events: RemasterEvent[],
+      physics?: { setMarbleVelocity?(index: 0 | 1, velocity: Vec3): void },
+    ) {
       const index = (player.id - 1) as 0 | 1;
+      if (arena && player.velocity) {
+        for (const floor of floors) {
+          if (
+            floor.state.removed ||
+            !touchesMousetrap(
+              center,
+              player.collisionRadius + 0.03,
+              floor.prop.origin,
+              floor.prop.yaw ?? 0,
+              floor.prop.world,
+            )
+          )
+            continue;
+          const source = 0.011 / 0.025;
+          const result = neonArenaBump({
+            x: player.velocity.x * source,
+            y: player.velocity.y * source,
+            z: player.velocity.z * source,
+          });
+          player.velocity = {
+            x: result.x / source,
+            y: 0,
+            z: result.z / source,
+          };
+          physics?.setMarbleVelocity?.(index, player.velocity);
+          sound(events, player.id, 'Zoopdown');
+        }
+      }
       for (const platform of platforms) {
         contactOrigin.x = platform.prop.origin.x;
         contactOrigin.y =

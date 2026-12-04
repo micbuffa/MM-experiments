@@ -3934,3 +3934,10 @@ Manuel : captures locales de l’arène et de la réception inspectées. Une
 traversée humaine intégrale d’Expert et l’essai de confort au trackpad restent
 à faire par Michel. Aucun second exécutable3.0/Gold ni vidéo Expert fournie
 ne permet une affirmation d’identité pixel par pixel entre versions.
+
+Publication vérifiée : source2c96291, Pages6033aff statutbuilt, version.json
+public exact. Treize tests Chrome sur le véritable site public réussis en1,9min
+(/tmp/mm-expert-public.log). Racine historique préservée ; changements limités
+à/remaster/. CI47436618535 encore en cours pour les navigateurs, après réussite
+npm run check et installation Chromium. La tâche suivante autorisée est Expert
+Arena, puis Odd Race.

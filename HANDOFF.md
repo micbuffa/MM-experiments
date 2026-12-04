@@ -34,10 +34,17 @@
   /tmp/mm-neon-arena-native.png. Les captures/trajectoires sont des fixtures
   de validation, pas une traversée humaine intégrale. Polices, avatars,
   solveur Havok et mix WebAudio restent des adaptations documentées.
-- Livraison source/publication en préparation. Prochaine action : pousser le
-  commit Remaster et le paquet dans /remaster/ uniquement, vérifier le site
-  public, puis noter les identifiants réels. Michel pourra ensuite tester
-  le parcours complet et le confort des commandes en conditions humaines.
+- Livré : source2c962912dd54522a654905e633775872ed735070 poussée sur Remaster,
+  Pages6033aff0be35bd7f500c8b01a4766a9aadabccbb, statutbuilt. version.json
+  public confirme le commit source. Modifications de Pages limitées à/remaster/.
+- Treize tests Chrome sur le vrai site public réussis (1,9min), journal
+  /tmp/mm-expert-public.log : huit courses/musiques, quatre arènes et2P.
+- CI47436618535 : npm ci, setup, npm run check et installation Chromium réussis ;
+  suite navigateur encore en cours au dernier relevé. Aucun échec CI déclaré.
+- Livraison Neon Arena/Expert terminée. Michel pourra vérifier la traversée
+  complète et le confort des commandes. À sa demande, tâche suivante :
+  Expert Arena en priorité, puis Odd Race. Ne pas présenter ces deux niveaux
+  comme déjà portés ; commencer par leur inventaire et callbacks natifs.
 
 ## Neon : points du sol, rebords de tubes et barrière — 4 décembre 2026
 

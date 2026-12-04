@@ -1,5 +1,29 @@
 # Handoff
 
+## Neon : points du sol, rebords de tubes et barrière — 4 décembre 2026
+
+- Trois nouveaux écarts signalés avec captures de Michel : points jaunes avant
+  le premier tube absents, entrée octogonale, barrière gauche instable en bas.
+- Cause de présentation confirmée : les groupes T: sans texture ne recevaient
+  pas le biais de profondeur/double face des décalques texturés et partageaient
+  un matériau fusionné avec les décorations NOCOLLIDE ordinaires.
+- `isNeonOverlay` distingue la passe T: de NOCOLLIDE ; cette propriété entre dans
+  la clé de fusion. Décalques Neon T: : zOffset−2 et double face, avec ou sans
+  texture, pour terrain et props. Géométrie/collisions/animations conservées.
+- Les huit carrés et l’anneau natif18segments/36triangles étaient déjà présents.
+  Le rebord réapparaît sans retessellation ni changement de collision.
+- Huit tests purs ajoutés ; total du module17/17. Deux tests GPU Chrome passent
+  aux deux positions : lumières/rebord visibles et barrière stable sur24petits
+  mouvements de caméra. Captures/tmp/mm-neon-overlays-approach.png et-exit.png.
+- Diagnostic A/B : correction désactivée dans une copie temporaire du test,
+  deux échecs attendus confirmés :0/8points visibles et barrière non stable.
+  Copie supprimée. Journal/tmp/mm-neon-overlays-baseline.log.
+- `npm run check` réussi :1065tests/166fichiers, couverture
+  95,32/91,63/96,88/95,80%. Journaux/tmp/mm-neon-overlays-check.log et-browser.log.
+- Suite Chrome complète156/156 réussie (3min), puis contrôles ciblés stricts2/2
+  :8/8points,18/18secteurs et24/24relevés de barrière. Paquet statique11/11
+  réussi (23,3s),323assets/67,8MiB. Livraison du correctif en cours.
+
 ## Livraison Up Arena et Neon, décalques corrigés — 4 décembre 2026
 
 - Nouvelle étape autorisée par Michel : correction, validation puis commit/push/

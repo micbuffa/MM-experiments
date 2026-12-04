@@ -1696,3 +1696,18 @@ par la texture diffuse. La copie diffuse→émissive ajoutait du blanc : la reti
 dans Neon et garder la texture diffuse suffit à préserver le dessin lumineux.
 Le test Chrome lit les pixels GPU pour couvrir cette différence entre propriétés
 de matériau et résultat visible.
+
+## 4 décembre 2026 — Neon : passe des décalques non texturés
+
+Les groupes T:FLOORLIGHTS, T:TUBETOP et T:NEONSTRIP ne sont pas de nouvelles
+animations. Ils sont présents dans le terrain source ; la passe T: native est
+distincte de la décoration NOCOLLIDE ordinaire. Le rendu appliquait son biais
+de profondeur/double face uniquement aux décalques portant une texture.
+Étendre ce traitement aux T: Neon sans texture et inclure leur état de passe
+dans la clé de fusion des matériaux. Ne pas fusionner ces surfaces avec les
+décorations sans collision qui n'appartiennent pas à la passe T:.
+
+Le biais Babylon zOffset−2 suit le traitement déjà utilisé pour les décalques
+texturés ; ce n'est pas une conversion numérique directe de la projection native.
+Aucun changement de sommets, de collision ou de cadence : le rebord18segments
+est restauré, sans inventer un nouveau cercle ou retesseller le tube.

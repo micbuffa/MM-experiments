@@ -1,6 +1,22 @@
 import { expect, it } from 'vitest';
-import { neonMaterialEmission } from './hamsterballNeonMaterials';
+import {
+  isNeonOverlay,
+  neonMaterialEmission,
+} from './hamsterballNeonMaterials';
 import { deathSurfaceFixture } from './hamsterballTestFixtures';
+
+it.each(['T:FLOORLIGHTS', 'T:TUBETOP', 'T:NEONSTRIP', ' t:neon13 '])(
+  'uses the overlay pass for untextured %s',
+  (name) => expect(isNeonOverlay({ name, kind: 'decal' })).toBe(true),
+);
+it.each([
+  { name: 'NeonToob(NOCOLLIDE)', kind: 'decal' },
+  { name: 'N:NEONPLATFORM', kind: 'solid' },
+  { name: 'E:LIGHTSOFF', kind: 'trigger' },
+  { name: 'T:FLOORLIGHTS', kind: 'solid' },
+] as const)('keeps $name out of the overlay pass', (batch) => {
+  expect(isNeonOverlay(batch)).toBe(false);
+});
 
 it.each(['T:STARTSPOT', 'T:WARNING(NOCOLLIDE)', ' t:warning<test> '])(
   'matches the Gold footage for %s without changing source strength, alpha or material',

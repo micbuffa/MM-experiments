@@ -3862,3 +3862,31 @@ après les tests sur le site public.
 
 Capture publique1P sans scanlines inspectée : `/tmp/mm-neon-public-release.png`,
 flèche jaune, étatPLAYING et zéro erreur JavaScript.
+
+## Neon : huit points lumineux avant le tube
+
+Huit tests unitaires supplémentaires pour la classification T: indépendante
+des textures et distincte de NOCOLLIDE ; module17/17. Chrome lit les pixels
+aux huit centres du sol et au voisinage des18secteurs du rebord natif.
+Le traitement de profondeur/double face rétablit les surfaces existantes.
+La géométrie/collision n'a pas été retessellée pour arrondir le tube.
+
+## Neon : barrière jaune à la sortie
+
+T:NEONSTRIP est statique. Test GPU de24mouvements alternés de caméra, avec
+lecture de sa couleur : stable après correction. Test A/B volontairement
+sans correction : deux échecs attendus,0/8lumières et barrière non stable.
+Copie temporaire du test supprimée. Journaux/tmp/mm-neon-overlays-browser.log
+et/tmp/mm-neon-overlays-baseline.log. Captures corrigées des deux positions
+inspectées ; tests de rendu positionnés, pas de nouvelle traversée humaine.
+
+`npm run check` réussi :1065tests/166fichiers ; couverture
+95,32/91,63/96,88/95,80%, format/lint/types/build réussis. Journal
+`/tmp/mm-neon-overlays-check.log`. Avertissement de taille de chunks inchangé.
+
+Suite Chrome complète156/156 réussie (3min), puis attentes ciblées renforcées
+2/2 :8/8points,18/18secteurs du rebord et24/24pixels de barrière stables.
+Paquet contributeur323assets/67,8MiB ; onze tests Chrome statiques réussis
+en23,3s. Journaux `/tmp/mm-neon-overlays-full.log`,
+`/tmp/mm-neon-overlays-strict.log`, `/tmp/mm-neon-overlays-package.log`,
+`/tmp/mm-neon-overlays-preview.log`.

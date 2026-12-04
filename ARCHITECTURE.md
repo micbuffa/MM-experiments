@@ -1514,3 +1514,13 @@ du blanc dans StandardMaterial9.33.2.
 le report de temps. Up6mène à Neon7dans la campagne ; après Neon, le chemin
 existant retourne au titre. Les arènes restent indépendantes. Les modules Neon
 et de transition sont inclus dans la couverture V8 sans changement de seuil.
+
+## Neon : passe T: sans texture — 4 décembre 2026
+
+`hamsterballNeonMaterials.isNeonOverlay` distingue les groupes T: de NOCOLLIDE
+ordinaire. La scène inclut cet état dans la clé des matériaux fusionnés et
+applique profondeur/double face indépendamment de la présence d'une texture.
+Terrain et props utilisent la même classification. La scène conserve seule
+la propriété des matériaux ; aucune boucle, texture ou géométrie supplémentaire.
+Les points du sol, rebords et bandeaux restent dans la géométrie native, sans
+changer les formes Havok ni les états des mécanismes.

@@ -1,6 +1,9 @@
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { NeonLightFalloff } from './hamsterballNeonRendering';
-import { neonMaterialEmission } from './hamsterballNeonMaterials';
+import {
+  isNeonOverlay,
+  neonMaterialEmission,
+} from './hamsterballNeonMaterials';
 import { writeNeonPlayerLightPosition } from './hamsterballNeonLight';
 import { hamsterballSunDirection } from './hamsterballSunDirection';
 import { createPracticeCatchUpLabel } from '../../rendering/createPracticeCatchUpLabel';
@@ -155,6 +158,7 @@ export function createHamsterballScene(
     readonly key: string;
     readonly texName: string | undefined;
     readonly isDecal: boolean;
+    readonly neonOverlay: boolean;
     readonly isWall: boolean;
     readonly isGoal: boolean;
     readonly noShadow: boolean;
@@ -174,6 +178,7 @@ export function createHamsterballScene(
       continue;
     const texName = batch.material.textures[0];
     const isDecal = batch.kind === 'decal';
+    const neonOverlay = isNeon && isNeonOverlay(batch);
     const isGoal =
       batch.kind === 'goal' || /^goal(?:-round)?\.png$/i.test(texName ?? '');
     const isWall = batch.name.toUpperCase().startsWith('S:WALLS');
@@ -183,13 +188,14 @@ export function createHamsterballScene(
     const db = Math.round(d.b * 20) / 20;
     const bumper = batch.name.startsWith('N:BUMPER') ? batch.name : '';
     const e = isNeon ? neonMaterialEmission(batch) : { r: 0, g: 0, b: 0 };
-    const key = `${e.r},${e.g},${e.b}|${isGoal ? 'goal' : ''}|${bumper}|${texName ?? 'solid'}|${isDecal ? 'd' : isWall ? 'w' : 's'}|${batch.noShadow ? 'ns' : 'sh'}|${dr},${dg},${db}`;
+    const key = `${neonOverlay ? 'overlay' : ''}|${e.r},${e.g},${e.b}|${isGoal ? 'goal' : ''}|${bumper}|${texName ?? 'solid'}|${isDecal ? 'd' : isWall ? 'w' : 's'}|${batch.noShadow ? 'ns' : 'sh'}|${dr},${dg},${db}`;
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
         key,
         texName,
         isDecal,
+        neonOverlay,
         isWall,
         isGoal,
         noShadow: batch.noShadow,
@@ -242,6 +248,10 @@ export function createHamsterballScene(
     mesh.isPickable = false;
 
     const mat = new StandardMaterial(`hb-mat-${meshIdx}`, scene);
+    if (bucket.neonOverlay) {
+      mat.zOffset = -2;
+      mat.backFaceCulling = false;
+    }
     if (bucket.texName) {
       const tex = getTexture(bucket.texName, bucket.isDecal);
       mat.diffuseTexture = tex;
@@ -324,6 +334,10 @@ export function createHamsterballScene(
       mesh.parent = root;
       mesh.isPickable = false;
       const mat = new StandardMaterial(`hb-prop-${pIdx}-mat-${bIdx}`, scene);
+      if (isNeon && isNeonOverlay(batch)) {
+        mat.zOffset = -2;
+        mat.backFaceCulling = false;
+      }
       if (texName) {
         mat.diffuseTexture = getTexture(texName, isDecal);
         if (isDecal) {

@@ -1,5 +1,14 @@
 import type { MeshWorldBatch, MeshWorldColor4 } from './parseMeshWorld';
 
+/** Native T: groups have a separate depth-biased overlay pass, including
+ * untextured floor lights and tube rims. NOCOLLIDE alone is not this pass.
+ */
+export function isNeonOverlay(
+  batch: Pick<MeshWorldBatch, 'name' | 'kind'>,
+): boolean {
+  return batch.kind === 'decal' && /^T:/i.test(batch.name.trim());
+}
+
 /** Video-reference adaptation, not an established native material override.
  * The local STARTSPOT/WARNING emissions are white, while the supplied Gold
  * footage shows yellow. Keep source textures, emission strength and alpha.

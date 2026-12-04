@@ -301,3 +301,38 @@ Chrome vérifie maintenant les pixels réellement lus du GPU (jaune présent, pa
 de blancs saturés dans la vue initiale), les deux matériaux et le shader ; la
 seule assertion de couleur du matériau ne détectait pas le blanc à l'écran.
 Capture corrigée2P inspectée : `/tmp/mm-neon-light-corrected.png`.
+
+## Carrés du sol, contour du tube et barrière de sortie — 4 décembre 2026
+
+Les trois captures supplémentaires de Michel identifient un défaut que les
+contrôles du départ et des mécanismes ne couvraient pas : huit lumières au sol
+avant la première descente, rebord circulaire et barrière gauche de sortie.
+T:FLOORLIGHTS contient déjà les huit carrés de ce palier ; T:TUBETOP contient
+l'anneau18segments/36triangles. T:NEONSTRIP est un bandeau fixe, sans machine
+d'animation, à proximité de la sortie. Il ne faut pas corriger sa cadence.
+
+Le constructeur des matériaux ne réglait zOffset/double face que dans la
+branche « texture présente ». Tous ces T: sont sans texture. De plus, leur clé
+de fusion pouvait les réunir avec NeonToob(NOCOLLIDE), qui n'est pas une
+surface T:. `isNeonOverlay` et une clé distincte permettent de conserver la
+passe des vrais décalques ; biais−2/double face pour les T: Neon, texture ou non.
+Les autres parcours et la géométrie des tubes restent inchangés.
+
+Rappel natif :46dd73..46dd8d classe T:,46e723..46e74f l'inscrit dans488,
+46eb18..46ee61 applique sa passe séparée. Avant cette passe,46eb29..46eb5f
+ajuste les paramètres790/794 via4614c0, puis les restaure à46ee23..46ee5c.
+Constante à4f91f8 : double0,1. Le biais de polygones Babylon n'est pas présenté
+comme une équivalence exacte de cette modification de projection.
+
+Deux régressions réelles Chrome avec départ déplacé en mémoire, sans modifier
+les triangles : huit points recensés, lecture des pixels à leurs positions et
+près des18secteurs externes du rebord ; à la sortie,24lectures de la barrière
+pendant des déplacements alternés de caméra. Deux cas réussis.
+Contrôle A/B de sensibilité : correction désactivée dans une copie temporaire
+du test, deux cas échouent comme attendu (zéro point sur huit et barrière non
+stable). La copie temporaire est supprimée ; aucun code de diagnostic livré.
+Le contrôle de bord vérifie la géométrie existante à l'écran ; aucune nouvelle
+forme lissée n'a été ajoutée. Ce sont des tests de rendu positionnés, pas une
+nouvelle traversée humaine ou une synchronisation absolue avec la vidéo.
+Captures corrigées inspectées avant l'A/B puis régénérées par la suite finale :
+`/tmp/mm-neon-overlays-approach.png`, `/tmp/mm-neon-overlays-exit.png`.

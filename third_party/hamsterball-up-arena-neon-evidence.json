@@ -1,0 +1,313 @@
+{
+  "binarySha256": "f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6",
+  "lifter86": {
+    "code": "0x44a0e8..0x44a4e9",
+    "audioBranchesSkipped": ["0x44a145", "0x44a498"],
+    "passengers": "empty list",
+    "checkpoints": [
+      [60, 1, 86, 0.0],
+      [61, 1, 83, 3.0],
+      [88, 1, 2, 84.0],
+      [89, 2, 50, 86.0],
+      [139, 3, 86, 86.0],
+      [153, 3, 2, 2.0],
+      [154, 0, 60, 0.0],
+      [155, 0, 59, 0.0],
+      [308, 0, 60, 0.0],
+      [462, 0, 60, 0.0]
+    ]
+  },
+  "neonLights": {
+    "code": "0x429c3b..0x429cf1",
+    "playerPositionsSource": [
+      [100.25, -44.5, 22.75],
+      [-91.125, 50.5, -7.75]
+    ],
+    "callsFor2PThen1P": [
+      [120.25, -14.5, 2.75],
+      [-71.125, 80.5, -27.75],
+      [120.25, -14.5, 2.75]
+    ]
+  },
+  "limitations": [
+    "Lifter oracle uses an empty passenger list and skips audio device branches.",
+    "Neon oracle records light setter calls; it does not validate light on/off state or rendering."
+  ],
+  "neonMechanisms": {
+    "floor": [
+      {
+        "tick": 1,
+        "phase": 0,
+        "remaining": 2,
+        "blink": false,
+        "removed": false,
+        "effects": []
+      },
+      {
+        "tick": 3,
+        "phase": 1,
+        "remaining": 75,
+        "blink": false,
+        "removed": false,
+        "effects": ["0x467c90"]
+      },
+      {
+        "tick": 5,
+        "phase": 1,
+        "remaining": 73,
+        "blink": true,
+        "removed": false,
+        "effects": []
+      },
+      {
+        "tick": 77,
+        "phase": 1,
+        "remaining": 1,
+        "blink": true,
+        "removed": false,
+        "effects": []
+      },
+      {
+        "tick": 78,
+        "phase": 2,
+        "remaining": 75,
+        "blink": true,
+        "removed": true,
+        "effects": ["0x45fe10"]
+      },
+      {
+        "tick": 79,
+        "phase": 2,
+        "remaining": 74,
+        "blink": true,
+        "removed": true,
+        "effects": []
+      },
+      {
+        "tick": 153,
+        "phase": 3,
+        "remaining": 75,
+        "blink": false,
+        "removed": false,
+        "effects": ["0x45fb80", "0x467c90"]
+      },
+      {
+        "tick": 228,
+        "phase": 0,
+        "remaining": 75,
+        "blink": true,
+        "removed": false,
+        "effects": []
+      },
+      {
+        "tick": 303,
+        "phase": 1,
+        "remaining": 75,
+        "blink": false,
+        "removed": false,
+        "effects": ["0x467c90"]
+      }
+    ],
+    "platform": [
+      {
+        "tick": 1,
+        "height": -4.0,
+        "remaining": 296,
+        "active": true,
+        "down": true,
+        "passengerY": 16.0
+      },
+      {
+        "tick": 74,
+        "height": -296.0,
+        "remaining": 4,
+        "active": true,
+        "down": true,
+        "passengerY": -276.0
+      },
+      {
+        "tick": 75,
+        "height": -200.0,
+        "remaining": 100,
+        "active": true,
+        "down": false,
+        "passengerY": -280.0
+      },
+      {
+        "tick": 76,
+        "height": -196.0,
+        "remaining": 104,
+        "active": true,
+        "down": false,
+        "passengerY": -280.0
+      },
+      {
+        "tick": 124,
+        "height": -4.0,
+        "remaining": 296,
+        "active": true,
+        "down": false,
+        "passengerY": -280.0
+      },
+      {
+        "tick": 125,
+        "height": 0.0,
+        "remaining": 300,
+        "active": false,
+        "down": false,
+        "passengerY": -280.0
+      },
+      {
+        "tick": 126,
+        "height": 0.0,
+        "remaining": 300,
+        "active": false,
+        "down": false,
+        "passengerY": -280.0
+      }
+    ],
+    "limitations": [
+      "Audio, mesh registration and rendering setters intercepted; synthetic object state."
+    ]
+  },
+  "versionAudit": {
+    "date": "2026-12-04",
+    "sourceVersion": "V3.10",
+    "versionStringAddress": "0x50b888",
+    "readme": "Hamsterball/readme.html: Version 3.10; changelog 3.10 Vista Compatibility",
+    "comparisonWith30": "No second 3.0 executable or LevelDark file available; geometry equality not established."
+  },
+  "neonLightingParameters": {
+    "evidence": "Static x86 reading: 0x42936b..0x429379; 0x4293be; 0x47ebc3..0x47ecd4",
+    "diffuse": [10, 10, 0],
+    "specular": [0, 0, 0],
+    "rangeSource": 400,
+    "attenuation": [0, 0.04, 0],
+    "limitations": "Babylon fragment lighting; original fixed-function vertex lighting is not pixel-identical."
+  },
+  "neonContactsAudit": {
+    "code": "0x429990..0x429c2a",
+    "checkpoints": [
+      {
+        "player": 0,
+        "contact": "E:LIGHTSOFF<suffix>",
+        "lights": [false, true],
+        "offCount": 1,
+        "cooldowns": [100, 0, 0],
+        "floorPhase": 2,
+        "effects": ["0x45fb80"]
+      },
+      {
+        "player": 0,
+        "contact": "E:LIGHTSOFF",
+        "lights": [false, true],
+        "offCount": 1,
+        "cooldowns": [100, 0, 0],
+        "floorPhase": 2,
+        "effects": []
+      },
+      {
+        "player": 1,
+        "contact": "E:LIGHTSOFF",
+        "lights": [false, false],
+        "offCount": 2,
+        "cooldowns": [100, 0, 0],
+        "floorPhase": 2,
+        "effects": []
+      },
+      {
+        "player": 0,
+        "contact": "E:LIGHTSON",
+        "lights": [true, false],
+        "offCount": 1,
+        "cooldowns": [100, 100, 0],
+        "floorPhase": 2,
+        "effects": []
+      },
+      {
+        "player": 1,
+        "contact": "E:LIGHTSON",
+        "lights": [true, true],
+        "offCount": 0,
+        "cooldowns": [100, 100, 0],
+        "floorPhase": 2,
+        "effects": ["0x45fe10"]
+      },
+      {
+        "player": 0,
+        "contact": "E:ZOOP<suffix>",
+        "lights": [true, true],
+        "offCount": 0,
+        "cooldowns": [100, 100, 100],
+        "floorPhase": 2,
+        "effects": []
+      },
+      {
+        "player": 0,
+        "contact": "E:ZOOP",
+        "lights": [true, true],
+        "offCount": 0,
+        "cooldowns": [100, 100, 100],
+        "floorPhase": 2,
+        "effects": []
+      }
+    ],
+    "limitations": "Synthetic objects; case-insensitive prefix comparison CRT, sound, light device setters, update-list insert/remove, and base contact intercepted. No native collision solver executed."
+  },
+  "neonOpeningAudit": {
+    "entry": "0x40dfa0",
+    "stop": "0x40fc7c",
+    "checkpoints": [
+      {
+        "tick": 1,
+        "introComplete": false,
+        "remaining": 2,
+        "phase": 0,
+        "visited": ["0x40e376", "0x429c30", "0x40fbc0", "0x44c2b0"]
+      },
+      {
+        "tick": 2,
+        "introComplete": false,
+        "remaining": 1,
+        "phase": 0,
+        "visited": ["0x40e376", "0x429c30", "0x40fbc0", "0x44c2b0"]
+      },
+      {
+        "tick": 3,
+        "introComplete": false,
+        "remaining": 75,
+        "phase": 1,
+        "visited": ["0x40e376", "0x429c30", "0x40fbc0", "0x44c2b0"]
+      }
+    ],
+    "limitations": "Synthetic board with introComplete=false and one live floor. Stops after props before remaining board logic. Keyboard query and sound intercepted; no rendering or full camera timing measured."
+  },
+  "neonDecalAudit": {
+    "date": "2026-12-04",
+    "code": "0x46eb18..0x46ee61, calls 0x4601e0 and SetMaterial at0x4603d4",
+    "samples": [
+      {
+        "name": "T:STARTSPOT",
+        "nativeSetMaterial": [
+          [
+            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            1.0, 1.0, 1.0, 0.0
+          ]
+        ]
+      },
+      {
+        "name": "T:WARNING(NOCOLLIDE)",
+        "nativeSetMaterial": [
+          [
+            0.5882353186607361, 0.5882353186607361, 0.5882353186607361, 1.0,
+            0.5882353186607361, 0.5882353186607361, 0.5882353186607361, 1.0,
+            0.0, 0.0, 0.0, 0.0, 0.9921569228172302, 0.9921569228172302,
+            0.9921569228172302, 1.0, 0.0
+          ]
+        ]
+      }
+    ],
+    "limitations": "Synthetic T-pass list with material values from local LevelDark. Context tint disabled; device calls, depth bias helper and material cache intercepted; no GPU or complete native frame. Does not establish why the supplied Gold video shows yellow.",
+    "presentationDecision": "Tint only STARTSPOT and WARNING emission yellow in Neon to follow supplied video; preserve original red/green strength, alpha and textures. Babylon diffuse texture already modulates emission; omit additive emissiveTexture."
+  }
+}

@@ -1,3 +1,4 @@
+import { createNeonMechanisms } from './createNeonMechanisms';
 import {
   writeUpVacuumShake,
   collectUpVacuums,
@@ -195,7 +196,7 @@ export function createHamsterballSimulation(
 ): RemasterSimulationLike {
   const safeGroups = collectHamsterballSafeGroups(world.markers);
   const towerContacts =
-    course.index === 5
+    course.index === 5 || course.index === 7
       ? world.batches.flatMap((batch, index) => {
           const trigger = parseTowerTrigger(batch.name);
           return trigger
@@ -237,6 +238,10 @@ export function createHamsterballSimulation(
   });
   const propAngles = movingProps.map(() => 0);
   const propHeights = movingProps.map(() => 0);
+  const neon =
+    course.index === 7
+      ? createNeonMechanisms(world, movingProps, random)
+      : undefined;
   const upLifters = movingProps.flatMap((prop, index) =>
     prop.motion === 'upLifter'
       ? [
@@ -398,6 +403,15 @@ export function createHamsterballSimulation(
   let phase: RemasterPhase = 'opening';
   let openingElapsed = 0;
   let playElapsed = 0;
+  let neonElapsed = 0;
+
+  function advanceNeon(dt: number, events: RemasterEvent[]): void {
+    if (!neon) return;
+    const before = Math.floor(neonElapsed / HAMSTERBALL_TICK_SECONDS + 1e-7);
+    neonElapsed += dt;
+    const after = Math.floor(neonElapsed / HAMSTERBALL_TICK_SECONDS + 1e-7);
+    for (let n = before; n < after; n++) neon.tick(players, physics, events);
+  }
   let remainingTime = course.timerSeconds;
   let timerFrozen = false;
   let lastCountdownSec = -1;
@@ -560,6 +574,7 @@ export function createHamsterballSimulation(
     physics.resetBadBalls?.();
     physics.resetHamsterballProps?.();
     propHeights.fill(0);
+    neon?.reset();
     for (const vacuum of vacuums) vacuum.state = initialUpVacuum();
     cylinderRolling.fill(false);
     for (const cylinder of cylinders) {
@@ -612,6 +627,7 @@ export function createHamsterballSimulation(
   syncSpawns();
 
   function buildSnapshot(events: RemasterEvent[]): RemasterSnapshot {
+    neon?.heights(propHeights);
     const playerSnaps: RemasterPlayerState[] = players.map((p, index) => ({
       id: p.id,
       life: p.life,
@@ -656,10 +672,11 @@ export function createHamsterballSimulation(
       startLiftPhase: undefined,
       bridgePhase: playElapsed,
       hamsterballActors: actorPoses,
+      ...(neon ? { hamsterballNeon: neon.snapshot() } : {}),
       ...(chomperOrigin
         ? { hamsterballChomper: towerChomperPose(chomper) }
         : {}),
-      ...(upLifters.length || timeButtons.length
+      ...(upLifters.length || timeButtons.length || neon
         ? { hamsterballPropHeights: [...propHeights] }
         : {}),
       ...(towerProps.length || cylinders.length
@@ -733,6 +750,7 @@ export function createHamsterballSimulation(
       arena = createHamsterballArenaState(course.timerSeconds);
       openingElapsed = 0;
       playElapsed = 0;
+      neonElapsed = 0;
       bridgeSupported.fill(-1);
       propAngles.fill(0);
       for (const catapult of catapults) {
@@ -777,6 +795,8 @@ export function createHamsterballSimulation(
       }
 
       if (phase === 'opening') {
+        // Native40e376 ->429c30 ->40fbc0 updates props during the flyover.
+        advanceNeon(dt, events);
         openingElapsed += dt;
         if (openingElapsed >= openingDuration) {
           phase = 'playing';
@@ -789,6 +809,7 @@ export function createHamsterballSimulation(
       }
 
       let chomperBitten = false;
+      advanceNeon(dt, events);
       const previousPlayElapsed = playElapsed;
       playElapsed += dt;
       const nativeUpdates =
@@ -1385,6 +1406,7 @@ export function createHamsterballSimulation(
             y: p.position.y + radius,
             z: p.position.z,
           };
+          neon?.contact(p, center, events);
           if (
             p.collisionRadius < REMASTER_PHYSICS.marbleRadius &&
             vacuumPopouts.some((mesh) =>

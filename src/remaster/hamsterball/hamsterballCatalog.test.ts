@@ -13,12 +13,12 @@ import {
 describe('ChaChaBall campaign catalog', () => {
   it('chains available courses in catalog order and ends after the final course', () => {
     expect(HAMSTERBALL_COURSES.map((course) => course.index)).toEqual([
-      1, 4, 2, 3, 5, 6,
+      1, 4, 2, 3, 5, 6, 7,
     ]);
     expect(getNextHamsterballCourse(1)).toBe(getHamsterballCourse(4));
     expect(getNextHamsterballCourse(4)).toBe(getHamsterballCourse(2));
-    expect([1, 4, 2, 3, 5, 6].map(getHamsterballCourseNumber)).toEqual([
-      1, 2, 3, 4, 5, 6,
+    expect([1, 4, 2, 3, 5, 6, 7].map(getHamsterballCourseNumber)).toEqual([
+      1, 2, 3, 4, 5, 6, 7,
     ]);
     expect(getHamsterballCourseNumber(99)).toBe(99);
     expect(getHamsterballCourse(4)).toMatchObject({
@@ -56,7 +56,7 @@ describe('ChaChaBall campaign catalog', () => {
 
 it('includes Tower exactly once in the campaign and direct menu', () => {
   expect(HAMSTERBALL_MENU_COURSES.map((c) => c.index)).toEqual([
-    1, 4, 2, 3, 5, 6,
+    1, 4, 2, 3, 5, 6, 7,
   ]);
   expect(getHamsterballCourse(5)).toMatchObject({
     name: 'Tower Race',
@@ -139,7 +139,7 @@ it('provides Tower Arena separately from the race campaign with native mechanism
   );
 });
 
-it('chains Tower into Up exactly once and ends the campaign after Up', () => {
+it('chains Tower into Up exactly once and continues into Neon', () => {
   expect(HAMSTERBALL_UP_RACE).toMatchObject({
     index: 6,
     meshWorldFile: 'LevelUp.MESHWORLD',
@@ -176,6 +176,19 @@ it('chains Tower into Up exactly once and ends the campaign after Up', () => {
     HAMSTERBALL_UP_RACE,
   ]);
   expect(getHamsterballCourseNumber(6)).toBe(6);
-  expect(getNextHamsterballCourse(6)).toBeUndefined();
+  expect(getNextHamsterballCourse(6)).toBe(getHamsterballCourse(7));
   expect(getNextHamsterballCourse(5)).toBe(HAMSTERBALL_UP_RACE);
+});
+
+it('keeps Up Arena separate from the campaign and loads its native LIFTER86 mechanism', () => {
+  const arena = getHamsterballCourse(103)!;
+  expect(arena.kind).toBe('arena');
+  expect(arena.unlockCourseIndex).toBe(6);
+  expect(arena.musicIndex).toBe(6);
+  expect(
+    arena.subMeshes?.filter((ref) => matchesHamsterballMarker('LIFTER86', ref)),
+  ).toHaveLength(1);
+  expect(getNextHamsterballCourse(103)).toBeUndefined();
+  expect(getNextHamsterballCourse(7)).toBeUndefined();
+  expect(HAMSTERBALL_COURSES).not.toContain(arena);
 });

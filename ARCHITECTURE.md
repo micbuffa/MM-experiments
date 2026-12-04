@@ -1472,3 +1472,45 @@ le relais de vitesse. Aucun changement de collider ou de filtre global.
 Le backend possède également un booléen de contact par bille et par step ; pour
 Up, hasContact inclut ce contact transitoire, même si Ended intervient dans un
 sous-pas ultérieur. Teleport/reset le nettoient, dispose libère les observateurs.
+
+## Premier raccord Up Arena et calcul Neon — 3 décembre 2026
+
+Up Arena réutilise le cycle `hamsterballUpLifter` et ses collisions/passagers,
+avec86unités source lues dans LIFTER86. Le catalogue103 ne rejoint pas la
+campagne ; il utilise le secret6 déjà persisté et les ressources communes des
+arènes2P. La scène et le backend existants restent propriétaires des ressources.
+`hamsterballNeonLight` porte uniquement le calcul pur float32 de la position
+native des lumières par joueur. Sa sortie est injectée et réutilisable ; il
+ne crée aucun éclairage ni observer et n’est pas encore raccordé à une scène.
+L’inventaire de préparation vit dans `scripts/audit-hamsterball-next.mjs` ;
+il lit les données locales sans participer au runtime ou au build public.
+
+## Neon : mécanismes et transition finale — 3 décembre 2026
+
+`hamsterballNeonMechanics` porte les états natifs purs ; `createNeonMechanisms`
+possède les états de chaque prop, les cooldowns/lumières des deux joueurs et
+les déclencheurs préparés une fois. La simulation appelle ses ticks11ms depuis
+son horloge existante, lui transmet les contacts, puis publie visibilité/lumières
+et hauteurs dans le snapshot. Le backend possède les formes des planchers et
+retire/restaure leur référence sans les détruire ; le reset restaure toutes les
+collisions, dispose libère les corps/formes avec la scène comme auparavant.
+Le rendu possède les deux PointLight et les matériaux émissifs ; il consomme les
+snapshots sans créer de timer, observer ou boucle. La scène détruit ces ressources.
+
+Audit du4décembre : Neon possède un accumulateur11ms continu pendant
+l'introduction et le jeu ; passer l'introduction conserve le reliquat, reset
+le remet à zéro. Les commandes/chronomètres restent suspendus pendant le survol.
+`hamsterballNeonRendering.NeonLightFalloff`, plugin appartenant au matériau,
+remplace uniquement l'atténuation des StandardMaterial de cette scène Neon :
+couleur jaune, intensité10, portée10, atténuation1/(1,6×distance monde).
+Les shaders des autres scènes restent indépendants ; aucune modification
+globale du ShaderStore, nouvelle boucle ou nouvelle texture.
+`hamsterballNeonMaterials` porte l’adaptation vidéo STARTSPOT/WARNING en jaune,
+appliquée uniquement à la création des matériaux Neon. Les textures diffuses
+modulent aussi leur émission ; aucune copie en emissiveTexture, qui ajouterait
+du blanc dans StandardMaterial9.33.2.
+
+`hamsterballSessionTransition` calcule hors DOM la destination, les scores et
+le report de temps. Up6mène à Neon7dans la campagne ; après Neon, le chemin
+existant retourne au titre. Les arènes restent indépendantes. Les modules Neon
+et de transition sont inclus dans la couverture V8 sans changement de seuil.

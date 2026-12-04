@@ -53,7 +53,7 @@ test('ChaChaBall level 2 menu starts the original Gerbil Groove intro and loop',
   const snap = page.waitForResponse(
     (response) => response.url().endsWith('/Sounds/Snap.ogg') && response.ok(),
   );
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -326,7 +326,7 @@ test('ChaChaBall level 1 introduction fits the boy in a portrait viewport', asyn
   await page.setViewportSize({ width: 430, height: 900 });
   await page.goto('/remaster.html');
   await expect(page.locator('#hud-status')).toHaveText('ATTRACT');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -384,9 +384,9 @@ test('Dizzy Race loads native mechanisms and music in the real menu', async ({
     ),
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await expect(
     page.locator('.hb-course-row').filter({ hasText: 'Dizzy Race' }),
   ).toBeVisible();
@@ -900,7 +900,7 @@ for (const fps of [30, 60, 120])
   });
 
 for (const mode of ['1P', '2P'] as const)
-  test(`ChaChaBall campaign chains Tower into Up in ${mode}, preserving scores and time`, async ({
+  test(`ChaChaBall campaign chains Up into Neon and returns to title in ${mode}, preserving scores and time`, async ({
     page,
   }) => {
     test.skip(
@@ -915,18 +915,20 @@ for (const mode of ['1P', '2P'] as const)
     page.on('pageerror', (error) => errors.push(String(error)));
     const levels: number[] = [];
     page.on('response', (response) => {
-      const match = /\/Levels\/Level([1234]|Cascade|Up)\.MESHWORLD$/.exec(
+      const match = /\/Levels\/Level([1234]|Cascade|Up|Dark)\.MESHWORLD$/.exec(
         response.url(),
       );
       if (match && response.ok())
         levels.push(
-          match[1] === 'Up'
-            ? 6
-            : match[1] === 'Cascade'
-              ? 4
-              : match[1] === '4'
-                ? 5
-                : Number(match[1]),
+          match[1] === 'Dark'
+            ? 7
+            : match[1] === 'Up'
+              ? 6
+              : match[1] === 'Cascade'
+                ? 4
+                : match[1] === '4'
+                  ? 5
+                  : Number(match[1]),
         );
     });
     // Test-only goal relocation exercises the real simulation, loader and UI.
@@ -956,7 +958,7 @@ for (const mode of ['1P', '2P'] as const)
       },
     );
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(6);
+    await expect(page.locator('.hb-course-row')).toHaveCount(7);
     await page.locator('#btn-hamsterball-menu').click();
     await page
       .locator('.hb-course-row')
@@ -1069,6 +1071,25 @@ for (const mode of ['1P', '2P'] as const)
     await expect(page.locator('#hud-level-label')).not.toContainText('APERÇU');
     await page.keyboard.press('Space');
     await expect(page.locator('#hud-status')).toHaveText('GOAL!');
+    await expect(page.locator('#banner-sub')).toContainText('Neon Race');
+    const upScore1 = await page.locator('#hud-score').textContent();
+    const upScore2 = Number.parseInt(
+      (await page.locator('#hud-score-p2').textContent())!,
+      10,
+    );
+    await expect(page.locator('#hud-level-label')).toContainText(
+      'CHACHABALL 7',
+      { timeout: 10000 },
+    );
+    await expect(page.locator('#level-select')).toHaveValue('hb-7');
+    await expect(page.locator('#btn-players')).toHaveText(`Mode: ${mode}`);
+    await expect(page.locator('#hud-score')).toHaveText(upScore1!);
+    if (mode === '2P')
+      await expect(page.locator('#hud-score-p2')).toContainText(
+        `${upScore2} ·`,
+      );
+    await page.keyboard.press('Space');
+    await expect(page.locator('#hud-status')).toHaveText('GOAL!');
     await expect(page.locator('#banner-sub')).toContainText(
       'All available ChaChaBall',
     );
@@ -1085,10 +1106,11 @@ for (const mode of ['1P', '2P'] as const)
     expect(times[1]).toEqual(mode === '1P' ? [55] : [55, 55]);
     for (const t of times[2]!) expect(t).toBeGreaterThan(100);
     for (const t of times[3]!) expect(t).toBeGreaterThan(140);
-    expect(times).toHaveLength(6);
+    expect(times).toHaveLength(7);
+    for (const t of times[6]!) expect(t).toBeGreaterThan(230);
     for (const t of times[5]!) expect(t).toBeGreaterThan(200);
     for (const t of times[4]!) expect(t).toBeGreaterThan(170);
-    expect(levels).toEqual([1, 4, 2, 3, 5, 6]);
+    expect(levels).toEqual([1, 4, 2, 3, 5, 6, 7]);
     expect(errors).toEqual([]);
   });
 
@@ -1126,14 +1148,14 @@ test('Pipsqueak persists and loads the native easy Dizzy variants and original t
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page.getByLabel('ChaChaBall difficulty').selectOption('pipsqueak');
   await expect(
     page.locator('.hb-course-row').filter({ hasText: 'Dizzy Race' }),
   ).toContainText('50s');
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.getByLabel('ChaChaBall difficulty')).toHaveValue(
     'pipsqueak',
@@ -1220,7 +1242,7 @@ test('GlueStuck really loops during tar sinking and stops on leaving the course'
     await context.close();
     return buffer.duration;
   });
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -1306,7 +1328,7 @@ test('the original secret persists after reload and opens a playable two-player 
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
   await page
@@ -1367,7 +1389,7 @@ test('the original secret persists after reload and opens a playable two-player 
   });
   await page.screenshot({ path: '/tmp/chachaball-secret-unlocked.png' });
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeEnabled();
   // Revisit the lock with an already persisted unlock: announcement is per run.
@@ -1381,7 +1403,7 @@ test('the original secret persists after reload and opens a playable two-player 
   await expect(page.locator('#banner-title')).toHaveText('ARENA UNLOCKED!');
   await expect(page.locator('#remaster-banner')).toBeVisible();
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await expect(page.locator('#hud-level-label')).toContainText('DIZZY ARENA');
@@ -1626,7 +1648,7 @@ test('native Dizzy Arena has a rotating solid center, themed stands, elimination
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page.locator('#btn-hb-dizzy-arena').click();
   await page.keyboard.press('Space');
@@ -1765,7 +1787,7 @@ test('ChaCha and brown-haired Dédé cheer in the forward-only two-player introd
     );
   }
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -1847,7 +1869,7 @@ test('the native-width secret platforms can be crossed without bouncing off and 
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -2186,7 +2208,7 @@ test('Cascade Race uses its orange original course, bumper response and native m
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('.hb-course-name')).toHaveText([
     'Level 1 · Beginner Race',
@@ -2195,6 +2217,7 @@ test('Cascade Race uses its orange original course, bumper response and native m
     'Level 4 · Dizzy Race',
     'Level 5 · Tower Race',
     'Level 6 · Up Race',
+    'Level 7 · Neon Race',
   ]);
   await page
     .locator('.hb-course-row')
@@ -3365,7 +3388,7 @@ for (const mode of ['1P', '2P'] as const)
         failures.push(r.url());
     });
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(6);
+    await expect(page.locator('.hb-course-row')).toHaveCount(7);
     await page.locator('#btn-hamsterball-menu').click();
     const tower = page
       .locator('.hb-course-row')
@@ -3421,7 +3444,7 @@ for (const mode of ['1P', '2P'] as const)
         failures.push(r.url());
     });
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(6);
+    await expect(page.locator('.hb-course-row')).toHaveCount(7);
     await page.locator('#btn-hamsterball-menu').click();
     const up = page.locator('.hb-course-row').filter({ hasText: 'Up Race' });
     await expect(up).not.toContainText('aperçu en cours');
@@ -4207,7 +4230,7 @@ test('Tower secret persists separately from Dizzy and unlocks its own playable a
     },
   );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await page
     .locator('.hb-course-row')
@@ -4284,7 +4307,7 @@ for (const mode of ['1P', '2P'] as const)
       },
     );
     await page.goto('/remaster.html');
-    await expect(page.locator('.hb-course-row')).toHaveCount(6);
+    await expect(page.locator('.hb-course-row')).toHaveCount(7);
     await page.locator('#btn-hamsterball-menu').click();
     await page
       .locator('.hb-course-row')
@@ -4865,7 +4888,7 @@ test('Tower Arena unlocks separately and runs its native maces,20-unit catapult 
       },
     );
   await page.goto('/remaster.html');
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-tower-arena')).toBeDisabled();
   await page.evaluate(() =>
@@ -4880,7 +4903,7 @@ test('Tower Arena unlocks separately and runs its native maces,20-unit catapult 
     ),
   );
   await page.reload();
-  await expect(page.locator('.hb-course-row')).toHaveCount(6);
+  await expect(page.locator('.hb-course-row')).toHaveCount(7);
   await page.locator('#btn-hamsterball-menu').click();
   await expect(page.locator('#btn-hb-dizzy-arena')).toBeDisabled();
   await page.locator('#btn-hb-tower-arena').click();

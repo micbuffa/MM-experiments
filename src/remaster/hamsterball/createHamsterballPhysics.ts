@@ -259,6 +259,10 @@ export async function createHamsterballPhysics(
 
   const propAngles = new Map<number, number>();
   const propHeights = new Map<number, number>();
+  const neonColliders = new Map<
+    number,
+    { body: PhysicsBody; shape: PhysicsShapeMesh }
+  >();
 
   // Animated kinematic props (e.g. Level 2 drawbridge hinged at local origin).
   // Moving props use their original triangle geometry; no enlarged box deck.
@@ -299,8 +303,12 @@ export async function createHamsterballPhysics(
     // overrides the sphere's MAXIMUM restitution mode.
     const isSecret = prop.motion === 'secret' || prop.motion === 'secretUnlock';
     const isGroundSupport =
-      isSecret || prop.motion === 'upLifter' || prop.motion === 'upTimeButton';
+      isSecret ||
+      prop.motion.startsWith('neon') ||
+      prop.motion === 'upLifter' ||
+      prop.motion === 'upTimeButton';
     shape.material =
+      prop.motion.startsWith('neon') ||
       prop.motion === 'upLifter' ||
       prop.motion === 'upTimeButton' ||
       prop.motion === 'upSpeedCylinder' ||
@@ -327,7 +335,8 @@ export async function createHamsterballPhysics(
           };
     const body = new PhysicsBody(
       mesh,
-      prop.motion === 'upLifter' ||
+      prop.motion.startsWith('neon') ||
+        prop.motion === 'upLifter' ||
         prop.motion === 'upTimeButton' ||
         prop.motion === 'upSpeedCylinder' ||
         prop.motion === 'swirl' ||
@@ -341,6 +350,7 @@ export async function createHamsterballPhysics(
     );
     body.shape = shape;
     if (prop.motion === 'upSpeedCylinder') cylinderBodies.add(body);
+    if (prop.motion === 'neonFloor') neonColliders.set(pIdx, { body, shape });
     ownedMeshes.push(mesh);
     ownedShapes.push(shape);
     ownedBodies.push(body);
@@ -348,6 +358,7 @@ export async function createHamsterballPhysics(
     // the player explicitly; spinning a tessellated Havok shell ratchets its rim
     // into the sphere and injects vertical impulses absent from that rule.
     if (
+      prop.motion !== 'neonFloor' &&
       prop.motion !== 'upSpeedCylinder' &&
       prop.motion !== 'swirl' &&
       prop.motion !== 'arenaSwirl' &&
@@ -565,6 +576,11 @@ export async function createHamsterballPhysics(
         inertiaCaps[index] = cap;
       }
     },
+    setHamsterballPropSolid(index, solid) {
+      const col = neonColliders.get(index);
+      if (col && (col.body.shape !== null) !== solid)
+        col.body.shape = solid ? col.shape : null;
+    },
     setHamsterballPropHeight(index, offset) {
       propHeights.set(index, offset);
     },
@@ -574,6 +590,7 @@ export async function createHamsterballPhysics(
     resetHamsterballProps() {
       propAngles.clear();
       propHeights.clear();
+      for (const { body, shape } of neonColliders.values()) body.shape = shape;
       propTime = 0;
     },
     step(dt: number): void {
@@ -603,6 +620,7 @@ export async function createHamsterballPhysics(
             tmpPropQuat,
           );
           if (
+            col.motion === 'neonPlatform' ||
             col.motion === 'upLifter' ||
             col.motion === 'upTimeButton' ||
             col.motion === 'waterwheel' ||
@@ -611,7 +629,11 @@ export async function createHamsterballPhysics(
             // Native mechanisms replace their pose directly. TELEPORT prevents
             // Havok from synthesizing a launch from their prescribed displacement.
             col.body.disablePreStep = false;
-            if (col.motion === 'upLifter' || col.motion === 'upTimeButton')
+            if (
+              col.motion === 'neonPlatform' ||
+              col.motion === 'upLifter' ||
+              col.motion === 'upTimeButton'
+            )
               col.mesh.position.y =
                 col.originVec.y + (propHeights.get(col.index) ?? 0);
             col.mesh.rotationQuaternion!.copyFrom(tmpPropQuat);

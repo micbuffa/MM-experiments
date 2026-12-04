@@ -1,5 +1,48 @@
 # Validation
 
+## 3 décembre 2026 — Neon et fin de campagne
+
+- Oracles natifs réellement exécutés : cycle des planchers (3/78/153/228/303),
+  125updates des plateformes et transport sans le saut100du modèle. Preuves
+  numériques sans binaire/dump ajoutées au fichier Up Arena/Neon existant.
+- Tests de logique : phases/collisions, déclenchements non répétables, transport,
+  cooldowns par joueur, compteur partagé, reset, mix positionnel et transition.
+  Modules métier supplémentaires inclus en V8 ; seuils90% inchangés.
+- `npm run check` final réussi :1046tests/164fichiers. Couverture
+  95,31% statements /91,57% branches /96,87% fonctions /95,79% lignes ;
+  format, lint, TypeScript et build réussis. Avertissement chunks BabylonJS conservé.
+- Chrome ciblé3/3réussi (35,7s) : Up Race→Neon→ATTRACT en1P/2P avec scores,
+  temps et mode conservés ;18colliders disparaissants, retour/reset des formes,
+  émissivité réelle, extinction J1indépendante deJ2 et nettoyage de scène.
+- Complément : deux billes atteignent le vrai GOAL Neon sans le relocaliser ;
+  deux événements GOAL et phase finished, ciblé1/1réussi (2s).
+- Suite initiale154scénarios :153réussis ; une attente de six noms dans le menu
+  Cascade a été étendue à sept, ciblage1/1réussi (2,2s). Suite finale154/154réussie
+  (3min), sans reprise ni exclusion.
+- Paquet contributeur323assets/67,8MiB, musique A8 locale69,972s. Preview statique
+  finale11/11réussie (22,2s), dont Neon et les trois arènes disponibles.
+- Inspection Chrome158/Metal : départ Neon et matériaux/éclairage inspectés.
+  Arrivée réelle affichéeGOALdans l’application1P, zéro erreur JS, capture
+  `/tmp/mm-neon-real-goal.png` (spawn déplacé, géométrie GOAL inchangée).
+  Photos/snapshots programmatiques, pas une traversée jouée. Restent à Michel :
+  parcours intégral, écoute et confort au trackpad, duel Up Arena.
+- Aucune publication de ce nouvel incrément à ce stade.
+
+## 3 décembre 2026 — Premier incrément local Up Arena/Neon
+
+- Oracles natifs exécutés : ascenseur86 sur trois cycles154updates ; positions
+  des lumières Neon pour deux joueurs puis un. Preuves numériques dans
+  `third_party/hamsterball-up-arena-neon-evidence.json`, sans dump/binaire.
+- `npm run check` réussi :1035tests/161fichiers, couverture
+  95,21/91,49/96,77/95,70%, format/lint/types/build OK.
+- Chrome Up Arena ciblé1/1réussi : secret indépendant, mode2P, poses natives,
+  modèle/racine synchronisés, scène détruite au retour au titre. Capture inspectée.
+- Chrome complet153/153réussi (2,9min), sans reprise ni exclusion.
+- Build contributeur311assets/54,8MiB, preview statique10/10réussie (20,9s).
+- Neon : calcul des lumières testé, mécanismes et contacts non raccordés ; aucun
+  parcours Neon jouable annoncé. Duel réel Up Arena encore à valider par Michel.
+- Ces modifications de portage restent locales ; version publiquecfe9033.
+
 ## 3 décembre 2026 — Publication et partage des effets
 
 - Source `cfe9033`, Pages `51daf0f` built ; version publique conforme.
@@ -3733,3 +3776,78 @@ Cette stratégie explique les ombres qui bougent et est un coût de rendu plausi
 fois, et rendu dynamique séparé pour la bille et les drapeaux. Aucun changement
 de lumière ou de qualité n'a encore été livré ; la stabilité de l'image et le
 gain réel devront être comparés sur un GPU matériel.
+
+## Neon : timings et déclencheurs — 4 décembre 2026
+
+Michel rapporte une traversée humaine réussie, puis des timings suspects.
+Oracle x86 complémentaire réellement exécuté : les trois mises à jour d'un
+board en introduction appellent le plancher et passent du délai3à2,1,puis75
+avec phase1. Callback contacts exécuté en1P/2P synthétiques : compteur commun,
+lumières séparées, cooldowns et préfixes avec suffixes confirmés. Les limites
+d'interception sont consignées dans l'audit et le JSON ; pas de solveur natif.
+Régression unitaire : animation pendant l'intro, reliquat11ms au saut, reset,
+contacts suffixés. Les cycles précédents75/5/125updates restent vérifiés.
+
+## Neon : couleur, halo, version et géométrie — 4 décembre 2026
+
+Source identifiée V3.10 dans le programme et le readme. Pas de seconde version3.0
+à comparer ; lien vidéo demandé. Import direct du MESHWORLD, aucune différence
+de géométrie entre versions certifiée. Lumière native jaune(10,10,0), portée400,
+atténuation(0,.04,0) lues dans le code. Correction des lumières Babylon blanches
+et du halo trop large. Plugin limité aux matériaux Neon, testé avec NullEngine.
+Chrome ciblé1/1 réussi : shader compilé avec la décroissance native, couleur/gain/
+portée/hémisphère vérifiés, collisions/reset/lumières séparées et vrai GOAL2P.
+Capture chargée et inspectée : `/tmp/mm-neon-light-corrected.png`, damier jaune/noir
+et halo local ; deux lumières actives. Capture initiale avant chargement des
+textures trop précoce, remplacée par attente de scène prête et de deux frames.
+Le rendu par sommet original et celui par fragment Babylon ne sont pas identiques ;
+comparaison1P à cadrage identique et vidéo restent à poursuivre avec la référence.
+
+`npm run check` réussi :1048tests/165fichiers, couverture
+95,32/91,62/96,87/95,80%, format/lint/types/build réussis. Journal
+`/tmp/mm-neon-audit-check.log`. Avertissement de chunks volumineux existant.
+Chrome ciblé : `/tmp/mm-neon-audit-browser.log`. Suite Chrome complète154/154
+réussie en2,9min, `/tmp/mm-neon-audit-full.log`. Capture1P sans scanlines
+inspectée : `/tmp/mm-neon-yellow-1p.png`, zéro erreur JS, seule la lumièreJ1
+active. Damier jaune/noir et halo local confirmés. Le décalque de départ reste
+blanc dans le port alors que la capture originale le montre jaune ; son matériau
+source est émissif blanc. Ce point n’est pas déclaré conforme ni recoloré sans
+identifier l’éventuelle surcharge native.
+
+## Comparaison avec la vidéo Neon de Michel — 4 décembre 2026
+
+Vidéo locale75,488s/30fps examinée par vues d'ensemble et séquences denses
+24–30s/41–54s. Repères du tracé concordants ; premier pont avec six plots et
+balcon circulaire comparés dans Chrome avec simulation ordinaire sur points
+sûrs. Pas de nouvelle preuve de différence de géométrie entre versions.
+Extinction/retour du halo au chemin sombre visibles ; aucune nouvelle durée
+exacte mesurée depuis ces seuls30fps. Flèches jaunes confirmées, encore blanches
+dans le port. Vidéo+160s/PAR80 contre données locales TIME30/PAR25 : cause
+inconnue. Voir l'audit pour métadonnées, SHA256, passages et limites.
+Une troisième capture Chrome a échoué sur un timeout de sélection du menu ;
+aucune suite navigateur complète n'a été relancée pour cette revue sans code.
+
+`npm run check` relancé après cette revue documentaire :1048tests/165fichiers,
+format/lint/types/couverture/build réussis ; `/tmp/mm-neon-video-check.log`.
+Avertissement de taille des chunks inchangé ; `git diff --check` réussi.
+
+## Décalques Neon et livraison — 4 décembre 2026
+
+Passe native T exécutée sur matériaux locaux, SetMaterial blanc enregistré ;
+contexte synthétique et périphérique intercepté, pas d'image native complète.
+Adaptation de présentation STARTSPOT/WARNING à la vidéo, puis suppression
+de la contribution blanche additive d'emissiveTexture dans Babylon9.33.2.
+Neuf tests purs réussis. Chrome ciblé1/1 réussi : pixels GPU réellement lus,
+matériaux jaunes/texturés, mécanismes/reset/lumières/GOAL ; capture inspectée
+`/tmp/mm-neon-light-corrected.png`. Première correction des seules propriétés
+jaunes insuffisante visuellement à cause de la seconde texture émissive ;
+le contrôle GPU ajouté couvre ce défaut. Suite complète et paquet à vérifier
+avant la publication. Journal ciblé : `/tmp/mm-neon-decals-browser.log`.
+
+Validation finale des décalques et du lot : `npm run check` réussi,1057tests
+/166fichiers ; couverture95,32/91,63/96,87/95,80%, tous les seuils conservés.
+Build contributeur323assets/67,8MiB ; Chrome sur paquet statique11/11 réussi
+(22,8s). Journaux `/tmp/mm-neon-decals-check.log`,
+`/tmp/mm-neon-decals-package.log`, `/tmp/mm-neon-decals-preview.log`.
+
+Suite Chrome complète154/154 réussie en3min ; `/tmp/mm-neon-decals-full.log`.

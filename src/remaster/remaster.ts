@@ -1,5 +1,5 @@
 import { speedCylinderHeading } from './hamsterball/hamsterballSpeedCylinder';
-import { hamsterballTimeCarry } from './hamsterball/hamsterballTimer';
+import { nextHamsterballSession } from './hamsterball/hamsterballSessionTransition';
 import {
   HAMSTERBALL_ASSET_BASE,
   HAMSTERBALL_AVAILABLE,
@@ -269,6 +269,10 @@ async function bootRemaster() {
     {
       index: 102,
       button: document.querySelector<HTMLButtonElement>('#btn-hb-tower-arena'),
+    },
+    {
+      index: 103,
+      button: document.querySelector<HTMLButtonElement>('#btn-hb-up-arena'),
     },
   ];
   function updateHbProgressUi() {
@@ -845,6 +849,9 @@ async function bootRemaster() {
                     ),
                   }
                 : {}),
+              ...(ref.motion === 'neonFloor'
+                ? { neonDormant: marker.name.trim() === 'DFLOOR4' }
+                : {}),
               ...(ref.motion === 'upLifter'
                 ? {
                     lifterTravelSource:
@@ -1364,23 +1371,18 @@ async function bootRemaster() {
           } else {
             autoAdvanceTimer -= dt;
             if (autoAdvanceTimer <= 0) {
-              const next = getNextHamsterballCourse(activeHamsterballCourse);
+              const next = nextHamsterballSession(
+                activeHamsterballCourse,
+                latestSnap.players,
+              );
               if (next) {
                 autoAdvancing = true;
-                const scores: [number, number] = [
-                  latestSnap.players[0]?.score ?? 0,
-                  latestSnap.players[1]?.score ?? 0,
-                ];
-                void loadHamsterballLevel(next.index, twoPlayers, scores, [
-                  hamsterballTimeCarry(
-                    getHamsterballCourseNumber(next.index),
-                    latestSnap.players[0]?.remainingTime ?? 0,
-                  ),
-                  hamsterballTimeCarry(
-                    getHamsterballCourseNumber(next.index),
-                    latestSnap.players[1]?.remainingTime ?? 0,
-                  ),
-                ]).finally(() => {
+                void loadHamsterballLevel(
+                  next.index,
+                  twoPlayers,
+                  next.scores,
+                  next.times,
+                ).finally(() => {
                   autoAdvancing = false;
                 });
               } else if (

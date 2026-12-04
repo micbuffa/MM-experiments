@@ -10,6 +10,7 @@ import {
 } from './hamsterballCatalog';
 import { createHamsterballSimulation } from './createHamsterballSimulation';
 import type { ParsedMeshWorld } from './parseMeshWorld';
+import { emptyWorldFixture } from './hamsterballTestFixtures';
 
 function makeMockWorld(): ParsedMeshWorld {
   return {
@@ -94,6 +95,36 @@ function makeStubPhysics(): RemasterPhysicsBackend & {
   };
   return stub;
 }
+
+it('runs Neon floors during the opening and preserves sub-tick time through skip and reset', () => {
+  const model = emptyWorldFixture();
+  const sim = createHamsterballSimulation(
+    makeMockWorld(),
+    getHamsterballCourse(7)!,
+    makeStubPhysics(),
+    false,
+    [0, 0],
+    () => 0,
+    [{ world: model, origin: { x: 100, y: 0, z: 0 }, motion: 'neonFloor' }],
+  );
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([true]);
+  sim.step(0.005, []);
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([true]);
+  sim.step(0.006, []);
+  expect(sim.snapshot.phase).toBe('opening');
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([false]);
+  sim.step(0.044, []);
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([true]);
+  sim.reset();
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([true]);
+  sim.step(0.005, []);
+  sim.skipOpening();
+  sim.step(0.006, []);
+  expect(sim.snapshot.phase).toBe('playing');
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([false]);
+  sim.step(0.044, []);
+  expect(sim.snapshot.hamsterballNeon!.visible).toEqual([true]);
+});
 
 describe('createHamsterballSimulation', () => {
   it('requires the center of GOAL, rejects its edges and awards arrival only once', () => {

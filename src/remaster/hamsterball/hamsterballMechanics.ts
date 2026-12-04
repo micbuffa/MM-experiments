@@ -12,6 +12,7 @@ export interface HamsterballEnemyPhysics {
   setHamsterballInertia?(index: 0 | 1, cap: number): void;
   setHamsterballMarbleSmall?(index: 0 | 1, small: boolean): void;
   setHamsterballPropHeight?(index: number, offset: number): void;
+  setHamsterballPropSolid?(index: number, solid: boolean): void;
   setHamsterballPropAngle?(index: number, radians: number): void;
 }
 

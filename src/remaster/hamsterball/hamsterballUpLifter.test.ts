@@ -10,6 +10,19 @@ import {
 // with audio-device calls skipped and an empty passenger list.
 for (const [travel, cycle, checkpoints] of [
   [
+    86,
+    154,
+    [
+      [60, 1, 86, 0],
+      [61, 1, 83, 3],
+      [88, 1, 2, 84],
+      [89, 2, 50, 86],
+      [139, 3, 86, 86],
+      [153, 3, 2, 2],
+      [154, 0, 60, 0],
+    ],
+  ],
+  [
     150,
     185,
     [

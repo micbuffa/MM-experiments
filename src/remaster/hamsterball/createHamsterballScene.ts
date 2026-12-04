@@ -1,3 +1,7 @@
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { NeonLightFalloff } from './hamsterballNeonRendering';
+import { neonMaterialEmission } from './hamsterballNeonMaterials';
+import { writeNeonPlayerLightPosition } from './hamsterballNeonLight';
 import { hamsterballSunDirection } from './hamsterballSunDirection';
 import { createPracticeCatchUpLabel } from '../../rendering/createPracticeCatchUpLabel';
 import { setShadowGeneratorRefresh } from '../../rendering/createPracticeSun';
@@ -73,6 +77,7 @@ export function createHamsterballScene(
   movingProps: readonly HamsterballMovingProp[] = [],
 ): HamsterballSceneView {
   const scene = new Scene(engine);
+  const isNeon = world.markers.some((m) => m.name.startsWith('NEONPLATFORM'));
   const background = world.backgroundColor ?? [0.65, 0.85, 0.7];
   scene.clearColor = new Color4(...background, 1);
   scene.fogMode = Scene.FOGMODE_LINEAR;
@@ -85,7 +90,7 @@ export function createHamsterballScene(
     new Vector3(0.25, 1, -0.2),
     scene,
   );
-  hemi.intensity = 0.78;
+  hemi.intensity = isNeon ? 0 : 0.78;
   hemi.diffuse = new Color3(1.0, 0.98, 1.0);
   hemi.groundColor = new Color3(0.38, 0.28, 0.45);
 
@@ -103,7 +108,22 @@ export function createHamsterballScene(
     world.courseBounds.maxY + 45,
     (world.courseBounds.minZ + world.courseBounds.maxZ) * 0.5 - 25,
   );
-  sun.intensity = 1.05;
+  sun.intensity = isNeon ? 0 : 1.05;
+  const neonLights = isNeon
+    ? [1, 2].map((id) => {
+        const light = new PointLight(
+          `hb-neon-light-${id}`,
+          Vector3.Zero(),
+          scene,
+        );
+        // Native0x42936b..379 / 0x4293be: yellow diffuse10,10,0; range400.
+        light.diffuse.set(1, 1, 0);
+        light.specular.set(0, 0, 0);
+        light.intensity = 10;
+        light.range = 10;
+        return light;
+      })
+    : [];
   sun.diffuse = new Color3(1.0, 0.99, 0.96);
 
   // Keep the shadow projection fixed so scenery shadows stay anchored in the world.
@@ -115,7 +135,7 @@ export function createHamsterballScene(
   // 2048² uses one quarter of the shadow-map texels of 4096². The actors still
   // cast animated shadows, but update them at half the display refresh rate.
   const shadows = new ShadowGenerator(2048, sun);
-  setShadowGeneratorRefresh(shadows, 'half-rate');
+  setShadowGeneratorRefresh(shadows, isNeon ? 'once' : 'half-rate');
   shadows.usePercentageCloserFiltering = true;
   shadows.transparencyShadow = true;
   shadows.bias = 0.0005;
@@ -140,6 +160,7 @@ export function createHamsterballScene(
     readonly noShadow: boolean;
     readonly bumper: string;
     readonly diffuse: readonly [number, number, number];
+    readonly emissive: readonly [number, number, number];
     readonly indices: number[];
   }
   const buckets = new Map<string, Bucket>();
@@ -161,7 +182,8 @@ export function createHamsterballScene(
     const dg = Math.round(d.g * 20) / 20;
     const db = Math.round(d.b * 20) / 20;
     const bumper = batch.name.startsWith('N:BUMPER') ? batch.name : '';
-    const key = `${isGoal ? 'goal' : ''}|${bumper}|${texName ?? 'solid'}|${isDecal ? 'd' : isWall ? 'w' : 's'}|${batch.noShadow ? 'ns' : 'sh'}|${dr},${dg},${db}`;
+    const e = isNeon ? neonMaterialEmission(batch) : { r: 0, g: 0, b: 0 };
+    const key = `${e.r},${e.g},${e.b}|${isGoal ? 'goal' : ''}|${bumper}|${texName ?? 'solid'}|${isDecal ? 'd' : isWall ? 'w' : 's'}|${batch.noShadow ? 'ns' : 'sh'}|${dr},${dg},${db}`;
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
@@ -173,6 +195,7 @@ export function createHamsterballScene(
         noShadow: batch.noShadow,
         bumper,
         diffuse: [d.r, d.g, d.b],
+        emissive: [e.r, e.g, e.b],
         indices: [],
       };
       buckets.set(key, bucket);
@@ -247,6 +270,11 @@ export function createHamsterballScene(
       : bucket.isWall
         ? new Color3(0.08, 0.08, 0.12)
         : new Color3(0.28, 0.25, 0.34);
+    if (isNeon) {
+      mat.emissiveColor.set(...bucket.emissive);
+      // StandardMaterial already modulates emission by the diffuse texture.
+      // An emissiveTexture would ADD a second white emission (Babylon9.33.2).
+    }
     mesh.material = mat;
     if (bucket.isGoal) goalMaterials.push(mat);
     if (bucket.bumper) {
@@ -311,6 +339,10 @@ export function createHamsterballScene(
           Math.max(0.15, d.g),
           Math.max(0.15, d.b),
         );
+      }
+      if (isNeon) {
+        const e = neonMaterialEmission(batch);
+        mat.emissiveColor.set(e.r, e.g, e.b);
       }
       if (batch.name.startsWith('N:UNLOCKSECRET')) {
         mesh.position.y = SECRET_UNLOCK_TILE_LIFT;
@@ -591,6 +623,10 @@ export function createHamsterballScene(
 
   const forwardAxis = new Vector3(0, 0, 1);
 
+  if (isNeon)
+    for (const material of scene.materials)
+      if (material instanceof StandardMaterial) new NeonLightFalloff(material);
+
   return {
     scene,
     camera: {
@@ -608,6 +644,15 @@ export function createHamsterballScene(
     },
     sync(snapshot: RemasterSnapshot, dtSeconds: number) {
       animTime += dtSeconds;
+      for (let i = 0; i < neonLights.length; i++) {
+        const light = neonLights[i]!;
+        const player = snapshot.players[i];
+        light.setEnabled(
+          !!player && (snapshot.hamsterballNeon?.lights[i] ?? true),
+        );
+        if (player)
+          writeNeonPlayerLightPosition(player.position, light.position);
+      }
       for (const material of goalMaterials) {
         if (snapshot.goalOwner !== undefined) {
           material.diffuseColor.set(0.35, 1, 0.4);
@@ -776,9 +821,17 @@ export function createHamsterballScene(
                   prop.index,
                   prop.swirlDegreesPerTick,
                 );
-        if (prop.motion === 'upLifter' || prop.motion === 'upTimeButton')
+        if (
+          prop.motion === 'neonPlatform' ||
+          prop.motion === 'upLifter' ||
+          prop.motion === 'upTimeButton'
+        )
           prop.root.position.y =
             prop.originY + (snapshot.hamsterballPropHeights?.[prop.index] ?? 0);
+        if (prop.motion === 'neonFloor')
+          for (const mesh of prop.meshes)
+            mesh.isVisible =
+              snapshot.hamsterballNeon?.visible[prop.index] ?? true;
         if (prop.motion === 'secret' || prop.motion === 'secretUnlock')
           for (const mesh of prop.meshes)
             mesh.visibility =

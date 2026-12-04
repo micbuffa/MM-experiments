@@ -1,5 +1,137 @@
 # Handoff
 
+## Livraison Up Arena et Neon, décalques corrigés — 4 décembre 2026
+
+- Nouvelle étape autorisée par Michel : correction, validation puis commit/push/
+  déploiement du lot local Up Arena + Neon.
+- Passe T native exécutée avec matériaux locaux : émissions blanches au
+  SetMaterial. Limites explicites, pas de surcharge jaune native démontrée.
+- Adaptation vidéo ciblée STARTSPOT/WARNING : émission jaune, forces rouge/vert
+  et alpha conservées ; textures/fichiers source inchangés, aucun filtre global.
+- Correction Babylon9.33.2 : retirer la copie diffuse→emissiveTexture qui ajoutait
+  du blanc. DiffuseTexture module déjà la couleur émissive dans ce shader.
+- Neuf tests unitaires du module pur inclus dans la couverture. Chrome ciblé1/1
+  réussi avec lecture des pixels GPU ; capture2P aux flèches jaunes inspectée.
+- `npm run check` final réussi :1057tests/166fichiers, couverture
+  95,32/91,63/96,87/95,80%, format/lint/types/build réussis. Paquet contributeur
+  323assets/67,8MiB ; preview statique11/11 (22,8s). Journaux
+  /tmp/mm-neon-decals-check.log, -package.log et -preview.log.
+- Suite Chrome complète154/154 réussie (3min), /tmp/mm-neon-decals-full.log.
+  Publication en cours ; public encore sur l’ancienne version avant livraison.
+
+## Vidéo Neon reçue et comparée — 4 décembre 2026
+
+- Vidéo locale fournie par Michel :75,488s,960×720/30fps, titre Gold sans
+  version exacte. Lien retrouvé dans ses métadonnées :G35GlHKZK0E.
+- Repères concordants : quatre descentes circulaires, premier pont/six plots,
+  balcon circulaire, deux groupes TRODE, blackout à43–50s et arrivée. Deux
+  scènes Chrome comparées depuis les vrais points sûrs ; aucun autre tracé
+  confirmé. Audit détaillé et limites dans hamsterball-up-arena-neon-audit.md.
+- Vidéo :+160s au départ et PAR80 ; données locales TIME30/PAR25. Cause
+  inconnue, ne pas attribuer cela à une version ou à des cycles différents.
+- Écart visuel confirmé : flèches jaunes dans la vidéo, blanches dans le port.
+  La vidéo ne prouve pas la surcharge de matériau à appliquer ; à analyser.
+- `npm run check` relancé et réussi,1048tests/165fichiers ; journal
+  /tmp/mm-neon-video-check.log.
+- Aucun code changé dans cet incrément documentaire ; vidéo/captures restent
+  locales. Une troisième capture Chrome a échoué sur la sélection du menu ;
+  pas de nouvelle traversée complète annoncée.
+- Prochaine action : identifier le traitement natif des décalques STARTSPOT/
+  WARNING avant de corriger leur blanc ; conserver le tracé importé.
+
+## Audit Neon : timings, éclairage et version — 4 décembre 2026
+
+- Michel a réussi une traversée humaine ; il signale des timings suspects et
+  fournit une capture originale montrant un damier jaune/noir et un halo jaune.
+- Source identifiée : PC V3.10, chaîne native à0x50b888 et readme3.10.
+  Aucun second binaire/fichier LevelDark3.0 disponible : ne pas affirmer une
+  identité de géométrie entre3.0 et3.10. Lien/passage YouTube demandé à Michel.
+- Écart confirmé et corrigé : lumière blanche/portée24/gain2,5 remplacés par
+  jaune/gain10/portée10 et atténuation native1/(1,6×distance monde). Hémisphère
+  artificielle supprimée dans Neon. Plugin de matériau local, aucun ShaderStore
+  global modifié. Rendu Babylon par fragment, original par sommet : pas de
+  certification pixel par pixel. Capture Chrome jaune inspectée en2P.
+- Écart d'horloge confirmé par exécution x86 :40dfa0→40e376→429c30→40fbc0
+  appelle44c2b0 alors que introComplete=false. Les planchers avancent désormais
+  pendant le survol ; reliquat11ms conservé au saut, reset testé.
+- Callback429990 exécuté : lumières séparées, compteur commun du pont,
+  cooldowns100updates, insertion au premier OFF/retrait au dernier ON confirmés.
+  Préfixes LIGHTSOFF/ON/ZOOP acceptés avec suffixes, comme l'original.
+- Oracles synthétiques et limites ajoutés à la preuve JSON ; scripts/dumps
+  restent dans/tmp. Les cycles75updates et le transport125updates restent
+  conformes aux oracles antérieurs. Phases initiales aléatoires ; introduction
+  de présentation10s, pas de synchronisation absolue annoncée avec une vidéo.
+- `npm run check` réussi :1048tests/165fichiers ; couverture
+  95,32/91,62/96,87/95,80%. Chrome Neon ciblé1/1 réussi, shader réellement compilé.
+  Suite Chrome complète154/154 réussie (2,9min),/tmp/mm-neon-audit-full.log.
+  Capture1P sans scanlines inspectée :/tmp/mm-neon-yellow-1p.png, zéro erreur JS,
+  seule la lumièreJ1 active. Le damier et le halo sont jaunes ; le décalque de
+  départ reste blanc dans le port, jaune sur la capture fournie : point visuel
+  restant à expliquer, sans recoloration spéculative de la texture source.
+- Changements locaux non committés ; prochain point : comparer la section
+  YouTube fournie à la géométrie importée directement des MESHWORLD.
+
+## Neon raccordée, Up Race → Neon → accueil — 3 décembre 2026
+
+- Demande confirmée : Up Race6enchaîne sur Neon7, puis retour au titre ; Up
+  Arena103reste indépendante. Scores, temps et mode1P/2P conservés entre courses.
+- Neon est dans le catalogue/menu, avec musiqueA8 préparée par
+  `python3 scripts/prepare-hamsterball-music.py --song level7` :69,972s, boucle0.
+  Pas de nouveau gain/solveur ; Havok et les commandes existants sont conservés.
+- `hamsterballNeonMechanics` : états purs des planchers, plateformes et lumières.
+  `createNeonMechanisms` : propriétaire des18planchers/électrodes,4plateformes,
+  contacts/cooldowns et compteur partagé. Ticks11ms depuis l’horloge existante.
+- Oracle natif exécuté pour les planchers et le transport des plateformes, ajouté
+  aux preuves numériques `third_party/hamsterball-up-arena-neon-evidence.json`.
+  Collisions retirées/restaurées via PhysicsBody.shape, sans recréer les formes.
+  Les états dormants et collisions de DFLOOR4 restent distincts de sa visibilité.
+- Rendu : émissivité jaune originale, deux lumières de joueur, extinction J1/J2
+  indépendante ; portée/intensité sont une adaptation Babylon documentée.
+  Sons originaux et gain positionnel existant, secret Neon persisté séparément.
+- `hamsterballSessionTransition` porte la politique pure, avec tests du report
+  des scores/temps et de la fin après Neon. Aucun écran Victory3D sur cette fin.
+- Chrome ciblé3/3 : enchaînement1P/2P et vrai rendu/collisions/lumières Neon.
+  GOAL natif vérifié avec deux billes sans déplacer sa géométrie (ciblé1/1).
+  Première suite154scénarios :153réussis, une attente de menu limitée à six noms
+  corrigée ; régression Cascade ciblée1/1réussie. Suite finale154/154réussie
+  (3min), `/tmp/mm-neon-browser-final.log`.
+- `npm run check` final :1046tests/164fichiers ; couverture
+  95,31/91,57/96,87/95,79%, format/lint/types/build réussis.
+  `/tmp/mm-neon-final-check.log`. Avertissement de chunks BabylonJS conservé.
+- Build contributeur323assets/67,8MiB, `/tmp/mm-neon-final-package.log`.
+  Paquet statique final11/11réussi (22,2s), `/tmp/mm-neon-preview-final.log`.
+  Captures Neon inspectées ; vrai GOAL affiché dans l’application1P, zéro erreur
+  JS, `/tmp/mm-neon-real-goal.png` (spawn de test sur l’arrivée originale).
+- Nouveau portage local, non commité/non déployé. Public :cfe9033/Pages51daf0f ;
+  partage VGM04a70bf poussé, CI verte. Aucun ROM/BIOS/dump ajouté au dépôt.
+- Prochaine action : traversée intégrale et confort par Michel, duel Up Arena,
+  puis livraison de ce nouvel incrément. Les tests d’enchaînement déplacent les
+  GOAL pour isoler la transition ; ils ne prouvent pas une traversée humaine.
+
+## Premier incrément local Up Arena et Neon — 3 décembre 2026
+
+- Partage VGM poussé dans04a70bf, CI47194693008réussie ; site publié
+  toujourscfe9033/Pages51daf0f.
+- Up Arena locale raccordée : index103, secret6, musique6, ascenseur LIFTER86,
+  caméra commune et réapparitions2P. Source native0x425350/0x425570 ; cycle86
+  exécuté en x86 : haut89, descente139, bas154updates.
+- Neon : fichiers LevelDark/DFloor1..4/Trode/NeonPlatform/FlickRing inventoriés ;
+  fonction pure de placement des lumières testée contre l’oracle x86. Pas encore
+  de parcours Neon jouable ou de nouvel asset Neon publié.
+- Audit : `docs/remaster/hamsterball-up-arena-neon-audit.md`. Commande :
+  `node scripts/audit-hamsterball-next.mjs`. Les outils Python, scripts natifs et
+  dumps restent sous/tmp ; preuves numériques seules dans third_party.
+- Chrome Up Arena ciblé1/1réussi, capture inspectée. Duel humain et transport
+  des deux joueurs dans cette arène à valider.
+- `npm run check` :1035tests/161fichiers réussis ; couverture
+  95,21/91,49/96,77/95,70%. Build contributeur311assets/54,8MiB ; preview10/10
+  réussie (20,9s). Logs `/tmp/mm-up-arena-neon-check.log` et
+  `/tmp/mm-up-arena-preview.log`. Chrome complet153/153réussi (2,9min),
+  `/tmp/mm-up-arena-neon-browser-full.log`. Portage en cours, non commité/non
+  déployé ; la publication précédente et le partage VGM sont terminés.
+- Prochain incrément : oracles des planchers/électrodes/plateformes Neon et
+  des contacts LIGHTSOFF/ON et ZOOP, puis intégration et musique A8.
+
 ## Publication et suite demandée — 3 décembre 2026
 
 - Optimisations poussées : source `cfe90333c891df8caa22e1ec12c7359e400cbc24`.

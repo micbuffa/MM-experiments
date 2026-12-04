@@ -236,6 +236,10 @@ export type RemasterEvent =
       readonly type: 'hamsterballSfx';
       readonly player: 1 | 2;
       readonly sound:
+        | 'NeonRide'
+        | 'NeonFlicker'
+        | 'lightsoff'
+        | 'Zoopdown'
         | 'DropIn'
         | 'Popout'
         | 'PipeBump1'
@@ -325,6 +329,10 @@ export interface RemasterSnapshot {
   readonly openingProgress: number;
   readonly startLiftPhase: StartLiftPhase | undefined;
   readonly bridgePhase: number;
+  readonly hamsterballNeon?: {
+    readonly visible: readonly boolean[];
+    readonly lights: readonly boolean[];
+  };
   readonly hamsterballChomper?: {
     readonly angle: number;
     readonly height: number;

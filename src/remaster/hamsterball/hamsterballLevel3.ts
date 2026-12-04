@@ -295,6 +295,8 @@ export interface HamsterballNativeProp {
   readonly world: ParsedMeshWorld;
   readonly origin: Vec3;
   readonly motion:
+    | 'neonPlatform'
+    | 'neonFloor'
     | 'upLifter'
     | 'upTimeButton'
     | 'upSpeedCylinder'
@@ -314,6 +316,7 @@ export interface HamsterballNativeProp {
     | 'secretUnlock';
   readonly yaw?: number;
   readonly swirlDegreesPerTick?: number;
+  readonly neonDormant?: boolean;
   readonly lifterTravelSource?: number;
   readonly cylinderHeadingDegrees?: number;
 }

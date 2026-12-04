@@ -60,7 +60,7 @@ Open **`http://127.0.0.1:5173/remaster.html`** to play the standalone Remaster (
 
 ## ChaChaBall : musique et mécanismes Hamsterball locaux
 
-Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy → Tower → Up** après
+Les parcours ChaChaBall s'enchaînent automatiquement **Beginner → Cascade → Intermediate → Dizzy → Tower → Up → Neon** après
 l'arrivée, en conservant les scores et le mode 1P/2P. Le délai est de 3,2 secondes ;
 **Space** (ou un tap sur le terrain) permet de continuer immédiatement. Le dernier
 parcours disponible ramène pour le moment à l'écran titre, sans saisie de high score. Une défaite ChaChaBall revient également à cet accueil, sans écran de victoire Marble Madness. Choisir directement un parcours
@@ -95,10 +95,10 @@ compteur de chute, même s'ils se terminent avant la fin de l'image.
 Havok reste une adaptation du solveur original.
 Le survol est abaissé à 24 unités au-dessus du point visé, avec son
 orientation retournée de 180° et une arrivée alignée sur le jeu.
-La campagne conserve scores et temps de Tower vers Up. Après Up, retour
-provisoire à l'écran titre. La traversée complète et le confort des commandes
+La campagne conserve scores et temps de Tower vers Up, puis d’Up vers Neon.
+Après Neon, retour à l’écran titre. La traversée complète et le confort des commandes
 restent à tester par Michel. Son secret est
-sauvegardé séparément ; l'arène Up reste à porter.
+sauvegardé séparément ; Up Arena a désormais un premier raccord local.
 Pour explorer sans limite de temps, utiliser **Timer: Frozen (T)**.
 Musique locale : `python3 scripts/prepare-hamsterball-music.py --song level6`.
 
@@ -113,11 +113,12 @@ compteur, avant réserve de campagne) :
 | Dizzy        |        50 |     45 |       40 |
 | Tower        |        45 |     40 |       35 |
 | Up           |        40 |     35 |       30 |
+| Neon         |        40 |     35 |       30 |
 
 Le temps restant est reporté de Cascade vers Intermediate, puis aux parcours
 suivants. Une sélection directe au menu démarre sans réserve.
 [Audit des durées et de la cadence native](docs/remaster/hamsterball-times-audit.md).
-Les six allocations et le report de temps font partie du build de test.
+Les sept allocations et le report de temps font partie du build de test.
 
 Le menu propose Pipsqueak, Normal et Frenzied, sauvegardés localement. Dans
 Dizzy Race, le passage caché près du goudron mène à SECRETUNLOCK : après
@@ -133,7 +134,11 @@ reconstruction après mort. Le commit de la version servie est indiqué dans
 [version.json](https://micbuffa.github.io/MM-experiments/remaster/version.json).
 Pour lancer un parcours,
 ouvrir le menu **ChaChaBall**, puis choisir **1P** ou **2P** à côté d'un parcours.
-L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Les deux arènes utilisent une caméra commune.
+L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Up Arena se débloque séparément par le secret d’Up Race. Les trois arènes utilisent une caméra commune.
+Neon reprend l’éclairage jaune et les cycles de mécanismes contrôlés dans le
+programme local. Les décalques STARTSPOT/WARNING sont adaptés à la vidéo de
+référence ; l’origine de leur différence de couleur entre cette vidéo et nos
+matériaux locaux reste indéterminée.
 
 Le build standard conserve les ressources Hamsterball en local. Pour construire
 la variante de test avec ses niveaux, textures, sons et musiques préparées :
@@ -144,7 +149,7 @@ PLAYWRIGHT_CHANNEL=chrome npx playwright test --config=playwright.chachaball.con
 ```
 
 Cette commande produit `dist-remaster/` avec un dossier `chachaball/` statique.
-Elle demande les ressources de l'installation `Hamsterball/` et les six WAV
+Elle demande les ressources de l'installation `Hamsterball/` et les sept WAV
 préparés ci-dessous. Elle échoue si un fichier requis manque. L'exécutable,
 les archives d'installation et les sauvegardes ne sont pas inclus. Les données
 originales restent attribuées à Raptisoft ; elles ne sont pas ajoutées à la branche
@@ -183,8 +188,16 @@ reste fixe ; les bornes de projection couvrent tout le parcours, y compris
 Tower et Up. La validation locale comprend 1032 tests unitaires, 152 tests
 Chrome et 9 tests du paquet statique.
 
-Prochain incrément proposé : **Up Arena**, pour compléter le secret déjà
-sauvegardé ; puis **Neon Race**, pour prolonger la campagne après Up.
+**Up Arena ·2P** reste un duel indépendant, débloqué par le secret Up. Son
+ascenseur86unités, sa musique et sa caméra commune sont raccordés en local.
+**Neon Race est la septième course**, après Up Race, et reste sélectionnable en
+1P/2P. Quatre plateformes déclenchées, cinq planchers et treize électrodes
+clignotants, lumières par joueur, sons et musique originaux sont raccordés.
+Les scores et le temps sont conservés depuis Up ; après Neon, retour à l’accueil.
+Cette nouvelle version reste locale à ce stade ; traversée et confort à tester
+par Michel. [Audit du portage](docs/remaster/hamsterball-up-arena-neon-audit.md).
+Musique Neon seule : `python3 scripts/prepare-hamsterball-music.py --song level7`.
+Inventaire local : `node scripts/audit-hamsterball-next.mjs`.
 
 Ces parcours proposent uniquement la caméra **ChaChaBall**. Le survol va de
 l'arrivée au départ, puis présente le garçon et son tee-shirt avant le départ.
@@ -192,7 +205,7 @@ l'arrivée au départ, puis présente le garçon et son tee-shirt avant le dépa
 maintenant la casse et le retour au point sûr, au lieu d'attendre uniquement le
 plancher global du niveau. Le délai/les fragments restent une adaptation visuelle.
 
-Les six parcours locaux (Beginner, Cascade, Intermediate, Dizzy, Tower et Up Race) utilisent les modèles et textures de l’installation
+Les sept parcours locaux (Beginner, Cascade, Intermediate, Dizzy, Tower, Up et Neon Race) utilisent les modèles et textures de l’installation
 `Hamsterball/`, ainsi que ses effets `.ogg`. Pour préparer leurs vraies musiques
 à partir du `Music.mo3` local : installer libopenmpt (`brew install libopenmpt`),
 puis lancer `python3 scripts/prepare-hamsterball-music.py`. Les WAV générés restent locaux dans le build standard ; la variante explicite

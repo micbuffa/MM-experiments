@@ -6,7 +6,7 @@ import {
 } from './hamsterballPublicAssets';
 import {
   HAMSTERBALL_MENU_COURSES,
-  HAMSTERBALL_DIZZY_ARENA,
+  HAMSTERBALL_ARENAS,
 } from './hamsterballCatalog';
 it('resolves contributor assets below the deployment subdirectory', () => {
   expect(hamsterballPublicAssetBase('./')).toBe('./chachaball/');
@@ -19,7 +19,7 @@ it('includes every playable course and referenced prop without shipping the inst
   const files = new Set(
     HAMSTERBALL_PUBLIC_LEVELS.map((name) => name + '.MESHWORLD'),
   );
-  for (const c of [...HAMSTERBALL_MENU_COURSES, HAMSTERBALL_DIZZY_ARENA]) {
+  for (const c of [...HAMSTERBALL_MENU_COURSES, ...HAMSTERBALL_ARENAS]) {
     expect(files.has(c.meshWorldFile)).toBe(true);
     for (const p of c.subMeshes ?? [])
       expect(files.has(p.meshWorldFile)).toBe(true);

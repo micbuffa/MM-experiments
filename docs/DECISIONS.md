@@ -1,5 +1,30 @@
 # Decisions and Evidence
 
+## Neon et transition Up Race → Neon → accueil — 3 décembre 2026
+
+Demande confirmée de Michel : Up Race, et non Up Arena, précède Neon. Le
+catalogue compte sept courses ; les arènes restent séparées. La politique pure
+`nextHamsterballSession` conserve les scores et le temps des joueurs. Après Neon,
+la présentation revient au titre existant, sans ouvrir Victory3D.
+
+Les cycles des planchers et plateformes ont été exécutés en x86 sur des objets
+synthétiques. Le port sépare visibilité et collision, conserve le saut de100
+unités de la plateforme sans le transmettre au passager, et utilise des formes
+Havok possédées/restaurables. Les lumières sont par joueur, avec compteur partagé
+pour le plancher caché. Sources, limites, preuves et adaptation photométrique :
+[audit Neon](remaster/hamsterball-up-arena-neon-audit.md).
+
+## Premier incrément Up Arena et Neon — 3 décembre 2026
+
+L’analyse native confirme que le LIFTER86 d’Up Arena utilise le constructeur
+partagé0x449ef0 et le même bloc de mise à jour que les ascenseurs Up. Le port
+réutilise ce mécanisme avec sa course86, sans créer une seconde physique.
+Le catalogue103 dépend du secret6 et reste hors campagne.
+Pour Neon, seul le placement natif des lumières par joueur est porté dans un
+calcul pur ; les contacts d’éclairage et mécanismes restent à analyser avant
+exposition du parcours. Sources, adresses, oracles, limites et fichiers :
+[Audit Up Arena/Neon](remaster/hamsterball-up-arena-neon-audit.md).
+
 ## Ombres ChaChaBall fixes et couverture des parcours — 3 décembre 2026
 
 La direction du soleil reste fixe ; sa projection est ajustée une seule fois
@@ -1639,3 +1664,35 @@ Le relevé hasContact de Up inclut les contacts fugitifs de ses sous-pas : Ended
 ne doit pas effacer l'événement qui réinitialise le compteur aérien. Ce correctif
 ne prolonge pas les chutes sans collision. Voir l'audit Up pour les adresses,
 mesures et limites de la traduction du solveur.
+
+## 4 décembre 2026 — Neon : reprendre la lumière et l'horloge natives
+
+La capture de Michel et le chargement de l'exécutable PC V3.10 confirment
+l'éclairage jaune. Reprendre diffuse(10,10,0), portée400source et atténuation
+(0,.04,0), plutôt qu'ajuster visuellement une lumière blanche. Un plugin local
+aux StandardMaterial Neon adapte le shader Babylon9.33.2 ; la scène possède
+les lumières et matériaux. Aucun shader global modifié ; les autres parcours
+gardent leur éclairage. Le calcul par fragment reste une limite connue face
+au rendu fixe par sommet d'origine.
+
+L'exécution40dfa0→429c30→40fbc0 prouve que les planchers avancent avant la fin
+de l'introduction. Neon conserve désormais son accumulateur11ms pendant
+le survol et le jeu ; reset le vide, passer le survol conserve le reliquat sans
+simuler artificiellement les secondes sautées. Commandes/temps restent gelés.
+Les préfixes de contacts avec suffixes sont acceptés comme le callback natif.
+La vidéo3.0 et les ressources3.10 ne sont pas déclarées identiques sans comparaison.
+
+## 4 décembre 2026 — Décalques Neon : référence vidéo et émission Babylon
+
+La passe T native isolée transmet des matériaux blancs depuis nos ressources
+locales ; elle ne prouve pas une surcharge jaune dans une frame complète.
+Suivre explicitement la vidéo de Michel pour STARTSPOT/WARNING avec une
+adaptation locale de leur émission : bleu0, rouge/vert/alpha inchangés, sources
+non modifiées. `hamsterballNeonMaterials` porte cette règle pure couverte à V8.
+Aucun traitement de noms dans le shader ni filtre jaune appliqué à toute la scène.
+
+Le shader StandardMaterial9.33.2 additionne sa texture émissive, puis module
+par la texture diffuse. La copie diffuse→émissive ajoutait du blanc : la retirer
+dans Neon et garder la texture diffuse suffit à préserver le dessin lumineux.
+Le test Chrome lit les pixels GPU pour couvrir cette différence entre propriétés
+de matériau et résultat visible.

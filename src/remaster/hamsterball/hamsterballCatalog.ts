@@ -1,6 +1,8 @@
 import type { HamsterballDifficulty } from './hamsterballProgress';
 import { nativeBridgePose } from './hamsterballBridge';
 export type HamsterballPropMotion =
+  | 'neonPlatform'
+  | 'neonFloor'
   | 'upLifter'
   | 'upTimeButton'
   | 'upSpeedCylinder'
@@ -296,15 +298,82 @@ export const HAMSTERBALL_UP_RACE: HamsterballCourseMeta = {
   camAngle: 0.33,
 };
 
+/** Seventh campaign race, native DarkBoard0x428e50. */
+export const HAMSTERBALL_NEON_RACE: HamsterballCourseMeta = {
+  id: 'hamsterball-neon',
+  index: 7,
+  name: 'Neon Race',
+  meshWorldFile: 'LevelDark.MESHWORLD',
+  musicIndex: 7,
+  subMeshes: [
+    {
+      markerName: 'NEONPLATFORM',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelDark-NeonPlatform.MESHWORLD',
+      motion: 'neonPlatform',
+    },
+    ...[1, 2, 3, 4].map((n) => ({
+      markerName: `DFLOOR${n}`,
+      meshWorldFile: `LevelDark-DFloor${n}.MESHWORLD`,
+      motion: 'neonFloor' as const,
+    })),
+    {
+      markerName: 'TRODE',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelDark-Trode.MESHWORLD',
+      motion: 'neonFloor',
+    },
+    {
+      markerName: 'SECRET',
+      meshWorldFile: 'Secret.MESHWORLD',
+      motion: 'secret',
+    },
+    {
+      markerName: 'SECRETUNLOCK',
+      meshWorldFile: 'Secret-Unlock.MESHWORLD',
+      motion: 'secretUnlock',
+    },
+  ],
+  timerSeconds: 30,
+  parSeconds: 25,
+  medals: { bronze: 65.8, silver: 55.3, gold: 46, weasel: 37.7 },
+  camAngle: 0,
+};
+
 export const HAMSTERBALL_COURSES: readonly HamsterballCourseMeta[] = [
   ...HAMSTERBALL_BASE_COURSES,
   HAMSTERBALL_UP_RACE,
+  HAMSTERBALL_NEON_RACE,
 ];
 export const HAMSTERBALL_MENU_COURSES = HAMSTERBALL_COURSES;
+
+/** Native Up arena0x425350/0x425570 reuses the race lifter with its86-unit marker. */
+export const HAMSTERBALL_UP_ARENA: HamsterballCourseMeta = {
+  id: 'hamsterball-arena-up',
+  index: 103,
+  kind: 'arena',
+  unlockCourseIndex: 6,
+  name: 'Up Arena',
+  meshWorldFile: 'Arena-Up.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'LIFTER',
+      markerMatch: 'prefix',
+      meshWorldFile: 'LevelUp-Lifter.MESHWORLD',
+      motion: 'upLifter',
+    },
+  ],
+  musicIndex: 6,
+  timerSeconds: 60,
+  parSeconds: 60,
+  medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
+  camAngle: 0.88,
+};
 
 export const HAMSTERBALL_ARENAS = [
   HAMSTERBALL_DIZZY_ARENA,
   HAMSTERBALL_TOWER_ARENA,
+  HAMSTERBALL_UP_ARENA,
 ];
 
 export function getHamsterballCourse(
@@ -316,7 +385,7 @@ export function getHamsterballCourse(
   );
 }
 
-/** Advance only within the available ChaChaBall campaign; no wrap at its end. */
+/** Advance through the race campaign; arenas remain independent and the last race ends at the title. */
 export function getNextHamsterballCourse(
   index: number,
 ): HamsterballCourseMeta | undefined {

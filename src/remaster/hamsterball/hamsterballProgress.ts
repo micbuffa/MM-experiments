@@ -6,6 +6,7 @@ export interface HamsterballProgress {
   readonly dizzyArenaUnlocked: boolean;
   readonly towerArenaUnlocked?: boolean;
   readonly upArenaUnlocked?: boolean;
+  readonly neonArenaUnlocked?: boolean;
 }
 export interface HamsterballStorage {
   getItem(key: string): string | null;
@@ -39,6 +40,9 @@ export function loadHamsterballProgress(
       difficulty,
       dizzyArenaUnlocked:
         'dizzyArenaUnlocked' in data && data.dizzyArenaUnlocked === true,
+      ...('neonArenaUnlocked' in data && data.neonArenaUnlocked === true
+        ? { neonArenaUnlocked: true }
+        : {}),
       ...('upArenaUnlocked' in data && data.upArenaUnlocked === true
         ? { upArenaUnlocked: true }
         : {}),
@@ -117,7 +121,9 @@ export function hamsterballSecretIsUnlocked(
       ? progress.towerArenaUnlocked === true
       : index === 6
         ? progress.upArenaUnlocked === true
-        : false;
+        : index === 7
+          ? progress.neonArenaUnlocked === true
+          : false;
 }
 export function unlockHamsterballSecret(
   progress: HamsterballProgress,
@@ -130,7 +136,9 @@ export function unlockHamsterballSecret(
       ? { ...progress, towerArenaUnlocked: true }
       : index === 6
         ? { ...progress, upArenaUnlocked: true }
-        : progress;
+        : index === 7
+          ? { ...progress, neonArenaUnlocked: true }
+          : progress;
 }
 
 /** Each arena requires the secret from its own race; unknown arenas stay locked. */

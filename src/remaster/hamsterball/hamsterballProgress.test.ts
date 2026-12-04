@@ -212,3 +212,24 @@ it('persists Up secret independently of Dizzy and Tower without enabling their a
   expect(saveHamsterballProgress(storage, up)).toBe(true);
   expect(loadHamsterballProgress(storage)).toEqual(up);
 });
+
+it('persists the Neon secret independently from Up, Tower and Dizzy', () => {
+  const progress = unlockHamsterballSecret(
+    { difficulty: 'normal', dizzyArenaUnlocked: false },
+    7,
+  );
+  expect(hamsterballSecretIsUnlocked(progress, 7)).toBe(true);
+  for (const other of [3, 5, 6])
+    expect(hamsterballSecretIsUnlocked(progress, other)).toBe(false);
+  let value = '';
+  const storage = {
+    getItem: () => value,
+    setItem: (_key: string, next: string) => {
+      value = next;
+    },
+  };
+  expect(saveHamsterballProgress(storage, progress)).toBe(true);
+  expect(hamsterballSecretIsUnlocked(loadHamsterballProgress(storage), 7)).toBe(
+    true,
+  );
+});

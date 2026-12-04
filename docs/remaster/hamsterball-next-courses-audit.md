@@ -3,9 +3,9 @@
 Première analyse locale du programme original, 1er décembre 2026. Travail
 préparatoire initial. État au 3 décembre : Tower Arena est publiée et Up Race
 est intégrée à la campagne, en sixième position après Tower. Les sections
-ci-dessous conservent la chronologie des preuves et corrections. Up Arena reste
-à porter : son secret est déjà sauvegardé. Incrément suivant proposé : cette
-arène, puis l’analyse native de Neon Race pour poursuivre la campagne.
+ci-dessous conservent la chronologie des preuves et corrections. Le premier
+raccord local d’Up Arena et la préparation Neon sont maintenant décrits dans
+[l’audit dédié](hamsterball-up-arena-neon-audit.md). Ils ne sont pas encore déployés.
 Exécutable SHA256 f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6.
 Les adresses ci-dessous désignent ce binaire ; aucun binaire/dump publié ici.
 

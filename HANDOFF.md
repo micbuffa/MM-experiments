@@ -22,7 +22,15 @@
   95,32/91,63/96,88/95,80%. Journaux/tmp/mm-neon-overlays-check.log et-browser.log.
 - Suite Chrome complète156/156 réussie (3min), puis contrôles ciblés stricts2/2
   :8/8points,18/18secteurs et24/24relevés de barrière. Paquet statique11/11
-  réussi (23,3s),323assets/67,8MiB. Livraison du correctif en cours.
+  réussi (23,3s),323assets/67,8MiB.
+- Livré : source5a262e0 sur Remaster, Pages2219ceb statutbuilt ; version.json
+  public confirme5a262e0cb25ee051cc6d9a06d6b37624f8c42e6a. Racine du site préservée.
+- Deux vues publiques inspectées, zéro erreur JavaScript :
+  /tmp/mm-neon-overlays-public-approach.png et-public-exit.png. Seul START1-1
+  est déplacé dans la réponse réseau de test ; application publiée et triangles
+  natifs conservés. Cette vérification ne constitue pas une traversée complète.
+- CI47307323424 encore en cours au dernier relevé. Prochaine action : Michel
+  peut recontrôler le passage sur la version publique corrigée.
 
 ## Livraison Up Arena et Neon, décalques corrigés — 4 décembre 2026
 

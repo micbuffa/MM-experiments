@@ -3890,3 +3890,12 @@ Paquet contributeur323assets/67,8MiB ; onze tests Chrome statiques réussis
 en23,3s. Journaux `/tmp/mm-neon-overlays-full.log`,
 `/tmp/mm-neon-overlays-strict.log`, `/tmp/mm-neon-overlays-package.log`,
 `/tmp/mm-neon-overlays-preview.log`.
+
+Correctif publié : code5a262e0, Pages2219ceb statutbuilt. Le version.json public
+confirme le SHA complet5a262e0cb25ee051cc6d9a06d6b37624f8c42e6a.
+Captures publiques des deux lieux inspectées, zéro erreur JavaScript :
+`/tmp/mm-neon-overlays-public-approach.png` et
+`/tmp/mm-neon-overlays-public-exit.png`. Le fixture ne modifie que START1-1 dans
+la réponse du MESHWORLD ; application publiée, triangles et états des mécanismes
+restent ordinaires. Pas de nouvelle traversée humaine certifiée. Racine
+historique Pages préservée ; CI47307323424 en cours au dernier relevé.

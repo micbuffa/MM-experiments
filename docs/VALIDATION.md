@@ -3941,3 +3941,34 @@ public exact. Treize tests Chrome sur le véritable site public réussis en1,9mi
 à/remaster/. CI47436618535 encore en cours pour les navigateurs, après réussite
 npm run check et installation Chromium. La tâche suivante autorisée est Expert
 Arena, puis Odd Race.
+
+## Expert Arena et correction du vent — 4 décembre 2026
+
+Implémentation : arène105débloquée par le secret Expert, quatre ventilateurs
+programmés par le scheduler natif, musique Fight!, duel2Pindépendant. Les
+fans ne se réveillent pas à proximité ; activation d’un seul à500 et arrêt de
+tous à0, puis délai1000..1499. L’ouverture ne décrémente pas le compteur.
+
+Correction Expert Race et Arena : le vent déplace la bille directement via
+le tampon player+2c0, consommé à4065e7 puis vidé, sans ajouter de vitesse.
+Oracle Unicorn exécuté : déplacement, vitesse préservée et effacement.
+Un test de régression distingue cette loi de l’ancienne accélération cumulée.
+
+Automatisé :1095tests/168fichiers, npm run check réussi ; couverture
+95,51/91,57/96,97/95,98% (déclarations/branches/fonctions/lignes).
+Chrome complet163/163 en3,1min : démarrage du vent, déplacement réel0,281167en
+10mises à jour avec vitesse horizontale nulle et joueur actif, émergence,
+décélération et reset. Menu défilant vérifié en360×500. Les trois réceptions
+du grand saut Expert à30/60/120Hz restent réussies après correction du vent.
+
+Build contributeur346assets/77,7MiB ; preview statique14/14 en25,7s. Huit
+courses/musiques et cinq arènes chargées sans routes locales. Logs/tmp/mm-expert-arena-
+{check,full-browser,package,preview}.log ; capture locale inspectée.
+Les fixtures ne certifient pas une partie humaine complète ni le confort au
+trackpad. Odd Race reste un audit initial, sans prétention de gameplay porté.
+CI47436618535 de la livraison précédente2c96291 : terminée avec succès.
+
+Dernière correction avant livraison : la boîte englobante des fans est remplacée
+par leur triangle strict natif. Oracle464e70 exécuté sur22points, puis régression
+unitaire, npm run check (1095tests), et Chrome Expert/Arena6/6 (6,9s).
+Logs/tmp/mm-expert-arena-final-{check,browser}.log.

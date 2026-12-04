@@ -271,6 +271,10 @@ async function bootRemaster() {
       button: document.querySelector<HTMLButtonElement>('#btn-hb-tower-arena'),
     },
     {
+      index: 105,
+      button: document.querySelector<HTMLButtonElement>('#btn-hb-expert-arena'),
+    },
+    {
       index: 104,
       button: document.querySelector<HTMLButtonElement>('#btn-hb-neon-arena'),
     },
@@ -1452,7 +1456,8 @@ async function bootRemaster() {
         ? latestSnap.hamsterballAmbient
         : undefined;
     const expertAmbient =
-      activeHamsterballCourse === 8 && latestSnap.phase === 'playing'
+      (activeHamsterballCourse === 8 || activeHamsterballCourse === 105) &&
+      latestSnap.phase === 'playing'
         ? latestSnap.hamsterballExpert?.ambient
         : undefined;
     hamsterballAudio.updateAmbient(

@@ -466,11 +466,41 @@ export const HAMSTERBALL_NEON_ARENA: HamsterballCourseMeta = {
   camAngle: 0,
 };
 
+/** Native0x425c10/425dc0: four externally scheduled race fans, no proximity activation. */
+export const HAMSTERBALL_EXPERT_ARENA: HamsterballCourseMeta = {
+  id: 'hamsterball-arena-expert',
+  index: 105,
+  kind: 'arena',
+  unlockCourseIndex: 8,
+  name: 'Expert Arena',
+  meshWorldFile: 'Arena-Expert.MESHWORLD',
+  subMeshes: [
+    {
+      markerName: 'FAN',
+      markerMatch: 'prefix',
+      meshWorldFile: 'FanBody.MESH',
+      motion: 'expertFanBody',
+    },
+    {
+      markerName: 'FAN',
+      markerMatch: 'prefix',
+      meshWorldFile: 'Fanblades.MESH',
+      motion: 'expertFanBlades',
+    },
+  ],
+  musicIndex: 8,
+  timerSeconds: 60,
+  parSeconds: 60,
+  medals: { bronze: 0, silver: 0, gold: 0, weasel: 0 },
+  camAngle: 0,
+};
+
 export const HAMSTERBALL_ARENAS = [
   HAMSTERBALL_DIZZY_ARENA,
   HAMSTERBALL_TOWER_ARENA,
   HAMSTERBALL_UP_ARENA,
   HAMSTERBALL_NEON_ARENA,
+  HAMSTERBALL_EXPERT_ARENA,
 ];
 
 export function getHamsterballCourse(

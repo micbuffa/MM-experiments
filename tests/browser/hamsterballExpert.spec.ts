@@ -286,7 +286,10 @@ test('Expert native fans, both saws, cut bridges, hammer, judges and bell share 
     h.expertPhysics.step(0.011);
     const bellIndex = h.expertProps.findIndex((p) => p.motion === 'expertBell');
     const bellMoved = controller.snapshot().poses[bellIndex]!.pitch !== 0;
-    const windSpeed = Math.hypot(player.velocity.x, player.velocity.z);
+    const windDistance = Math.hypot(
+      player.position.x - (fan.origin.x - 3 * Math.cos(fan.yaw ?? 0)),
+      player.position.z - (fan.origin.z + 3 * Math.sin(fan.yaw ?? 0)),
+    );
     player.position = { x: 0, y: 0, z: 0 };
     for (let n = 1; n < 220; n++) {
       controller.tick([player], h.expertPhysics, events);
@@ -347,7 +350,7 @@ test('Expert native fans, both saws, cut bridges, hammer, judges and bell share 
       fallen: fallen.length,
       aligned,
       bellMoved,
-      windSpeed,
+      windDistance,
       judgeCards,
       reset,
     };
@@ -363,7 +366,7 @@ test('Expert native fans, both saws, cut bridges, hammer, judges and bell share 
     judgeCards: 5,
     reset: true,
   });
-  expect(result.windSpeed).toBeGreaterThan(0);
+  expect(result.windDistance).toBeGreaterThan(0);
   expect(result.hammerSounds).toBeGreaterThan(1);
   expect(errors).toEqual([]);
 });

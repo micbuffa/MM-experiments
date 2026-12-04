@@ -91,7 +91,7 @@ function fixture(frenzied = false, includeMarkers = true) {
   };
   const events: RemasterEvent[] = [];
   const physics = {
-    setMarbleVelocity: vi.fn(),
+    setMarblePosition: vi.fn(),
     setHamsterballPropSolid: vi.fn(),
     setHamsterballPropPose: vi.fn(),
   };
@@ -122,7 +122,7 @@ it('dispatches native triangle events, drives common visual/collider poses and r
     ),
   ).toHaveLength(2);
   expect(f.physics.setHamsterballPropPose).toHaveBeenCalled();
-  expect(f.physics.setMarbleVelocity).toHaveBeenCalled();
+  expect(f.physics.setMarblePosition).toHaveBeenCalled();
   const snapshot = f.controller.snapshot();
   expect(snapshot.judges[0]).toMatchObject({ visible: true, score: 7.5 });
   expect(snapshot.poses[7]!.position.y).toBeLessThan(-1);
@@ -141,7 +141,7 @@ it('keeps distant fans asleep, preserves inactive players, and consumes saw impa
   f.player.position = { x: 500, y: 500, z: 500 };
   for (let i = 0; i < 4; i++)
     f.controller.tick([f.player], f.physics, f.events);
-  expect(f.physics.setMarbleVelocity).not.toHaveBeenCalled();
+  expect(f.physics.setMarblePosition).not.toHaveBeenCalled();
   f.player.life = 'falling';
   f.player.position = { x: 20, y: 0, z: 20 };
   f.contact(2);
@@ -152,7 +152,7 @@ it('keeps distant fans asleep, preserves inactive players, and consumes saw impa
   expect(f.controller.deadly(2)).toBe(false);
   f.player.position = { x: 10, y: 0, z: 0 };
   f.controller.tick([f.player], f.physics, f.events);
-  expect(f.physics.setMarbleVelocity).toHaveBeenCalled();
+  expect(f.physics.setMarblePosition).toHaveBeenCalled();
 });
 it('handles absent models/markers, noncontacts and re-entry without inventing a saw break', () => {
   const f = fixture(false, false);
@@ -198,4 +198,62 @@ it('the bell requests the native500-centisecond bonus once per contact entry', (
   expect(f.contact(8)).toBe(false);
   f.controller.contact(f.player, { x: -100, y: 0, z: 0 }, f.events);
   expect(f.contact(8)).toBe(true);
+});
+
+it('Arena disables proximity wake-up, activates one fan after500 playing ticks and retracts all at1000', () => {
+  const f = fixture();
+  const props = f.props.filter((p) => p.motion.startsWith('expertFan'));
+  const controller = createExpertMechanisms(
+    f.world,
+    props,
+    () => 0.5,
+    false,
+    true,
+  );
+  controller.reset();
+  f.player.position = { x: 10, y: 0, z: 0 };
+  for (let n = 0; n < 200; n++)
+    controller.tick([f.player], f.physics, f.events, false);
+  expect(controller.snapshot().arenaFanRemaining).toBe(1000);
+  expect(f.physics.setMarblePosition).not.toHaveBeenCalled();
+  for (let n = 0; n < 499; n++)
+    controller.tick([f.player], f.physics, f.events);
+  expect(
+    f.events.some(
+      (e) => e.type === 'hamsterballSfx' && e.sound === 'fan-start',
+    ),
+  ).toBe(false);
+  controller.tick([f.player], f.physics, f.events);
+  expect(
+    f.events.filter(
+      (e) => e.type === 'hamsterballSfx' && e.sound === 'fan-start',
+    ),
+  ).toHaveLength(1);
+  for (let n = 0; n < 500; n++)
+    controller.tick([f.player], f.physics, f.events);
+  expect(controller.snapshot().arenaFanRemaining).toBe(1256);
+  for (let n = 0; n < 755; n++)
+    controller.tick([f.player], f.physics, f.events);
+  expect(controller.snapshot().poses.every((p) => p!.position.y < -12)).toBe(
+    true,
+  );
+  controller.reset();
+  expect(controller.snapshot().arenaFanRemaining).toBe(1000);
+});
+
+it('native wind changes position by source offset, preserving velocity instead of accumulating acceleration', () => {
+  const f = fixture();
+  f.player.position = { x: 10, y: 0, z: 0 };
+  f.player.velocity = { x: 3, y: 4, z: 5 };
+  f.controller.tick([f.player], f.physics, f.events);
+  expect(f.player.position).toEqual({
+    x: 10 - 3.25 * 0.75 * 0.025,
+    y: 0,
+    z: 0,
+  });
+  expect(f.player.velocity).toEqual({ x: 3, y: 4, z: 5 });
+  expect(f.physics.setMarblePosition).toHaveBeenCalledWith(
+    0,
+    f.player.position,
+  );
 });

@@ -1,8 +1,10 @@
+import arenaEvidence from '../../../third_party/hamsterball-expert-arena-evidence.json';
 import { expect, it } from 'vitest';
 import {
   initialExpertFan,
   stepExpertFan,
   expertFanForce,
+  expertFanContains,
   initialExpertBridge,
   triggerExpertBridge,
   stepExpertBridge,
@@ -164,5 +166,52 @@ it('matches arithmetic samples executed from the local x86 binary', async () => 
       expect(bridge.fallSpeed).toBe(sample.speed);
       expect(bridge.degrees).toBe(sample.degrees);
     }
+  }
+});
+
+it('matches the executed Arena fan scheduler, holds the opening and resets1000..1499', async () => {
+  const { initialExpertArenaFans, stepExpertArenaFans } =
+    await import('./hamsterballExpertMechanics');
+  const { default: evidence } =
+    await import('../../../third_party/hamsterball-expert-arena-evidence.json');
+  const values = [0.25, 373.1 / 512, 0, 355.1 / 512, 0.75, 338.1 / 512];
+  let cursor = 0;
+  const random = () => values[cursor++]!;
+  const state = initialExpertArenaFans();
+  const stopped = [false, false, false, false];
+  for (let n = 0; n < 100; n++)
+    expect(stepExpertArenaFans(state, 4, random, false)).toEqual({
+      activate: undefined,
+      stopAll: false,
+    });
+  expect(state.remaining).toBe(1000);
+  expect(cursor).toBe(0);
+  for (let tick = 1; tick <= 3728; tick++) {
+    const command = stepExpertArenaFans(state, 4, random, true);
+    if (command.stopAll) stopped.fill(true);
+    if (command.activate !== undefined) stopped[command.activate] = false;
+    const sample = evidence.samples.find((s) => s.tick === tick);
+    if (sample) {
+      expect(state.remaining).toBe(sample.remaining);
+      expect(command.activate === undefined ? [] : [command.activate]).toEqual(
+        sample.activated,
+      );
+      expect(stopped).toEqual(sample.stopped);
+    }
+  }
+  for (const value of [0, 499.9 / 512, 500.1 / 512, 511.9 / 512]) {
+    const s = initialExpertArenaFans();
+    s.remaining = 1;
+    stepExpertArenaFans(s, 0, () => value, true);
+    expect(s.remaining).toBeGreaterThanOrEqual(1000);
+    expect(s.remaining).toBeLessThanOrEqual(1499);
+  }
+});
+
+it('fans exclude triangle edges and forward corners, matching the native containment oracle', () => {
+  for (const sample of arenaEvidence.fanTriangle.samples) {
+    expect(expertFanContains(sample.x, sample.z, sample.front === 100)).toBe(
+      sample.inside,
+    );
   }
 });

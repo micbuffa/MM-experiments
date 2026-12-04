@@ -1545,3 +1545,15 @@ jaune partagée, à la moyenne X/Z des joueurs et hauteur constante.
 
 La campagne devient Up→Neon→Expert→accueil ; les arènes101..104 restent des
 parties2P indépendantes. Audit : docs/remaster/hamsterball-neon-arena-expert-audit.md.
+
+## Expert Arena et déplacement du vent — 4 décembre 2026
+
+Le contrôleur Expert sert aussi l’arène105. Son scheduler pur possède le
+compteur1000 et les commandes activate/stopAll ; la simulation injecte playing
+pour suspendre ce scheduler durant le survol, sans suspendre les autres états.
+Le vent natif est consommé comme un décalage de position, pas comme une
+accélération : le contrôleur préserve velocity et appelle setMarblePosition.
+La même correction s’applique à la course Expert. Les poses FanBody/Fanblades
+restent communes au rendu et à la simulation, et les boucles audio partagent
+le nettoyage existant. Aucun nouvel observer ou moteur n’est créé.
+Le menu des courses borne sa hauteur au viewport et défile en interne.

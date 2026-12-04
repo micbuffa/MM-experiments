@@ -234,7 +234,7 @@ it('persists the Neon secret independently from Up, Tower and Dizzy', () => {
   );
 });
 
-it('persists the Expert secret without unlocking Neon Arena or exposing an unimplemented arena', () => {
+it('persists the Expert secret and unlocks only its own arena', () => {
   const progress = unlockHamsterballSecret(
     { difficulty: 'normal', dizzyArenaUnlocked: false },
     8,
@@ -244,7 +244,9 @@ it('persists the Expert secret without unlocking Neon Arena or exposing an unimp
   expect(hamsterballArenaIsUnlocked(progress, getHamsterballCourse(104)!)).toBe(
     false,
   );
-  expect(getHamsterballCourse(105)).toBeUndefined();
+  expect(hamsterballArenaIsUnlocked(progress, getHamsterballCourse(105)!)).toBe(
+    true,
+  );
   let value = '';
   const storage = {
     getItem: () => value,

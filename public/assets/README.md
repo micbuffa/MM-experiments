@@ -375,3 +375,11 @@ ignorées dans les sources et entrent seulement dans le paquet contributeur
 explicitement autorisé. Aucun exécutable, ROM, BIOS ou dump n’est publié.
 Les notes des juges sont rendues par Canvas avec une police système ; aucun
 nouvel asset externe ni dépendance n’est ajouté.
+
+### Expert Arena — 4 décembre 2026
+
+Ajout du modèle local Arena-Expert.MESHWORLD, même provenance commerciale que
+l’installation Hamsterball. FanBody/Fanblades, Arena-Stands, Fight! et les sons
+Fan réutilisent les ressources déjà listées. Aucun nouvel asset externe.
+L’inventaire Odd est uniquement numérique ; ses modèles, sons et musique ne
+sont pas ajoutés au paquet tant que ses règles ne sont pas portées.

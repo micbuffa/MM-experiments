@@ -26,7 +26,18 @@ export function stepExpertFan(state: ExpertFanState, slow: boolean): void {
   }
   state.angle = Math.fround(state.angle - state.speed);
 }
-/** Native0x44098c: distance to fan's axis, not distance to its body. Source acceleration/update. */
+/** Native0x464e70: strict interior of the fan triangle in local source coordinates. */
+export function expertFanContains(
+  x: number,
+  z: number,
+  frenzied: boolean,
+): boolean {
+  const front = frenzied ? 100 : 420;
+  return (
+    x > -550 && x < front && Math.abs(z) * (front + 550) < 750 * (front - x)
+  );
+}
+/** Native0x44098c: distance to fan's axis, not distance to its body. Source displacement/update, consumed at0x4065e7 without changing velocity. */
 export function expertFanForce(
   distance: number,
   slow: boolean,
@@ -209,4 +220,24 @@ export function stepExpertHammer(state: ExpertHammerState): boolean {
   }
   state.angle = Math.fround(state.angle - 10);
   return false;
+}
+
+export function initialExpertArenaFans() {
+  return { remaining: 1000 };
+}
+export type ExpertArenaFanState = ReturnType<typeof initialExpertArenaFans>;
+/** Native0x425ee0: choose one at500, stop all at0, reset1000..1499; opening is suspended. */
+export function stepExpertArenaFans(
+  state: ExpertArenaFanState,
+  count: number,
+  random: () => number,
+  running: boolean,
+): { activate: number | undefined; stopAll: boolean } {
+  if (!running) return { activate: undefined, stopAll: false };
+  state.remaining--;
+  if (state.remaining === 500 && count > 0)
+    return { activate: Math.floor(random() * count), stopAll: false };
+  if (state.remaining > 0) return { activate: undefined, stopAll: false };
+  state.remaining = 1000 + (Math.floor(random() * 512) % 500);
+  return { activate: undefined, stopAll: true };
 }

@@ -244,12 +244,13 @@ export function createHamsterballSimulation(
       ? createNeonMechanisms(world, movingProps, random, course.index === 104)
       : undefined;
   const expert =
-    course.index === 8
+    course.index === 8 || course.index === 105
       ? createExpertMechanisms(
           world,
           movingProps,
           random,
           course.difficulty === 'frenzied',
+          course.index === 105,
         )
       : undefined;
   const upLifters = movingProps.flatMap((prop, index) =>
@@ -422,7 +423,7 @@ export function createHamsterballSimulation(
     const after = Math.floor(neonElapsed / HAMSTERBALL_TICK_SECONDS + 1e-7);
     for (let n = before; n < after; n++) {
       neon?.tick(players, physics, events);
-      expert?.tick(players, physics, events);
+      expert?.tick(players, physics, events, phase === 'playing');
     }
   }
   let remainingTime = course.timerSeconds;

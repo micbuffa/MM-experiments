@@ -36,6 +36,7 @@ export const HAMSTERBALL_PUBLIC_LEVELS = [
   'Arena-Tower',
   'Arena-Up',
   'Arena-Neon',
+  'Arena-Expert',
   'LevelDark-FlickRing',
   'Arena-Stands',
   'Arena-SpawnPlatform',

@@ -5,9 +5,12 @@ import { hamsterballSoundGain } from './hamsterballLevel3';
 import { touchesMousetrap } from './hamsterballMechanics';
 import type { ParsedMeshWorld } from './parseMeshWorld';
 import {
+  initialExpertArenaFans,
+  stepExpertArenaFans,
   initialExpertFan,
   stepExpertFan,
   expertFanForce,
+  expertFanContains,
   initialExpertBridge,
   triggerExpertBridge,
   stepExpertBridge,
@@ -22,13 +25,13 @@ import {
 
 interface ExpertPlayer {
   readonly id: 1 | 2;
-  readonly position: Vec3;
+  position: Vec3;
   velocity: Vec3;
   readonly life: string;
   readonly collisionRadius: number;
 }
 interface ExpertPhysics {
-  setMarbleVelocity?(index: 0 | 1, velocity: Vec3): void;
+  setMarblePosition?(index: 0 | 1, position: Vec3): void;
   setHamsterballPropPose?(index: number, pose: ExpertPose): void;
   setHamsterballPropSolid?(index: number, solid: boolean): void;
 }
@@ -46,6 +49,7 @@ export function createExpertMechanisms(
   props: readonly HamsterballNativeProp[],
   random: () => number,
   frenzied: boolean,
+  arena = false,
 ) {
   const tagged = props.map((prop, index) => ({ prop, index }));
   const fans = tagged
@@ -127,6 +131,7 @@ export function createExpertMechanisms(
       score: 0,
     }));
   const bells = tagged.filter((p) => p.prop.motion === 'expertBell');
+  let arenaFans = initialExpertArenaFans();
   let bellAmplitude = 0,
     bellPhase = 0;
   let fanVolume = 0,
@@ -192,6 +197,8 @@ export function createExpertMechanisms(
     for (const f of fans)
       if (f.prop.markerName?.includes('UP'))
         f.state.speed = Math.floor(random() * 32) % 25;
+    arenaFans = initialExpertArenaFans();
+    if (arena) for (const f of fans) f.state.stopped = false;
     for (const b of bridges) b.state = initialExpertBridge();
     for (const s of saws)
       s.state = initialExpertSaw(Math.floor(random() * 512) % 360);
@@ -322,10 +329,28 @@ export function createExpertMechanisms(
       players: readonly ExpertPlayer[],
       physics: ExpertPhysics,
       events: RemasterEvent[],
+      running = true,
     ) {
+      if (arena) {
+        const command = stepExpertArenaFans(
+          arenaFans,
+          fans.length,
+          random,
+          running,
+        );
+        if (command.stopAll) for (const f of fans) f.state.stopped = true;
+        const selected =
+          command.activate === undefined ? undefined : fans[command.activate];
+        if (selected) {
+          selected.state.sleeping = false;
+          selected.state.stopped = false;
+          sound(events, 'fan-start', selected.prop.origin, players);
+        }
+      }
       fanVolume = sawVolume = 0;
       for (const f of fans) {
         if (
+          !arena &&
           f.state.sleeping &&
           players.some(
             (p) =>
@@ -367,29 +392,22 @@ export function createExpertMechanisms(
           const x = dx * c - dz * s,
             z = dx * s + dz * c,
             y = (p.position.y - f.prop.origin.y) / SCALE;
-          if (
-            x < -550 ||
-            x > (frenzied ? 100 : 420) ||
-            Math.abs(z) > 750 ||
-            Math.abs(y) > 350
-          )
-            continue;
+          if (!expertFanContains(x, z, frenzied) || Math.abs(y) > 350) continue;
           const force =
-            (expertFanForce(
+            expertFanForce(
               Math.hypot(y, z),
               f.slow,
               f.superFan,
               f.state.speed,
               frenzied,
-            ) *
-              SCALE) /
-            TICK;
-          p.velocity = {
-            x: p.velocity.x - c * force,
-            y: p.velocity.y,
-            z: p.velocity.z + s * force,
+            ) * SCALE;
+          if (force === 0) continue;
+          p.position = {
+            x: p.position.x - c * force,
+            y: p.position.y,
+            z: p.position.z + s * force,
           };
-          physics.setMarbleVelocity?.((p.id - 1) as 0 | 1, p.velocity);
+          physics.setMarblePosition?.((p.id - 1) as 0 | 1, p.position);
         }
       }
       for (const s of saws) {
@@ -592,6 +610,7 @@ export function createExpertMechanisms(
     snapshot() {
       return {
         ambient: { fan: fanVolume, saw: sawVolume },
+        ...(arena ? { arenaFanRemaining: arenaFans.remaining } : {}),
         poses: poses.map((p) =>
           p ? { ...p, position: { ...p.position } } : undefined,
         ),

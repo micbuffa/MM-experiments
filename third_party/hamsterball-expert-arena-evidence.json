@@ -1,0 +1,641 @@
+{
+  "binarySha256": "f1199122e65c954da81dd61212ed0c8eea914fdc04a600df2a100f8cff189eb6",
+  "code": "0x425ee0..0x4260ac",
+  "openingUpdatesWithoutCountdown": 100,
+  "samples": [
+    {
+      "tick": 1,
+      "remaining": 999,
+      "activated": [],
+      "stopped": [false, false, false, false]
+    },
+    {
+      "tick": 500,
+      "remaining": 500,
+      "activated": [1],
+      "stopped": [false, false, false, false]
+    },
+    {
+      "tick": 1000,
+      "remaining": 1373,
+      "activated": [],
+      "stopped": [true, true, true, true]
+    },
+    {
+      "tick": 1873,
+      "remaining": 500,
+      "activated": [0],
+      "stopped": [false, true, true, true]
+    },
+    {
+      "tick": 2373,
+      "remaining": 1355,
+      "activated": [],
+      "stopped": [true, true, true, true]
+    },
+    {
+      "tick": 3228,
+      "remaining": 500,
+      "activated": [3],
+      "stopped": [true, true, true, false]
+    },
+    {
+      "tick": 3728,
+      "remaining": 1338,
+      "activated": [],
+      "stopped": [true, true, true, true]
+    }
+  ],
+  "limitations": [
+    "Arena base update intercepted. Fan activation intercepted at440310; scheduler counter, random choice and stop-all stores executed natively.",
+    "Synthetic fan list and explicit random table seed."
+  ],
+  "inventory": {
+    "sha256": "bed283aa7b0e4ccd3139bb21056104dc08ab770ab01c652505c274d4323d008e",
+    "vertices": 1121,
+    "triangles": 723,
+    "markers": [
+      {
+        "name": "START2-2",
+        "position": {
+          "x": 4.622396850585938,
+          "y": -0.015909211337566377,
+          "z": 4.583818435668945
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "START2-1",
+        "position": {
+          "x": -4.642840194702148,
+          "y": 5.855645213159733e-7,
+          "z": -4.651623153686524
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "CAMERALOOKAT",
+        "position": {
+          "x": 6.493655395507813,
+          "y": 5.855645213159733e-7,
+          "z": -0.0017284393310546876
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "PLATFORM",
+        "position": {
+          "x": 4.759748840332032,
+          "y": 19.677343750000002,
+          "z": 4.714623260498047
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "PLATFORM",
+        "position": {
+          "x": -4.631674957275391,
+          "y": 19.677343750000002,
+          "z": 4.641362762451172
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "PLATFORM",
+        "position": {
+          "x": 4.775733947753906,
+          "y": 19.677343750000002,
+          "z": -4.66776237487793
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "PLATFORM",
+        "position": {
+          "x": -4.711388397216797,
+          "y": 19.677343750000002,
+          "z": -4.689007568359375
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "SAFESPOT",
+        "position": {
+          "x": 4.942929077148438,
+          "y": 20.01068115234375,
+          "z": 4.90269660949707
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "SAFESPOT",
+        "position": {
+          "x": -4.537241363525391,
+          "y": 20.010675048828126,
+          "z": 4.778593444824219
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "SAFESPOT",
+        "position": {
+          "x": 4.899944305419922,
+          "y": 20.010678100585938,
+          "z": -4.579708480834961
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "SAFESPOT",
+        "position": {
+          "x": -4.614764022827148,
+          "y": 20.01068115234375,
+          "z": -4.57183723449707
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "START2-4",
+        "position": {
+          "x": -4.83287582397461,
+          "y": -0.015909211337566377,
+          "z": 4.583818435668945
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "START2-3",
+        "position": {
+          "x": 4.622396850585938,
+          "y": -0.015909211337566377,
+          "z": -4.687347030639649
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "SAFESPOT\t",
+        "position": {
+          "x": 6.216110610961914,
+          "y": -7.295393371582032,
+          "z": -6.934836578369141
+        },
+        "rotation": {
+          "x": 0.08416856080293655,
+          "y": 1.8512894342515018e-11,
+          "z": 0.0762462466955185
+        }
+      },
+      {
+        "name": "FAN",
+        "position": {
+          "x": 0.818481731414795,
+          "y": 3.7805961608886722,
+          "z": 0.01045440435409546
+        },
+        "rotation": {
+          "x": 0,
+          "y": -176.07945251464844,
+          "z": 0
+        }
+      },
+      {
+        "name": "STANDS",
+        "position": {
+          "x": 0,
+          "y": -20.93252868652344,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "name": "FAN01",
+        "position": {
+          "x": 0.06395626068115234,
+          "y": 3.7805961608886722,
+          "z": 0.891913890838623
+        },
+        "rotation": {
+          "x": 0,
+          "y": -86.21343231201172,
+          "z": 0
+        }
+      },
+      {
+        "name": "FAN02",
+        "position": {
+          "x": -1.0845959663391114,
+          "y": 3.7805961608886722,
+          "z": 0.025114917755126955
+        },
+        "rotation": {
+          "x": 0,
+          "y": 4.623775005340576,
+          "z": 0
+        }
+      },
+      {
+        "name": "FAN03",
+        "position": {
+          "x": 0.020380020141601562,
+          "y": 3.7805961608886722,
+          "z": -0.9246282577514648
+        },
+        "rotation": {
+          "x": 0,
+          "y": 92.399658203125,
+          "z": 0
+        }
+      }
+    ],
+    "groups": [
+      {
+        "name": "",
+        "triangles": 38,
+        "noCollide": false
+      },
+      {
+        "name": "",
+        "triangles": 29,
+        "noCollide": false
+      },
+      {
+        "name": "",
+        "triangles": 28,
+        "noCollide": false
+      },
+      {
+        "name": "",
+        "triangles": 23,
+        "noCollide": false
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 2,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 2,
+        "noCollide": true
+      },
+      {
+        "name": "",
+        "triangles": 160,
+        "noCollide": false
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 20,
+        "noCollide": true
+      },
+      {
+        "name": "",
+        "triangles": 80,
+        "noCollide": false
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 2,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 29,
+        "noCollide": true
+      },
+      {
+        "name": "",
+        "triangles": 144,
+        "noCollide": false
+      },
+      {
+        "name": "",
+        "triangles": 58,
+        "noCollide": false
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 31,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 15,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 6,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 6,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 2,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 4,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 2,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 32,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 4,
+        "noCollide": true
+      },
+      {
+        "name": "E:LIMIT",
+        "triangles": 6,
+        "noCollide": true
+      }
+    ],
+    "bounds": {
+      "minX": -20.84400329589844,
+      "maxX": 155.45294189453125,
+      "minY": -118.76298828125,
+      "maxY": 0.9993858337402344,
+      "minZ": -206.50883789062502,
+      "maxZ": 20.948765563964844
+    },
+    "badBalls": [],
+    "safeSpots": [
+      {
+        "x": 4.942929077148438,
+        "y": 20.01068115234375,
+        "z": 4.90269660949707
+      },
+      {
+        "x": -4.537241363525391,
+        "y": 20.010675048828126,
+        "z": 4.778593444824219
+      },
+      {
+        "x": 4.899944305419922,
+        "y": 20.010678100585938,
+        "z": -4.579708480834961
+      },
+      {
+        "x": -4.614764022827148,
+        "y": 20.01068115234375,
+        "z": -4.57183723449707
+      },
+      {
+        "x": 6.216110610961914,
+        "y": -7.295393371582032,
+        "z": -6.934836578369141
+      }
+    ],
+    "spawn1P": {
+      "x": 0,
+      "y": 1,
+      "z": 0
+    },
+    "spawn2P": [
+      {
+        "x": -4.642840194702148,
+        "y": 5.855645213159733e-7,
+        "z": -4.651623153686524
+      },
+      {
+        "x": 4.622396850585938,
+        "y": -0.015909211337566377,
+        "z": 4.583818435668945
+      }
+    ]
+  },
+  "windConsumption": {
+    "code": "0x4065e7..0x40662e",
+    "samples": [
+      {
+        "offset": [3.25, 0, 0],
+        "position": [103.25, 200.0, 300.0],
+        "velocity": [3.0, 4.0, 5.0],
+        "cleared": [0.0, 0.0, 0.0]
+      },
+      {
+        "offset": [-2.4375, 0, 1.2],
+        "position": [97.5625, 200.0, 301.20001220703125],
+        "velocity": [3.0, 4.0, 5.0],
+        "cleared": [0.0, 0.0, 0.0]
+      },
+      {
+        "offset": [0, 0, 0],
+        "position": [100.0, 200.0, 300.0],
+        "velocity": [3.0, 4.0, 5.0],
+        "cleared": [0.0, 0.0, 0.0]
+      }
+    ],
+    "limitations": [
+      "Synthetic player/core, pure displacement/clear block only; visual lookahead setters before this block not executed."
+    ]
+  },
+  "fanTriangle": {
+    "function": "0x464e70",
+    "vertices": "(front,0),(-550,750),(-550,-750)",
+    "samples": [
+      {
+        "front": 420,
+        "x": 0,
+        "z": 0,
+        "inside": true
+      },
+      {
+        "front": 420,
+        "x": 419,
+        "z": 0,
+        "inside": true
+      },
+      {
+        "front": 420,
+        "x": 100,
+        "z": 0,
+        "inside": true
+      },
+      {
+        "front": 420,
+        "x": 300,
+        "z": 150,
+        "inside": false
+      },
+      {
+        "front": 420,
+        "x": 300,
+        "z": 50,
+        "inside": true
+      },
+      {
+        "front": 420,
+        "x": -549,
+        "z": 0,
+        "inside": true
+      },
+      {
+        "front": 420,
+        "x": -550,
+        "z": 0,
+        "inside": false
+      },
+      {
+        "front": 420,
+        "x": 0,
+        "z": 325,
+        "inside": false
+      },
+      {
+        "front": 420,
+        "x": 0,
+        "z": -325,
+        "inside": false
+      },
+      {
+        "front": 420,
+        "x": 0,
+        "z": 324,
+        "inside": true
+      },
+      {
+        "front": 420,
+        "x": 0,
+        "z": 100,
+        "inside": true
+      },
+      {
+        "front": 100,
+        "x": 0,
+        "z": 0,
+        "inside": true
+      },
+      {
+        "front": 100,
+        "x": 419,
+        "z": 0,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 100,
+        "z": 0,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 300,
+        "z": 150,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 300,
+        "z": 50,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": -549,
+        "z": 0,
+        "inside": true
+      },
+      {
+        "front": 100,
+        "x": -550,
+        "z": 0,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 0,
+        "z": 325,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 0,
+        "z": -325,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 0,
+        "z": 324,
+        "inside": false
+      },
+      {
+        "front": 100,
+        "x": 0,
+        "z": 100,
+        "inside": true
+      }
+    ]
+  }
+}

@@ -1,5 +1,44 @@
 # Handoff
 
+## Expert Arena portée ; vent corrigé ; audit Odd commencé — 4 décembre 2026
+
+- Suite explicitement demandée après livraison Neon Arena/Expert. Arène105
+  raccordée : secret8, musique8/Fight!, duel2P60s, quatre fans natifs, gradins
+  et plateformes de réapparition. Campagne inchangée : Expert8reste la dernière course.
+- Scheduler425ee0 exécuté dans Unicorn : compteur1000 suspendu pendant le
+  survol, sélection d’un fan à500, arrêt de tous à0, nouveau délai1000..1499.
+  Le réveil par proximité est désactivé comme fan+10f5=1 dans le chargeur natif.
+- Correction importante du lot précédent : player+2c0 est consommé à4065e7
+  comme un déplacement, pas une accélération. Les fans de la course et de
+  l’arène appliquent offset×0,025 via setMarblePosition, sans changer velocity.
+  Oracle : position100/200/300→103,25/200/300, vitesse3/4/5conservée et tampon vidé.
+- Zone de souffle triangulaire stricte confirmée à464e70, bords exclus ;
+  22échantillons Unicorn comparés par régression. Six tests Chrome ciblés
+  repassés après cette correction (6,9s), dont les trois sauts finaux.
+  Dernier check : /tmp/mm-expert-arena-final-check.log.
+- Chrome mesure un déplacement0,281167en10mises à jour, vitesse horizontale0,
+  joueur actif. Émergence d’un seul fan, décélération, reset, caméra commune
+  vérifiés. Le menu défile désormais pour rendre le cinquième bouton accessible
+  sur petit écran ; régression360×500automatisée.
+- `npm run check` réussi :1095tests/168fichiers ; couverture
+  déclarations95,51%, branches91,57%, fonctions96,97%, lignes95,98%.
+  Suite Chrome complète163/163 (3,1min). Build346assets/77,7MiB, preview
+  statique14/14 (25,7s), huit courses/cinq arènes et2P. Logs/tmp/mm-expert-arena-
+  {check,full-browser,package,preview}.log. Capture/tmp/mm-expert-arena.png.
+- Audit : docs/remaster/hamsterball-expert-arena-audit.md ; preuves natives
+  third_party/hamsterball-expert-arena-evidence.json. Aucun nouveau moteur,
+  dépendance ou timer ; nettoyage scène/backend/audio existant réutilisé.
+- Odd Race : inventaire et callbacks repérés, aucune course factice au menu.
+  Level6/Level6-Lifter,20614sommets/10628triangles,140points sûrs, deux petits
+  BadBalls. Gravité NORMAL/X/Z, rétrécissement, tubes, lifter443070 distinct
+  d’Up : suivre leurs consommateurs avant toute implémentation. Audit initial
+  docs/remaster/hamsterball-odd-initial-audit.md et inventaire numérique dans
+  third_party/hamsterball-odd-inventory.json.
+- CI de la première livraison2c96291 :47436618535 terminée avec succès.
+- Livraison Expert Arena et correctif de vent en préparation. Prochaine action :
+  commit/push, publication limitée à/remaster/ et contrôle public. Ensuite,
+  poursuivre l’audit des repères de gravité d’Odd et ses tests natifs avant le port.
+
 ## Neon Arena et Expert Race terminés — 4 décembre 2026
 
 - Demande de Michel : porter les deux niveaux, terminer tous les mécanismes

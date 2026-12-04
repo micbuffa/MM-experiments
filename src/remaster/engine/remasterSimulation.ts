@@ -340,6 +340,7 @@ export interface RemasterSnapshot {
   readonly startLiftPhase: StartLiftPhase | undefined;
   readonly bridgePhase: number;
   readonly hamsterballExpert?: {
+    readonly arenaFanRemaining?: number;
     readonly ambient: { readonly fan: number; readonly saw: number };
     readonly poses: readonly (ExpertPose | undefined)[];
     readonly judges: readonly {

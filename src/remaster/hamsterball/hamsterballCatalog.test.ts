@@ -213,3 +213,19 @@ it('loads Neon Arena independently with its native timed ring and Neon music', (
   ]);
   expect(getNextHamsterballCourse(104)).toBeUndefined();
 });
+
+it('keeps Expert Arena independent with four native fans and the Expert secret/music', () => {
+  const arena = getHamsterballCourse(105)!;
+  expect(arena).toMatchObject({
+    kind: 'arena',
+    unlockCourseIndex: 8,
+    musicIndex: 8,
+    meshWorldFile: 'Arena-Expert.MESHWORLD',
+  });
+  expect(arena.subMeshes?.map((p) => p.meshWorldFile)).toEqual([
+    'FanBody.MESH',
+    'Fanblades.MESH',
+  ]);
+  expect(getNextHamsterballCourse(105)).toBeUndefined();
+  expect(getNextHamsterballCourse(8)).toBeUndefined();
+});

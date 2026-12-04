@@ -513,6 +513,13 @@ body,
 }
 
 .hb-modal {
+  box-sizing: border-box;
+  max-height: calc(
+    100dvh - max(72px, env(safe-area-inset-top) + 64px) - 56px -
+      env(safe-area-inset-bottom)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
   width: min(92vw, 310px);
   padding: 12px 14px;
   border-radius: 14px;

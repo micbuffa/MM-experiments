@@ -87,6 +87,11 @@ for (const arena of [
   },
   { name: 'Up Arena', key: 'upArenaUnlocked', button: '#btn-hb-up-arena' },
   {
+    name: 'Expert Arena',
+    key: 'expertArenaUnlocked',
+    button: '#btn-hb-expert-arena',
+  },
+  {
     name: 'Neon Arena',
     key: 'neonArenaUnlocked',
     button: '#btn-hb-neon-arena',

@@ -1730,3 +1730,18 @@ active sur la rive opposée. Les fixtures ne modifient pas les triangles.
 La cloche utilise la même réserve500 centisecondes et le même transfert que
 TIMEBUTTON. Les panneaux des juges et le mix WebAudio restent des adaptations
 explicites de présentation, pas une émulation des API DirectX/DirectSound.
+
+## Expert Arena : tracer le consommateur des effets — 4 décembre 2026
+
+L’audit425ee0 démontre un scheduler propre à l’arène : il remplace le réveil
+par proximité, mais réutilise les modèles et états Fan d’Expert Race. Ajouter
+un mode d’arène au contrôleur existant et une fonction pure de scheduler,
+avec checkpoints natifs et tests Chrome, sans nouvelle abstraction générale.
+
+Le champ player+2c0 alimenté par les fans est consommé à4065e7 comme un
+**déplacement** puis effacé. Corriger l’accumulation de vitesse du premier lot
+Expert : offset×0,025 par pas11ms, setMarblePosition et vitesse conservée.
+L’oracle vérifie l’écriture de position, la vitesse inchangée et le tampon remis
+à0 ; le test Chrome exige un vrai déplacement de la bille sans vitesse ajoutée.
+Les lectures des écritures seules ne suffisent pas à identifier la dimension
+d’une grandeur native ; suivre son consommateur avant de réutiliser une règle.

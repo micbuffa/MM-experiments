@@ -135,7 +135,7 @@ reconstruction après mort. Le commit de la version servie est indiqué dans
 [version.json](https://micbuffa.github.io/MM-experiments/remaster/version.json).
 Pour lancer un parcours,
 ouvrir le menu **ChaChaBall**, puis choisir **1P** ou **2P** à côté d'un parcours.
-L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Up Arena se débloque séparément par le secret d’Up Race. Neon Arena se débloque par le secret Neon. Les quatre arènes utilisent une caméra commune.
+L'arène Dizzy se débloque par le passage secret de Dizzy Race. Tower Arena se débloque par celui de Tower Race. Elle dispose de quatre masses automatiques, de sa catapulte native et des plateformes descendantes de réapparition. Up Arena se débloque séparément par le secret d’Up Race. Neon Arena se débloque par le secret Neon. Expert Arena se débloque par le secret Expert. Les cinq arènes utilisent une caméra commune.
 Neon reprend l’éclairage jaune et les cycles de mécanismes contrôlés dans le
 programme local. Les décalques STARTSPOT/WARNING sont adaptés à la vidéo de
 référence ; l’origine de leur différence de couleur entre cette vidéo et nos
@@ -206,6 +206,10 @@ cloche (+5 secondes transférées progressivement). Le grand saut final conserve
 l’élan de la descente et possède un test Chrome à30/60/120Hz, sans boost.
 **Neon Arena ·2P** utilise son anneau clignotant/rebondissant et une lumière
 jaune commune ; son déblocage reste indépendant des autres arènes.
+**Expert Arena ·2P** reprend les quatre ventilateurs de la course, pilotés par
+un cycle natif de sélection, arrêt et délai aléatoire. Le menu des courses
+défile sur petit écran pour conserver tous ses boutons accessibles.
+[Audit de l’arène et du vent](docs/remaster/hamsterball-expert-arena-audit.md).
 Musique Expert : `python3 scripts/prepare-hamsterball-music.py --song level8`.
 [Audit Neon Arena et Expert](docs/remaster/hamsterball-neon-arena-expert-audit.md).
 

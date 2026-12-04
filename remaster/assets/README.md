@@ -323,3 +323,41 @@ Les favicons `/favicon.svg` et `/favicon.ico` sont une création vectorielle
 originale du projet : billes bleue/rouge et plateau isométrique àdamier, inspirés
 de Marble Madness. Aucun logo, sprite ou fichier du jeu original repris.
 Le formatICO contient un rendu32pixels de ce SVG ; aucune dépendance ajoutée.
+
+### Partage des quatre effets VGM — 3 décembre 2026
+
+Michel autorise explicitement le partage sur la branche source de
+`sfx-acid-dissolve.vgm`, `sfx-mini-squash-acid.vgm`,
+`sfx-mini-squash-black.vgm` et `sfx-mini-squash-worm.vgm`, conservés sous
+`local-roms/original_FX_and_musics/sfx/`. Ce sont les journaux sonores locaux
+Marble Madness déjà utilisés par `sfx-bank.json` et copiés par
+`build-remaster.mjs` dans le build contributeur ; aucune ROM ou BIOS n’est ajouté.
+Les fichiers ont été parsés et comparés octet par octet aux copies du build.
+Leur partage ne modifie pas les droits des données Atari d’origine et ne leur
+attribue pas la licence du code du projet.
+
+### Premier raccord local d’Up Arena — 3 décembre 2026
+
+`Levels/Arena-Up.MESHWORLD` provient de l’installation Hamsterball de Michel
+(Raptisoft, mêmes droits que les autres ressources Hamsterball). Le raccord
+réutilise `LevelUp-Lifter.MESHWORLD`, `Arena-Stands.MESHWORLD`,
+`Arena-SpawnPlatform.MESHWORLD`, les sons et la musique Up déjà attribués.
+Le modèle original n’est pas ajouté à la branche source ; le build contributeur
+local explicite le copie dans `dist-remaster/chachaball/`. Ce nouvel incrément
+n’a pas été déployé. Les données Neon restent réservées à l’analyse locale.
+
+### Neon Race locale — 3 décembre 2026
+
+Les modèles `Levels/LevelDark.MESHWORLD`, `LevelDark-DFloor1..4.MESHWORLD`,
+`LevelDark-Trode.MESHWORLD` et `LevelDark-NeonPlatform.MESHWORLD` proviennent
+également de l’installation Hamsterball locale (Raptisoft, droits d’origine).
+Les sons ajoutés au manifeste explicite sont `NeonRide.ogg`, `NeonFlicker.ogg`
+et `lightsoff.ogg` ; `Zoopdown.ogg` était déjà déclaré. Les textures sont celles
+de la bibliothèque Hamsterball déjà attribuée ci-dessus, avec leur émissivité
+MESHWORLD. Aucun modèle/texture/OGG original n’est ajouté à la branche source.
+
+La musique locale `Music/level7.wav` et ses points de boucle JSON sont rendus
+depuis `Music.mo3` par libopenmpt, ordreA8 (`Jukebox.xml`, Neon Theme),
+boucle0→69,972s. Le build contributeur explicite copie ces ressources dans
+`dist-remaster/chachaball/` ; elles restent ignorées par Git côté source.
+Le modèle FlickRing, utilisé pour une arène ultérieure, reste hors de ce build.

@@ -58,3 +58,32 @@ Le premier incrément jouable Odd devra donc définir le support par rapport
 au vecteur de gravité individuel et vérifier deux joueurs sous axes distincts.
 Changer uniquement la gravité mondiale casserait ce cas ; aucune modification
 sur cette base n’est incluse dans la livraison Expert Arena.
+
+## Socle physique implémenté — 5 décembre 2026
+
+Le backend accepte désormais un mode NORMAL/X/Z par joueur. La gravité Odd est
+appliquée par impulsions à chaque sous-pas Havok, avec la récurrence d'inertie
+native déjà portée ; aucune gravité mondiale n'est modifiée au changement.
+Les contacts de support, leur normale, les rayons de rampe et les commandes
+locales X/Z sont exprimés dans ce repère. Changement de mode : pas de téléportation
+ni changement de vitesse ; contacts invalidés. Reset : NORMAL restauré.
+Les coordonnées exposées gardent le décalage Y du rayon pour rester compatibles
+avec le rendu/simulation existants ; ne pas les appeler « pieds selon la gravité ».
+
+La rotation de repère est vérifiée par exécution des fonctions natives de
+matrice493740 (Z) et493607 (X), angle−π/2 : (2,3,5) devient(3,−2,5) ou(2,5,−3).
+Leurs sortiesfloat sont ajoutées aux preuves numériques. Le contrôleur de caméra
+n'est pas encore adapté ; cette preuve ne valide pas ses commandes écran.
+
+Chrome : supports/roulement sur trois plans orthogonaux, deux joueurs sur des
+axes distincts, changement de mode conservant la vitesse, retour NORMAL et
+chutes libres sur chaque axe à30/60/120Hz. Un test1P utilise directement les
+triangles de Level6 et vérifie un appui natif NORMAL, X et Z, sans les reconstruire.
+Ce test cherche des surfaces utilisables, pas une traversée complète du niveau.
+
+Raccords restant avant un niveau jouable : E:GRAVITY, LIMITX/Z et LIMITPIPE,
+choix des safespots[X]/[Z], orientation caméra/avatar, SHRINK/GROW, transports
+JUMPFIRST/SECOND et pipes, lifter443070, petits BadBalls et leur apparition.
+L'update41a320 gère notamment l'apparition d'autres petites billes après
+PIPERANDOM (garde4364, compteur4368, maximum10objets/100apparitions) ; ne pas
+le confondre avec l'interpolation du rétrécissement portée par Player.

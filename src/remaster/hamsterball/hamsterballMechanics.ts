@@ -1,3 +1,4 @@
+import type { HamsterballGravityMode } from './hamsterballGravity';
 import type { ExpertPose } from './hamsterballExpertMechanics';
 import type { Vec3 } from '../levels/remasterLevel';
 import { HAMSTERBALL_WORLD_SCALE as SCALE } from './parseMeshWorld';
@@ -10,6 +11,7 @@ export interface HamsterballEnemyPhysics {
   setBadBallsActive(active: boolean): void;
   resetHamsterballProps?(): void;
   setHamsterballCylinderPassenger?(index: 0 | 1, active: boolean): void;
+  setHamsterballGravityMode?(index: 0 | 1, mode: HamsterballGravityMode): void;
   setHamsterballInertia?(index: 0 | 1, cap: number): void;
   setHamsterballMarbleSmall?(index: 0 | 1, small: boolean): void;
   setHamsterballPropPose?(index: number, pose: ExpertPose): void;

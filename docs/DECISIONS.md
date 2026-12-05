@@ -1745,3 +1745,19 @@ L’oracle vérifie l’écriture de position, la vitesse inchangée et le tampo
 à0 ; le test Chrome exige un vrai déplacement de la bille sans vitesse ajoutée.
 Les lectures des écritures seules ne suffisent pas à identifier la dimension
 d’une grandeur native ; suivre son consommateur avant de réutiliser une règle.
+
+## Odd : gravité par corps et support relatif — 5 décembre 2026
+
+Le code natif écrit des vecteurs unitaires indépendants sur chaque corps,
+consommés par le solveur3D. Havok9.33.2 expose setGravityFactor scalaire et
+applyImpulse ; types installés vérifiés. Une gravité mondiale changée à chaque
+contact déplacerait aussi le second joueur. Garder le référentiel mondial,
+neutraliser son facteur sur les joueurs Odd et intégrer leur accélération
+individuelle à chaque sous-pas évite cette dépendance. La récurrence d'inertie
+reste celle déjà auditée, y compris son test littéral inputWorldX+inputWorldZ.
+
+Les matrices locales natives40287b/4028c5 donnent les rotations−90° autour deZ/X.
+Les fonctions493740/493607 ont été exécutées dans Unicorn pour confirmer les
+repères, sans exécutable conservé au dépôt. Le mapping complet de la caméra et
+l'orientation du personnage restent à raccorder séparément. Les tests physiques
+sur surfaces synthétiques et natives ne certifient pas une traversée d'Odd.

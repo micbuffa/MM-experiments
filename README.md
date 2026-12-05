@@ -210,6 +210,10 @@ jaune commune ; son déblocage reste indépendant des autres arènes.
 un cycle natif de sélection, arrêt et délai aléatoire. Le menu des courses
 défile sur petit écran pour conserver tous ses boutons accessibles.
 [Audit de l’arène et du vent](docs/remaster/hamsterball-expert-arena-audit.md).
+Odd Race est en cours de portage : gravité individuelle NORMAL/X/Z et supports
+physiques vérifiés en1P/2P ; les mécanismes et l'intégration du parcours restent
+à raccorder. Le niveau n'est pas encore proposé au menu.
+[Suivi du portage Odd](docs/remaster/hamsterball-odd-initial-audit.md).
 Musique Expert : `python3 scripts/prepare-hamsterball-music.py --song level8`.
 [Audit Neon Arena et Expert](docs/remaster/hamsterball-neon-arena-expert-audit.md).
 

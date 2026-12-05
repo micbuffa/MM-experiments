@@ -1557,3 +1557,26 @@ La même correction s’applique à la course Expert. Les poses FanBody/Fanblade
 restent communes au rendu et à la simulation, et les boucles audio partagent
 le nettoyage existant. Aucun nouvel observer ou moteur n’est créé.
 Le menu des courses borne sa hauteur au viewport et défile en interne.
+
+## Odd Race : socle de gravité individuelle — 5 décembre 2026
+
+`hamsterballGravity` décrit les trois repères NORMAL/X/Z et les calculs purs
+support/commande, sans objets BabylonJS. Les directions viennent des écritures
+natives419c42/419c91/419ce4 ; les rotations sont comparées aux matrices locales
+originales. Le backend possède un mode par bille et expose
+`setHamsterballGravityMode` dans son contrat Hamsterball. Un changement garde
+position/vitesse et invalide les contacts de l'ancien repère ; teleport rétablit
+NORMAL. L'API de position conserve sa convention existante centre moins rayonY.
+
+Dans Odd (marqueur SHRINKCENTER), la gravité mondiale est neutralisée sur les
+joueurs. Le backend applique l'accélération native d'inertie par impulsions
+individuelles à chaque sous-pas réel. Le choix du support, les sondes de rampe et
+la projection des commandes utilisent l'axe local vertical. Les autres parcours
+conservent NORMAL et leur gravité Havok habituelle. Les parois du terrain Odd
+peuvent devenir des sols : leurs triangles utilisent le matériau de roulement,
+hors décor explicite S:WALLS. C'est une adaptation du solveur, pas une émulation.
+
+Aucune nouvelle scène, boucle, ressource ou écouteur : modes et vecteurs sont
+possédés par le backend, libérés avec lui. Odd n'est pas encore au catalogue :
+ce socle ne raccorde pas les événements du niveau, les points sûrs orientés,
+la caméra/avatar, le rétrécissement, les tubes et le lifter.

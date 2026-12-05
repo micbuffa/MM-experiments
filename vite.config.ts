@@ -61,6 +61,7 @@ export default defineConfig({
         'src/remaster/hamsterball/hamsterballUpVacuum.ts',
         'src/remaster/hamsterball/hamsterballUpInertia.ts',
         'src/remaster/hamsterball/hamsterballUpControls.ts',
+        'src/remaster/hamsterball/hamsterballGravity.ts',
         'src/remaster/hamsterball/hamsterballTimer.ts',
         'src/remaster/hamsterball/hamsterballNeonMechanics.ts',
         'src/remaster/hamsterball/hamsterballExpertMechanics.ts',

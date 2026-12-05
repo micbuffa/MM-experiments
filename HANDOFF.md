@@ -1,5 +1,45 @@
 # Handoff
 
+## Odd Race : gravité individuelle et supports implémentés — 5 décembre 2026
+
+- Reprise demandée par Michel. Premier incrément physique réel d'Odd, encore
+  absent du catalogue jouable : aucune course partielle ajoutée au menu.
+- Nouveau module pur hamsterballGravity : directions natives NORMAL/X/Z,
+  rotations locales, support relatif et projection des commandes. Cinq tests
+  purs, dont comparaison aux matrices originales493740/493607 exécutées
+  dans Unicorn ; preuves ajoutées àthird_party/hamsterball-odd-gravity-evidence.json.
+- createHamsterballPhysics possède le mode de chaque bille et expose
+  setHamsterballGravityMode via HamsterballEnemyPhysics. Changement sans
+  téléportation/vitesse forcée ; invalidation contacts/commandes en attente,
+  setter répétitif idempotent, teleport rétablit NORMAL. Position publique
+  conserve centre−rayonY pour compatibilité, indépendamment de la gravité.
+- Terrain Odd reconnu par SHRINKCENTER. Gravité mondiale neutralisée sur les
+  joueurs puis accélération native/inertie par impulsions dans chaque sous-pas.
+  Aucune action sur la gravité de l'autre joueur. Supports/rayons/projection
+  relatifs àup ; terrain multi-axes à matériau de roulement, S:WALLS préservé.
+  Pas de nouvelle allocation dans la boucle ni nouvelle ressource/observer.
+- Chrome ciblé4/4 (2,3s) : plans orthogonaux en2P, roulage, chute sur chaque
+  axe, transition sans téléportation, reset,30/60/120Hz ;1P sur vrais triangles
+  Level6, appuis NORMAL/X/Z confirmés. Résultats attachés au rapport Playwright.
+  /tmp/mm-odd-gravity-final-browser.log et/tmp/mm-odd-gravity-final-results/.
+- Suite Chrome complète167/167 (3,2min), y compris tous les parcours Up,
+  leurs lancements, Expert et son saut final. /tmp/mm-odd-gravity-full-browser.log.
+- npm run check réussi :1100tests/169fichiers, couverture95,53/91,61/96,99/96,00%
+  (déclarations/branches/fonctions/lignes). /tmp/mm-odd-gravity-check.log.
+  La première passe a signalé deux imports de types dans le test, corrigés ;
+  le check final passe. Scènes de test rendues dans Chrome, pas de validation
+  de l'orientation caméra/avatar ni d'une traversée intégrale du niveau.
+- CI précédente47441779035 (source8acf44c) et47442344734 (docs59174a8) : succès.
+- Audit complété : docs/remaster/hamsterball-odd-initial-audit.md. Les événements
+  E:GRAVITY/LIMITX/Z et points sûrs orientés ne sont pas encore raccordés à la
+  simulation. Restent caméra/avatar, SHRINK/GROW, tubes, lifter443070, petites
+  billes et spawner41a320. SHRINK40a120 pose radius13/mass2,5 ; GROW419f64
+  restaure radius26/mass5 ; ne pas réutiliser tel quel le petit rayon de sortie
+  de l'aspirateur Up. Ce sont des écritures lues, pas encore un cycle testé.
+- Prochaine action concrète : contrôleur des événements de gravité et des
+  limites orientées, safespots[X]/[Z] au respawn, puis caméra et taille/transport.
+  Garder la campagne à8courses jusqu'au raccord complet d'Odd.
+
 ## Expert Arena portée ; vent corrigé ; audit Odd commencé — 4 décembre 2026
 
 - Suite explicitement demandée après livraison Neon Arena/Expert. Arène105

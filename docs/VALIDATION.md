@@ -3984,3 +3984,31 @@ Site public :14/14 Chrome réussis (2,1min), journal/tmp/mm-expert-arena-public.
 Le nouveau bouton Expert Arena lance bien un duel2P. CI47441779035 :
 check réussi ; tests navigateur encore en cours au dernier relevé, sans résultat
 final revendiqué.
+
+## Odd : gravité et supports par joueur — 5 décembre 2026
+
+Implémenté : repères NORMAL/X/Z, gravité individuelle dans les sous-pas Havok,
+projection de commande et sondes/supports orientés. Changement de mode sans
+modifier position/vitesse ; reset NORMAL. Module pur couvert, API propre au
+backend Hamsterball. Les parcours existants gardent leur mode NORMAL.
+
+Preuves natives : fonctions de matrices493740/493607 exécutées à−π/2 ; sorties
+comparées en test aux repères du port. Complément numérique dans le JSON Odd.
+La gravité réutilise l'accélération et la récurrence d'inertie déjà auditées.
+
+Automatisé : npm run check réussi,1100tests/169fichiers, couverture
+95,53/91,61/96,99/96,00%. Chrome ciblé4/4 (2,3s) :2P sur axes distincts,
+roulement et transitions, reset/chutes libres à30/60/120Hz ; appuis1P sur
+les vrais triangles Odd NORMAL/X/Z. Journal/tmp/mm-odd-gravity-final-browser.log.
+Le premier check a relevé deux imports de types dans le test ; corrigés puis
+check complet réussi. Aucun seuil de couverture ni règle de lint modifié.
+
+Limites : scènes rendues dans le navigateur ; pas de vérification humaine des
+commandes ni traversée du niveau. Événements, safespots orientés, caméra/avatar,
+rétrécissement/tubes/lifter et petits adversaires restent à raccorder. Odd
+n'est pas ajouté au catalogue jouable et ses assets ne sont pas publiés.
+CI précédente47441779035 et47442344734 : succès confirmé à la reprise.
+
+Non-régression : suite Chrome complète167/167 réussie (3,2min), journal
+/tmp/mm-odd-gravity-full-browser.log ; Up, ses loopings, Expert/saut final,
+arènes et anciens modes restent testés. Aucun déploiement d'un Odd partiel.
